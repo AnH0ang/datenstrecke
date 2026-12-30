@@ -1,3 +1,5 @@
+from config.env import env
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "datenstrecke.authentication.backends.TokenAuthentication",
@@ -7,6 +9,10 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_SCHEMA_CLASS": "datenstrecke.api.schema.OperationSchema",
+    # Limits count the client, which stands so far from the end of `X-Forwarded-For`. The proxy of the stack adds whom
+    # it sees. If that is a proxy of the operator, the client is the one before. If not, it drops all others, so there
+    # is only one.
+    "NUM_PROXIES": env.int("DATENSTRECKE_PROXY_HOPS", default=2),
     "EXCEPTION_HANDLER": "drf_standardized_errors.handler.exception_handler",
 }
 
@@ -38,9 +44,15 @@ SPECTACULAR_SETTINGS = {
             "failed",
             "skipped",
         ],
+        "Trust": ["certified", "deprecated"],
+        "CatalogKind": ["table", "evaluation", "model", "report", "flow", "column"],
         "ApprovalStatus": ["waiting", "approved", "rejected", "expired"],
         "SessionStatus": [(name, name.title()) for name in ("starting", "running", "stopped", "failed")],
-        "ChannelKind": ["webhook", "slack", "email"],
+        "PackageAction": [(name, name.title()) for name in ("set", "remove")],
+        "PackageStatus": [
+            (name, name.title()) for name in ("queued", "locking", "installing", "saving", "done", "failed")
+        ],
+        "ChannelKind": ["webhook", "slack", "teams", "discord", "email"],
         "BindingKind": ["prod", "dev"],
         "Environments": ["all", "prod", "dev"],
         "CheckStatus": ["passed", "failed", "waiting"],
@@ -53,12 +65,15 @@ SPECTACULAR_SETTINGS = {
         "PrincipalKind": ["person", "service", "group"],
         "SampleKind": ["first", "last", "random", "key", "filter"],
         "Action": ["build", "reuse", "inline", "keep"],
-        "Template": ["empty", "churn", "bikeshare"],
+        "Template": ["empty", "churn", "bakery", "bikeshare"],
         "FilterOp": ["eq", "ne", "lt", "le", "gt", "ge", "contains", "starts_with", "null", "not_null"],
-        "ChartKind": ["bar", "line", "histogram", "scatter", "box"],
+        "ChartKind": ["bar", "line", "area", "histogram", "scatter", "box", "heatmap", "figure"],
         "ChartMeasure": ["count", "sum", "mean", "median", "min", "max", "distinct"],
         "ChartEvery": ["auto", "hour", "day", "week", "month", "quarter", "year"],
         "ChartAxis": ["category", "number", "time"],
         "RelationMeasure": ["pearson", "correlation_ratio", "cramers_v"],
+        "DriftMeasure": ["psi", "jensen_shannon", "kolmogorov_smirnov", "total_variation"],
+        "DriftKind": ["number", "time", "category", "text"],
+        "BuildStatus": ["passed", "warned", "failed"],
     },
 }

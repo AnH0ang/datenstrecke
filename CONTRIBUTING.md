@@ -1,42 +1,86 @@
 # Contributing
 
-[Getting started](README.md#getting-started) says how to install the tools and start the stack.
+## Getting started
+
+You need [Docker](https://docs.docker.com/get-docker/) with Compose 5.3 or newer, and [mise](https://mise.jdx.dev), activated in your shell.
+
+```bash
+git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
+mise install   # the tools, at the pinned versions
+just install   # the dependencies, and .env with random secrets
+just dev       # the whole stack, with live reload
+```
+
+`just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`.
+
+It also prints the address of a mailbox, [Mailpit](https://mailpit.axllent.org), where every mail of the stack ends, such as the link to sign up. Nothing leaves your computer. To send through a real provider, set `MAIL_PROVIDER` in `.env`.
+
+The stack is behind [portless](https://portless.sh), so that several checkouts can run side by side. For one plain port, `http://localhost:8080`, start it with `PORTLESS=0 just dev`. To change the port, set `DATENSTRECKE_PORT` in `.env`.
 
 ## Repository
 
-| Path | Holds |
-| --- | --- |
-| `datenstrecke/engine` | Compiler, check, planner, snapshot store and command line. It never imports the server |
-| `datenstrecke/mcp` | The MCP server for AI agents, a client of the HTTP API. A tool is a function in `tools`, listed in `tools/__init__.py` by what it can change |
-| `datenstrecke/*` | The Django apps, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). See [Django apps](#django-apps) |
-| `config` | Settings of the server |
-| `frontend` | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form` |
-| `docker`, `docker-compose.yml` | The deployment, from the images of a release, with one folder per container in `docker`. `docker-compose.dev.yml` builds the images from the checkout, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts. `docker-compose.ollama.yml` adds a language model to it, only for `just dev --ollama` |
-| `examples/churn` | The golden project. Tests build it, and it is a template in the Studio |
-| `examples/bikeshare` | The template that uses every feature. A test fails when a type or a field of the engine is missing in it |
-| `docs` | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken |
+| Path                               | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `datenstrecke/*`                   | The apps, one for each topic, after the [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide). An app holds its topic whole: its part of the engine, and what the server adds to it. See [The engine](#the-engine) and [Django apps](#django-apps)                                                                                                                                                                                                                                                                                                                                                                                          |
+| `datenstrecke/mcp`                 | The MCP server for AI agents, a client of the HTTP API. A tool is a function in `tools`, listed in `tools/__init__.py` by what it can change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `datenstrecke/releases`            | The Django app that looks once a day for a newer release. Its workflow runs on the interactive pool                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `datenstrecke/frontend`            | The Django app that serves the Studio: its page, and where the page finds the files that Vite serves or has built                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `config`                           | Settings of the server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `frontend`                         | The Studio, in Feature-Sliced Design with shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev). What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/`                                                                                                                                                                                      |
+| `Dockerfile`, `docker-compose.yml` | The deployment, from the image of a release, which `Dockerfile` builds. People download `docker-compose.yml` alone, so it holds the Caddyfile of the proxy too and needs no other file. `docker-compose.local.yml` changes it for a laptop, and a release offers both in one file. `docker-compose.dev.yml` builds the image from the checkout, runs the Vite server next to it, adds live reload, and keeps the dependencies in volumes, where each container installs what is missing when it starts. `docker-compose.ollama.yml` adds a language model to that, for `just dev --ollama`. `docker-compose.e2e.yml` is for the [end-to-end tests](#end-to-end-tests) |
+| `helm`                             | The Helm chart, the same deployment on Kubernetes. It needs nothing outside its folder, so a change to the proxy, the databases or the version of a third-party image goes into `docker-compose.yml` and into the chart                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `e2e`                              | The end-to-end tests of the Studio, in `studio`, and the scripts that take the screenshots of the documentation, in `screenshots`. Both are Python, with Playwright and pytest, and show the sample projects that `seed.py` creates through the API                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `examples/churn`                   | The golden project. Tests build it, and it is a template in the Studio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `examples/bakery`                  | The template that forecasts. Its demo data ends yesterday, so its checks have to pass on every day of the year                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `examples/bikeshare`               | The template that uses every feature. A test fails when a type or a field of the engine is missing in it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `docs`                             | The user documentation, built with Zensical. `docs/README.md` says how to preview it and how its screenshots are taken                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
-Adding a transform type, an op, a check or a connection means adding one file to the matching folder of the engine, with one class in it. The class registers itself, and its form in the Studio, its JSON Schema and its completion in the editor follow from its fields:
+Adding a transform type, an op, a check or a connection means adding one file to the matching folder, with one class in it. The class registers itself, and its form in the Studio, its JSON Schema and its completion in the editor follow from its fields:
 
-| To add | Folder in `datenstrecke/engine` | Derive from | The class says |
-| --- | --- | --- | --- |
-| A transform type | `transforms` | `BaseLazyTransform` for one that is only a plan, `BaseSingleTransform` for an op that is a node as well, `BaseTrain` for one that fits a model, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code |
-| An op | `ops` | `BaseOp` for one Polars method that has its name, `BaseColumnsOp` for one that changes several columns alike, `BaseComputedOp` for one that adds columns by SQL, otherwise `BaseBuiltOp` | The arguments, the change, the SQL, or the Polars calls. Its exported code follows from them |
-| A check | `checks` | `BaseCheck` | What it aggregates, and its verdict |
-| A warning about a model | `learning/warnings` | `BaseWarning` | When it warns, and what to do about it. The Studio's title for it is in `widgets/evaluation-report/ui/Warnings.tsx` |
-| The trees of another library | `learning/trees` | `BaseTreeReader` | Which estimators it reads, and their nodes |
-| A question about a version that needs the model itself | `questions` | `BaseQuestion` | Its answer. An endpoint in `datenstrecke/registry` asks it on the interactive pool |
-| An object store | `connections` | `BaseFileConnection` | Its address and its credentials |
-| A database with a driver of its own | `connections` | `BaseRowsConnection` when SQLAlchemy speaks its SQL, otherwise `BaseDriverConnection` | How to connect, and the query that lists its tables. Its driver is an extra in `pyproject.toml` |
-| Any other connection | `connections` | `BaseConnection` | How it reads, writes and lists |
+| To add                                                 | Folder in `datenstrecke`        | Derive from                                                                                                                                                                                                                           | The class says                                                                                                       |
+| ------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| A transform type                                       | `transforms`                    | `BaseLazyTransform` for one that is only a plan, `BaseSingleTransform` for an op that is a node as well, `BaseTrain` for one that fits a model, `BaseTrainUnlabeled` for one that does so without a target, otherwise `BaseTransform` | Its ports, how its outputs come about, what the static check can tell, and how it reads as code                      |
+| An op                                                  | `ops`                           | `BaseOp` for one Polars method that has its name, `BaseColumnsOp` for one that changes several columns alike, `BaseComputedOp` for one that adds columns by SQL, otherwise `BaseBuiltOp`                                              | The arguments, the change, the SQL, or the Polars calls. Its exported code follows from them                         |
+| A check                                                | `checks`                        | `BaseRowCheck` for a rule about every row, which gets a tolerance, otherwise `BaseCheck`                                                                                                                                              | What it aggregates, its bounds, and its verdict                                                                      |
+| A warning about a model                                | `learning/warnings`             | `BaseWarning`                                                                                                                                                                                                                         | When it warns, and what to do about it. The Studio's title for it is in `widgets/evaluation-report/ui/Warnings.tsx`  |
+| The trees of another library                           | `learning/trees`                | `BaseTreeReader`                                                                                                                                                                                                                      | Which estimators it reads, and their nodes                                                                           |
+| A question about a version that needs the model itself | `registry/questions`            | `BaseQuestion`                                                                                                                                                                                                                        | Its answer. An endpoint in `datenstrecke/registry` asks it on the interactive pool                                   |
+| An object store                                        | `connections/types`             | `BaseFileConnection`                                                                                                                                                                                                                  | Its address and its credentials                                                                                      |
+| Files on a server that Polars has no way to            | `connections/types`             | `BaseFetchedConnection`                                                                                                                                                                                                               | Its file system, as fsspec wants it, and how a file gets there                                                       |
+| A database with a driver of its own                    | `connections/types`             | `BaseRowsConnection` when SQLAlchemy speaks its SQL, otherwise `BaseDriverConnection`                                                                                                                                                 | How to connect, and the query that lists its tables. Its driver is an extra in `pyproject.toml`. It connects to what `way` answers, so that an SSH server can stand in front of it                      |
+| Any other connection                                   | `connections/types`             | `BaseConnection`                                                                                                                                                                                                                      | How it reads, writes and lists                                                                                       |
+| A way to the next page of a web service                | `connections/types/pages`       | `BaseParamPages` when a parameter chooses the page, otherwise `BasePages`                                                                                                                                                                                                                           | The parameters or the address of the next page. Its name in the Studio is in `widgets/node-form/ui/RequestField.tsx` |
+| A command of the command line                          | `cli/management/commands`       | `BaseWorkspaceCommand` for one that reads the project in an environment, `BaseProjectCommand` for one that only needs the folder, otherwise `BaseCliCommand`                                                                          | Its arguments, and what it prints. Its page is `docs/reference/cli.md`                                               |
 
-A connection type also needs its name and its group in the Studio: `frontend/src/pages/project-settings/model/connection-types.ts`.
+A Python package can add the same four families from outside, through entry points. `docs/build/plugins.md` says how, and a test runs its example. The base classes are what plugins derive from, so a change to one of them can break a plugin.
 
-A file format is an entry in the list of `connections/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`.
+A check also needs its title and its starting values in the Studio, in `frontend/src/widgets/node-form/model/checks.ts`, and its fields in `ui/CheckForm.tsx` beside it. Without them, it can only be edited as YAML.
 
-A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two.
+A dataset of another project is no connection type: `connections/types/shared.py` reads it from what the server puts into the payload, and nobody can make such a connection. Who may read what is in `catalog/selectors/offers.py`, which snapshots are meant for whom in `meant.py` beside it, and who reads what in `sharing.py`.
 
-What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations` that derives from `BaseExploration`. It also needs an endpoint in the Django app `datenstrecke/explorations`.
+What a connection opens and has to let go of, such as a tunnel, ends in its method `close`, which is called after each step and each task.
+
+`secrets` of a connection type names the fields that are encrypted, and `tuning` the ones that do not decide who gets the secrets, such as a folder or a timeout. After a change of any other field, the server asks for the secrets again. A new field counts as one of those until it is in `tuning`.
+
+A connection type also needs its name and its group in the Studio: `frontend/src/widgets/connection-form/model/connection-types.ts`.
+
+A file format is an entry in the list of `connections/types/formats.py`. An algorithm that the form offers and that `train_auto` compares is an entry in the list of `learning/algorithms.py`, one for clusters in `learning/unlabeled/clusterers.py`, and one for forecasts in `learning/forecasting/forecasters.py`.
+
+A kind of language model for the assistant is a class in `datenstrecke/assistant/providers` that derives from `BaseProvider`. Name it in `TYPES` of `assistant/apis/language_models.py` and in the Studio's `LanguageModelForm.tsx`. A tool of the assistant is a class in `datenstrecke/assistant/tools`, which is what the model knows about it, and a function in `frontend/src/widgets/assistant/model/tools.ts`, which does it in the browser. A test compares the two, also in what a tool may do: one that changes something says `changes`, and one whose answer holds rows says `shows_rows`. The server doesn't offer such a tool where it isn't allowed, and `toolRun` refuses it as well, so no text in a file or a cell gets further. What can quote a value of a row, such as an error or a log, goes through `model/masking.ts` when the model may not see rows.
+
+The assistant saves and builds nothing. **Try it on this branch** does both for one click of a person, in `model/tries.ts`. Its card comes from `model/proof.ts`, which takes every number from the API. What nobody has checked is a gap there, and never left out.
+
+What the model drafts goes through `review` of `model/desk.ts` and is shown before anything happens, exactly as it would be saved. Checks come from the suggestions of the engine (`model/checks.ts`), flow tests run first (`model/test-drafts.ts`), and the rows of a query card come from the API (`model/queries.ts`).
+
+A kind of channel for notifications is a class in `datenstrecke/connections/channels` that derives from `BaseWebhookKind`, or from `BaseChannelKind` when it takes no JSON. Name it in `Channel.Kind`, in `config/settings/rest.py` and in the Studio's `channel-kinds.ts`. An event that a rule can name is in `runs/notify.py`, with its title in `runs/services/notifications.py` and in the Studio's `rules.ts`.
+
+A public provider for the sign-in, such as Google, is an app in `config/settings/oidc.py`, its keys in `docker-compose.yml` and its logo in the Studio's `ProviderIcon.tsx`. It must say whether an address is verified, because members are added by their address. To try one with `just dev`, start the stack with `PORTLESS=0`: Google takes `http://localhost:8080` for a redirect URI, but no name that ends in `.localhost`.
+
+What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations/types` that derives from `BaseExploration`. It also needs an endpoint in `explorations/apis`.
+
+The lineage of a column is worked out in the browser, by `frontend/src/entities/flow/model/follow.ts`. It knows an op that names its new columns in `into`, or that the check of the flow knows the columns of. An op that makes columns in another way needs a case in `opFollow`.
+
+An item of a report is a class in `reports/items`, which derives from `BaseDataItem` when it shows data. The Studio draws it in `pages/reports/report-detail/ui/ReportItemCard.tsx`. A report that goes out by email shows it as a figure, a table or a text, in `item_block` of `reports/email/letter.py`. A kind of chart is a case of `Drawing` in `explorations/types/drawing.py`, which charts and reports share, and is drawn by `ChartPlot.tsx` in `widgets/chart-builder`. In an email, it is the small table of `reports/email/charts.py`. Which settings go together stands in both, in `problems` and in `allows` of `model/spec.ts`.
 
 The type of a field of an op decides its control in the Studio. The types in `ops/fields.py` and `ops/pick.py` tell a column from an expression, a condition or a port. An op also needs an entry in the menu: its title, its group and what a new one starts with, in `frontend/src/widgets/node-form/model/ops.ts`. A form of its own is only worth it for a builder, such as the one of `case`.
 
@@ -46,11 +90,45 @@ A function that the Studio completes and explains in expressions is an entry in 
 
 Then use the addition in `examples/bikeshare`, where people look up how something is written. `test_bikeshare.py` names what is missing.
 
-A template is a class in `templates`, with its files in `examples`. Name it in `templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
+A theme of the Studio is two hues and how strong they are, as a rule for `data-palette` in `frontend/src/app/colors.css`. How light each surface is stays the same, which keeps the text readable. A font is a package of Fontsource and a rule in `fonts.css`. Both need their name in `shared/lib/appearance/store.ts` and in `pages/appearance/model/options.ts`. Write the size of a text in `rem`, so that it follows the text size, except on what is laid out in pixels, such as the canvas (`in-pixels` in `shape.css`).
+
+A part of the guide for newcomers is an entry in `frontend/src/features/guide/model/chapters.ts`. Each of its steps names a page and an element there, which has the name as `data-guide`. Keep a part to four steps at most, and write each step so that it also fits a project other than the demo.
+
+A template is a class in `projects/templates`, with its files in `examples`. Name it in `projects/templates/__init__.py`, in `config/settings/rest.py` and in the Studio's `NewProject.tsx`.
 
 An op that is a node as well has its settings in a class of their own, without the ones that name ports. The op and the transform both derive from it, so they can't drift apart, and the Studio shows the form of the op for both.
 
 A transform type also needs its ports, its icon and its starting values in the Studio: `frontend/src/entities/flow/model/ports.ts`, `ui/NodeIcon.tsx` and `transformTemplate` in `model/edits.ts`.
+
+## The engine
+
+The engine is what runs in the environment of a project: on a worker of the server, on a laptop and in CI. It compiles flows, plans builds, runs checks and writes snapshots. It has no folder of its own. Each of its modules is in the app of its topic:
+
+| App                  | Its part of the engine                                                                                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core`               | What every app builds on: the errors and how their messages read, YAML documents, expressions, names and hashes. `family.py` is how ops, checks and the other families register their members |
+| `functions`          | What the package adds to Polars                                                                                                                                                               |
+| `steps`              | The Python functions of a project                                                                                                                                                             |
+| `connections/types`  | The connection types, with the file formats and the pages of a web service                                                                                                                    |
+| `drift`              | How far the rows of a column have moved away from a reference                                                                                                                                 |
+| `ops`                | The ops of a query                                                                                                                                                                            |
+| `checks`             | The checks of a dataset                                                                                                                                                                       |
+| `learning`           | Fitting, measuring and explaining models, with forecasts and models without a target. `tracking.py` is the one place that meets MLflow                                                        |
+| `transforms`         | The transform types                                                                                                                                                                           |
+| `flows`              | The file format (`flow.py`, `dataset.py`), the graph of a project (`project.py`, `loading.py`, `wiring.py`), plugins, the static check, flow tests, previews and profiles                     |
+| `snapshots`          | The snapshot store, the statistics of columns, the history of builds and the checks that a snapshot proposes                                                                                  |
+| `runs`               | The workspace, fingerprints, the plan and its executor, the checks of a snapshot (`verify.py`), triggers, and the runtime with its payload, which is how the server asks the engine           |
+| `explorations/types` | Questions about rows outside of a flow                                                                                                                                                        |
+| `reports`            | Reports: their files, their items and their numbers                                                                                                                                           |
+| `registry/questions` | Questions about a version of a model                                                                                                                                                          |
+| `catalog`            | What a deprecated dataset means for its readers (`labels.py`)                                                                                                                                 |
+| `projects`           | A project folder on a laptop (`local.py`), the templates and the rules of a review                                                                                                            |
+
+- **It never imports the server, and not Django either.** A worker runs it with the lockfile of the project, and nothing of the server is in there. What an app holds beside its part of the engine belongs to the server: the modules that the guide names (`models`, `services`, `selectors`, `apis`, `urls`, `admin` and `filters`), `activities`, `workflows` and `tracing` for Temporal, and a few of its own, such as `projects/repositories.py`, `registry/documents`, `reports/email` and `connections/channels`.
+- **The [import contracts](#import-contracts) hold the line.** They fail when a module of the engine reaches Django or another library of the server, and when one of the lower apps imports a higher one.
+- **From `core` to `transforms`, an app knows only the ones above it in the table,** except that checks read the numbers that `snapshots` keeps. From `flows` on, the apps know each other, because a flow names something of every app and the runtime answers for all of them. Plugins are loaded when `flows` is imported, so an app that flows build on would break that by importing `flows`.
+- **It may not need a new library,** because it runs with the lockfile of each project. A library that only some projects need is an extra in `pyproject.toml` and is imported inside the function that uses it.
+- **Its tests** are in the app of what they test and run without the server. They take the fixture `folder`, a project folder with two small files, where the tests of the server take `shop`, a project on the server. `projects/tests/folders.py` has the short ways to write a flow and to build it.
 
 ## Django apps
 
@@ -64,39 +142,60 @@ They follow the [HackSoft Django Styleguide](https://github.com/HackSoftware/Dja
 - **After the commit:** what leaves the database, such as the start of a workflow, runs in `transaction.on_commit`. If it fails, the row must say so.
 - **Django admin:** what has rules or belongs in the audit log is read-only there (`BaseReadOnlyAdmin`).
 - **URLs** have a name: `reverse("api:runs:run-cancel", …)`.
-- **Tests** mirror the modules: `tests/services`, `tests/selectors` and `tests/apis`, plus `tests/flows` for what goes through several services. The factories of a model are in the `tests/factories.py` of its app.
+- **Tests** mirror the modules: `tests/services`, `tests/selectors` and `tests/apis`, plus `tests/flows` for what goes through several services. The factories of a model are in the `tests/factories.py` of its app. The fixture `inline` replaces Temporal and runs the engine in the process of the test. Only `runs/tests/flows/test_process.py` starts the engine as a worker does.
 - A module that covers several entities becomes a package with one module per entity, such as `runs/services`.
 
 Where the project differs on purpose:
 
-| The guide or its example | Here | Why |
-| --- | --- | --- |
-| Errors as `message` and `extra` | `drf-standardized-errors` | The typed client knows its format |
-| Limit and offset | Cursor pagination | The audit log and the runs grow while somebody pages through them |
-| Celery | Temporal. An activity calls one service, as a task does in the guide | Runs last for hours and wait for people |
-| `ATOMIC_REQUESTS` | `@transaction.atomic` on the service | A request can wait two minutes for a worker, and would hold its database connection all the time |
-| `TestCase` | pytest | Fixtures |
-| `mypy` | Pyrefly | |
+| The guide or its example        | Here                                                                 | Why                                                                                              |
+| ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Errors as `message` and `extra` | `drf-standardized-errors`                                            | The typed client knows its format                                                                |
+| Limit and offset                | Cursor pagination                                                    | The audit log and the runs grow while somebody pages through them                                |
+| Celery                          | Temporal. An activity calls one service, as a task does in the guide | Runs last for hours and wait for people                                                          |
+| `ATOMIC_REQUESTS`               | `@transaction.atomic` on the service                                 | A request can wait two minutes for a worker, and would hold its database connection all the time |
+| `TestCase`                      | pytest                                                               | Fixtures                                                                                         |
+| `mypy`                          | Pyrefly                                                              |                                                                                                  |
+
+## The command line
+
+The command line is the app `cli`, made of Django management commands, one per file. Only `datenstrecke` on the command line installs this app, with `cli/settings.py`. The server never does, because `check`, `migrate` and `test` have the names of Django's own commands.
+
+- **A command** prints with `self.stdout.write`. It raises `CommandError` for what it refuses, which ends with one line and exit code 2, and it ends with `sys.exit(1)` when a step, a check or a test failed.
+- **Django is there to run commands.** It is a dependency of the package for that reason, and the command line imports nothing else of the server.
+- **`cli/main.py`** starts it. It offers the commands of this app and none of Django's, which are for a server.
+- **Tests** run a command inside the test with `command_run` from `cli/tests/utils.py`. `cli/tests/test_main.py` starts the command line as a person does.
+
+## Import contracts
+
+[import-linter](https://import-linter.readthedocs.io) checks what may import what. The contracts are in `pyproject.toml`, and `just imports` checks them:
+
+| Contract                                                                               | Why                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What runs without the server never imports it                                          | The engine runs with the lockfile of a project, and the command line and the MCP server run on a laptop. Only the command line may use Django, which runs its commands |
+| The apps of the engine build on each other in one direction                            | A lower app stays usable alone, and plugins are loaded only once every family is there                                                                                 |
+| In an app, endpoints stand on services, services on selectors, and selectors on models | Workers and commands call the same services and selectors, so neither may need an endpoint                                                                             |
+
+A contract that gets in the way is changed there, with its reason. Tests are left out of the contracts, because a test may use anything.
 
 ## Develop
 
-| Recipe | What it does |
-| --- | --- |
-| `just dev` | Runs the whole stack with live reload. `just dev --ollama` adds [a local model](#a-local-model-for-the-assistant). Options for Compose go behind two dashes, such as `just dev -- --no-build` |
-| `just sync` | Installs the dependencies from the lockfiles and generates the typed client. Run it after a pull |
-| `just upgrade` | Updates both lockfiles and installs from them |
-| `just format` | Formats both halves and sorts the imports of Python |
-| `just lint` | Lints both halves without fixing anything |
-| `just verify` | Everything that CI checks: formatting, lint, types and structure of both halves |
-| `just test` | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments. `just test-backend -m servers` tests the connections against MySQL, SQL Server, Oracle and an Iceberg catalog in Docker, whose images take about 11 GB |
-| `just e2e` | Playwright against the running stack. It creates and deletes the project `e2e-studio` |
-| `just gen-api-client` | Regenerates the OpenAPI schema and the typed client after an endpoint changed |
-| `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container |
-| `just manage <command>` | Runs a `manage.py` command in the container |
-| `just docs` | Previews the documentation at `http://localhost:8000/datenstrecke/`. `just docs-build` builds it and finds broken links |
-| `just screenshots` | Takes the screenshots of the documentation again, from the running stack. It creates the projects `churn` and `playground` |
-| `just down` | Stops the stack. The volumes stay |
-| `just reset` | Stops the stack and deletes its volumes, with every project in them. The next start downloads the dependencies again |
+| Recipe                   | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just sync`              | Installs the dependencies from the lockfiles and generates the typed client. Run it after a pull                                                                                                                                                                                                                                                                                                                                                                             |
+| `just upgrade`           | Updates both lockfiles and installs from them                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `just dev`               | Runs the whole stack with live reload. `just dev --ollama` adds [a local model](#a-local-model-for-the-assistant). Options for Compose go behind two dashes, such as `just dev -- --no-build`                                                                                                                                                                                                                                                                                |
+| `just format`            | Formats both halves and sorts the imports of Python                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `just lint`              | Lints both halves without fixing anything                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `just verify`            | Everything that CI checks: formatting, lint, types and structure of both halves, the [import contracts](#import-contracts), and the Helm chart. `just imports` checks only the contracts, and `just verify-chart` only the chart                                                                                                                                                                                                                                             |
+| `just test`              | Engine and server tests against a throwaway Postgres, and the unit tests of the Studio. `just test-backend` and `just test-frontend` run one half and take arguments. `just test-backend -m servers` tests the connections against MySQL, SQL Server, Oracle and an Iceberg catalog in Docker, whose images take about 11 GB. Every run of pytest writes what it covers to `htmlcov/index.html`. `just test` also fails when all backend tests together cover less than 90 % |
+| `just e2e`               | The [end-to-end tests](#end-to-end-tests), against a stack of their own                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `just gen-api-client`    | Regenerates the OpenAPI schema and the typed client after an endpoint changed                                                                                                                                                                                                                                                                                                                                                                                                |
+| `just db-makemigrations` | Writes the migrations after a model changed. `just db-migrate` applies them in the container                                                                                                                                                                                                                                                                                                                                                                                 |
+| `just manage <command>`  | Runs a `manage.py` command in the container                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `just docs`              | Previews the documentation at `http://localhost:8000/datenstrecke/`. `just docs-build` builds it and finds broken links                                                                                                                                                                                                                                                                                                                                                      |
+| `just screenshots`       | Takes the screenshots of the documentation again, from the stack of the end-to-end tests                                                                                                                                                                                                                                                                                                                                                                                     |
+| `just down`              | Stops the stack. The volumes stay                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `just reset`             | Stops the stack and deletes its volumes, with every project in them. The next start downloads the dependencies again                                                                                                                                                                                                                                                                                                                                                         |
 
 ### A local model for the assistant
 
@@ -108,23 +207,61 @@ Where the project differs on purpose:
 - It is good enough to try the assistant, and not to judge it. It explains flows and makes small changes, and gets lost in larger ones.
 - Without the flag, the next `just dev` removes the containers and keeps the download. Projects keep the model too, and it gives no answer then. Delete it under **Settings** > **Assistant** if it is in the way.
 
+## End-to-end tests
+
+`just e2e` starts a stack of its own and runs pytest with Playwright against it. `docker-compose.e2e.yml` makes that stack from the production one, with an image of the checkout, a port and volumes of its own, and nothing from `.env`. So it never meets the stack of `just dev`. It stays up for the next run.
+
+The first run on a machine needs the browser, and so does the first one after an upgrade of Playwright:
+
+```bash
+uv run playwright install chromium
+```
+
+| Command                  | What it does                                                               |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `just e2e -k editor`     | Runs the tests with `editor` in their name or file. Arguments go to pytest |
+| `just e2e --headed -n 0` | Runs them one after the other in a browser that you can watch              |
+| `just e2e-down`          | Removes the stack with everything in it                                    |
+
+To look around in the stack, open `http://localhost:8090` and sign in with `admin@example.com` and `only-for-e2e`.
+
+- **Mails** end in a Mailpit of the stack, at `http://localhost:8091`. `mail_link` in `e2e/api.py` waits for one and gives the link in it.
+- **Sample projects** are fixtures: `churn`, `bikeshare` and `playground`. The first test that asks for one creates it through the API, which takes a minute or two. After that it stays in the stack, so run `just e2e-down` after a change to an example or to `e2e/samples.py`.
+- **Tests only read them**, and the screenshots show them too. A test that writes takes the fixture `branch`, a branch of `churn` that no other test uses, so tests run side by side.
+
+## CI
+
+A pull request and `main` run the same recipes as a developer. The workflows are in `.github/workflows`:
+
+| Workflow            | When                                       | What it does                                                                            |
+| ------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `ci.yaml`           | On a pull request, and from `release.yaml` | Runs `just verify` and `just test`, and builds the Python package                       |
+| `pull-request.yaml` | On a pull request                          | Checks that the title is a [conventional commit](https://www.conventionalcommits.org)   |
+| `docs.yaml`         | After a change to the documentation        | Builds the site, and publishes it from `main`                                           |
+| `release.yaml`      | On each commit on `main`                   | Runs `ci.yaml`, pushes the image of the commit, and keeps the [release](#release) going |
+
+Each commit on `main` that passes gets the image `ghcr.io/anh0ang/datenstrecke:sha-<commit>`, with the full ID of the commit. No image means that the commit failed, or that its run isn't done yet. So a server that follows `main` waits for the image of the newest commit, and then starts the Compose file of that commit with `DATENSTRECKE_IMAGE_TAG=sha-<commit>`. CI never calls a server.
+
+Dependabot opens a pull request each week for new versions of the actions. For the lockfiles, run `just upgrade`.
+
 ## Release
 
 [release-please](https://github.com/googleapis/release-please) makes the releases from the commits on `main`:
 
 1. Merge pull requests as usual, with **Squash and merge** and a title that is a [conventional commit](https://www.conventionalcommits.org), such as `feat(server): Log what services do`. CI checks the title.
-2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml` and `uv.lock`.
+2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml` and the `Chart.yaml` of the Helm chart.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
-4. Merge it. The workflow then tags `main` as `vX.Y.Z` and publishes the release on GitHub with its changelog.
-5. It also starts `.github/workflows/images.yaml` on the new tag. That builds the images `datenstrecke-server` and `datenstrecke-frontend` for amd64 and arm64, and pushes them to `ghcr.io/anh0ang` as `vX.Y.Z` and `latest`, which is what `docker-compose.yml` runs. If a build fails, re-run its failed jobs soon: until then, `latest` can mix two releases.
-6. And it starts `.github/workflows/pypi.yaml` on the new tag. That builds the Python package and publishes it to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
+4. Merge it. The workflow then tags `main` as `vX.Y.Z` and drafts the release with its changelog.
+5. Once the commit has passed and has its image, the same run publishes both. The image gets the tags `vX.Y.Z` and `latest`. The Python package goes to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. The release gets `docker-compose.yml` and `docker-compose.local.yml` for people to download, and becomes public. Nothing is built again, so a release is what CI has tested.
 
-| Title | Version before 1.0 | Version from 1.0 on |
-| --- | --- | --- |
-| `fix: …`, `perf: …` | 0.1.0 → 0.1.1 | 1.1.0 → 1.1.1 |
-| `feat: …` | 0.1.0 → 0.2.0 | 1.1.0 → 1.2.0 |
-| `feat!: …`, or any other type with `!` | 0.1.0 → 0.2.0 | 1.1.0 → 2.0.0 |
-| `docs`, `refactor`, `build`, `chore`, `ci`, `style`, `test` | No release of their own, and not in the changelog | The same |
+If a job fails, re-run the failed jobs of that run. The release stays a draft, which nobody else sees, until its image and its files are there. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
+
+| Title                                                       | Version before 1.0                                | Version from 1.0 on |
+| ----------------------------------------------------------- | ------------------------------------------------- | ------------------- |
+| `fix: …`, `perf: …`                                         | 0.1.0 → 0.1.1                                     | 1.1.0 → 1.1.1       |
+| `feat: …`                                                   | 0.1.0 → 0.2.0                                     | 1.1.0 → 1.2.0       |
+| `feat!: …`, or any other type with `!`                      | 0.1.0 → 0.2.0                                     | 1.1.0 → 2.0.0       |
+| `docs`, `refactor`, `build`, `chore`, `ci`, `style`, `test` | No release of their own, and not in the changelog | The same            |
 
 - **To choose the version**, such as 1.0.0, merge a commit with the line `Release-As: 1.0.0` at the end of its message.
 - **To correct an entry of the changelog** before its release, edit the description of its merged pull request, and write the right message between the lines `BEGIN_COMMIT_OVERRIDE` and `END_COMMIT_OVERRIDE`. The next run takes it from there.
@@ -132,12 +269,11 @@ Where the project differs on purpose:
 
 The workflow needs two settings of the repository. Under **Settings** > **Actions** > **General**, turn on **Allow GitHub Actions to create and approve pull requests**. Under **Settings** > **General** > **Pull Requests**, set the default message for squash merging to **Pull request title and commit details**. Otherwise GitHub takes the message of the commit when there is only one, and nothing checks that.
 
-GitHub creates the packages of the images as private. To let everybody pull them without signing in, change the visibility of each one to public in its settings, once. A public package can't become private again.
+GitHub creates the package of the image as private. To let everybody pull it without signing in, change its visibility to public in its settings, once. A public package can't become private again.
 
-PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `pypi.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
+PyPI needs no token. It trusts the workflow, once the owner of the project on PyPI has added it as a [trusted publisher](https://docs.pypi.org/trusted-publishers/) with the owner `AnH0ang`, the repository `datenstrecke`, the workflow `release.yaml` and the environment `pypi`. Before the first release there is no project yet, so add it as a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for the name `datenstrecke`. If a release came first, add the publisher and re-run the failed job.
 
 ## Not built yet
 
 - Partitions and backfills
-- Online serving, column lineage, search across projects, OpenLineage events, shared datasets and a Helm chart
-- Changing dependencies in the Studio. Run `uv add` in a checkout and `datenstrecke push`
+- Online serving, a picture of the lineage across projects, and OpenLineage events

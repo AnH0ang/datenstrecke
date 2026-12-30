@@ -1,0 +1,161 @@
+/*
+ * The components of neobrutalism.dev in the colours of overflow.sui.io: beige paper, navy ink, blue for what can be done.
+ *
+ * A palette is two hues and how strong each is. `paper` colours the light surfaces and the light text, `night` the dark
+ * surfaces and the ink. How light a surface is never depends on the palette, so a text can be read in all of them.
+ * An element with `data-palette` starts a palette of its own, which is how the settings show the others.
+ */
+:root {
+  /* What the browser draws itself: scroll bars, the calendar of a date, the arrows of a number. */
+  color-scheme: light;
+  --main: #4da2ff;
+  /* Checked for colour vision. Filled marks also carry an outline. */
+  --chart-1: #ff7a00;
+  --chart-2: #5c4ade;
+  --chart-3: #12a56b;
+  --chart-4: #d9a400;
+  --chart-5: #f04fc6;
+  /* States. The plain colour fills and takes dark text, the ink is for text and icons on a surface. */
+  --success: #55db9c;
+  --success-ink: #00663f;
+  --warning: #ffd731;
+  --warning-ink: #7d4e00;
+  --info: #6de6f8;
+  --info-ink: #0056b3;
+  --destructive: #ff7466;
+  --destructive-ink: #b3221a;
+  /* Accents tell kinds of things apart, never states. They always take dark text. */
+  --pop-lilac: #e9ccff;
+  --pop-lime: #cdf583;
+  --pop-pink: #ff9ee6;
+  --pop-orange: #ffb673;
+  --pop-indigo: #aea4ff;
+  /* Notes on the canvas: pale paper, so that they stay behind the cards. They take dark text. */
+  --note-yellow: #fff2ad;
+  --note-blue: #cfe6ff;
+  --note-green: #d9f2cd;
+  --note-pink: #ffdcf1;
+}
+
+:root,
+[data-palette] {
+  --paper: 89;
+  --paper-strength: 1;
+  --night: 247;
+  --night-strength: 1;
+
+  /* Lines, shadows and the text on every bright fill. */
+  --ink: oklch(0.162 calc(0.039 * var(--night-strength)) var(--night));
+  --main-foreground: var(--ink);
+  --background: oklch(0.9495 calc(0.014 * var(--paper-strength)) var(--paper));
+  --foreground: var(--ink);
+  --card: oklch(0.988 calc(0.0041 * var(--paper-strength)) var(--paper));
+  --card-foreground: var(--ink);
+  --popover: var(--card);
+  --popover-foreground: var(--ink);
+  /* What is typed into or pressed: fields and neutral buttons. */
+  --secondary-background: #ffffff;
+  --primary: var(--main);
+  --primary-foreground: var(--main-foreground);
+  --secondary: oklch(0.8955 calc(0.0282 * var(--paper-strength)) var(--paper));
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.9225 calc(0.021 * var(--paper-strength)) var(--paper));
+  --muted-foreground: oklch(0.4373 calc(0.0142 * var(--night-strength)) var(--night));
+  --accent: color-mix(in oklab, var(--main) 22%, white);
+  --accent-foreground: var(--ink);
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--ink);
+  --overlay: color-mix(in oklab, var(--ink) 60%, transparent);
+  /* The lines between nodes, and the squared paper behind them. */
+  --wire: var(--ink);
+  --grid: color-mix(in oklab, var(--main) 32%, transparent);
+  --sidebar: var(--secondary);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--main);
+  --sidebar-primary-foreground: var(--main-foreground);
+  --sidebar-accent: oklch(0.964 calc(0.0123 * var(--paper-strength)) var(--paper));
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--ink);
+  --sidebar-ring: var(--ink);
+}
+
+/* The navy half of the same site, with beige as the ink. */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.2743 calc(0.0331 * var(--night-strength)) var(--night));
+  --foreground: oklch(0.9495 calc(0.014 * var(--paper-strength)) var(--paper));
+  --card: oklch(0.3643 calc(0.0312 * var(--night-strength)) var(--night));
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-background: oklch(0.2459 calc(0.0293 * var(--night-strength)) var(--night));
+  --secondary: oklch(0.4599 calc(0.0316 * var(--night-strength)) var(--night));
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.3141 calc(0.0322 * var(--night-strength)) var(--night));
+  --muted-foreground: oklch(0.827 calc(0.0187 * var(--paper-strength)) var(--paper));
+  --accent: color-mix(in oklab, var(--main) 28%, var(--card));
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.1213 calc(0.0257 * var(--night-strength)) var(--night));
+  --input: var(--border);
+  --ring: var(--foreground);
+  --overlay: color-mix(in oklab, var(--ink) 72%, transparent);
+  --wire: var(--muted-foreground);
+  --grid: color-mix(in oklab, var(--main) 16%, transparent);
+  --chart-1: #f07800;
+  --chart-2: #9488ff;
+  --chart-3: #22ab73;
+  --chart-4: #c29500;
+  --chart-5: #e65ac0;
+  --sidebar: oklch(0.2207 calc(0.0299 * var(--night-strength)) var(--night));
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--card);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--foreground);
+  --success-ink: #7ff0b9;
+  --warning-ink: #ffe27a;
+  --info-ink: #9ccbff;
+  --destructive-ink: #ffb0a6;
+}
+
+[data-palette="slate"] {
+  --paper: 255;
+  --paper-strength: 0.45;
+  --night: 260;
+  --night-strength: 0.45;
+}
+[data-palette="moss"] {
+  --paper: 130;
+  --night: 165;
+  --night-strength: 0.9;
+}
+[data-palette="rose"] {
+  --paper: 15;
+  --night: 5;
+}
+[data-palette="lilac"] {
+  --paper: 305;
+  --night: 295;
+  --night-strength: 1.2;
+}
+
+/* No tint at all, white on black, and lines that can be seen on both. */
+[data-palette="contrast"] {
+  --paper-strength: 0;
+  --night-strength: 0;
+}
+[data-palette="contrast"]:not(.dark) {
+  --ink: #000000;
+  --background: #ffffff;
+  --card: #ffffff;
+  --muted-foreground: #2e2e2e;
+}
+.dark[data-palette="contrast"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #141414;
+  --secondary-background: #000000;
+  --muted-foreground: #e0e0e0;
+  --border: #ffffff;
+  --sidebar: #000000;
+}

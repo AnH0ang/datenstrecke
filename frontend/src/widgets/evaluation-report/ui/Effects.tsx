@@ -48,7 +48,7 @@ export function Effects({ report }: { report: Report }) {
       <div className="space-y-1">
         {shown.map((item) => (
           <div key={item.feature} className="grid grid-cols-[8rem_minmax(0,1fr)_3.5rem] items-center gap-3">
-            <span className="truncate text-right font-mono text-[11px]" title={item.feature}>
+            <span className="truncate text-right font-mono text-[0.6875rem]" title={item.feature}>
               {item.feature}
             </span>
             {single ? (

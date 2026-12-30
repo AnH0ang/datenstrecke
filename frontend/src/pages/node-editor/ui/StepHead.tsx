@@ -33,7 +33,7 @@ export function StepHead({
         <div>
           <h1 className="text-lg font-extrabold">{opTitle(op)}</h1>
           <p className="text-sm text-muted-foreground">
-            Step {number} · {OPS[opKey(op)]?.hint}
+            {[`Step ${number}`, OPS[opKey(op)]?.hint].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div className="flex items-center gap-2 pt-1">

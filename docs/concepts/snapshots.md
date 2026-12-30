@@ -25,13 +25,20 @@ The fingerprint of a step covers the following parts:
 | Definition | You edit a field of the transform that decides its outputs, or the place of an external dataset. |
 | Variables | The value of a parameter or of `${run.date}` that the step uses changes. |
 | Inputs | A dataset that the transform reads gets a new fingerprint. |
-| Source | The files behind a dataset that is read from a connection change, or the refresh interval of a dataset that is read from a database passes. |
+| Source | The files behind a dataset that is read from a connection change, or the refresh interval of a dataset that is read from a database or a web service passes. |
 | Code | The code of a `python` transform, or a project module that it imports, changes. |
 | Dependencies | The lockfile changes. This part applies to `python` transforms. |
 
 Settings that don't change the data, such as `description`, `checks`, and `pool`, aren't part of the fingerprint.
 
 For files, the source part comes from the size and the modification time or ETag of each file, so the engine notices new data without reading it.
+
+If you [force a build](../operate/builds.md#options-of-a-build), the step runs again although no part has changed.
+The new snapshot then gets a fingerprint of its own, because a snapshot is never overwritten:
+
+- Its checks run on the new rows, and it needs an approval of its own. If a check fails, the old rows stay current.
+- What reads the dataset is stale afterwards, as after any other new snapshot.
+- Other environments keep the rows that they point at. An environment that needs the dataset for the first time takes the newest snapshot that passed its checks.
 
 ## The plan
 
@@ -81,6 +88,8 @@ Because pointers are separate from snapshots, the following operations copy no d
 - Building a branch that changes one transform. Every dataset that doesn't come from it reuses the snapshot that `prod` already has.
 - Rolling a model back. The pointer moves to an earlier version.
 
+A table can't be rolled back by moving its pointer, because the next build would move it forward again. See [Go back to an older snapshot](../operate/compare-data.md#go-back-to-an-older-snapshot).
+
 ## What belongs to what
 
 | Belongs to a dataset | Belongs to a step |
@@ -94,7 +103,7 @@ Because pointers are separate from snapshots, the following operations copy no d
 A build with no targets brings every stale dataset up to date, with two exceptions:
 
 - A transform with `rebuild: explicit` runs only when you name it, or one of its outputs, as a target.
-- A `train`, `train_auto`, or `train_python` transform runs only when you name it, or its model, as a target, unless you set `rebuild: auto`.
+- A transform that trains a model, such as `train` or `train_clusters`, runs only when you name it, or its model, as a target, unless you set `rebuild: auto`.
 
 In both cases, the transform still runs if one of its datasets has no snapshot at all and another target needs it.
 
@@ -110,6 +119,8 @@ It always keeps the snapshots that an environment points at, the snapshots of ru
 Of the rest, it keeps the newest five per dataset and environment, and everything younger than seven days.
 
 To change both numbers for a project, go to **Settings** > **General** and edit the fields under **Snapshot retention**.
+
+The number of rows and the statistics of the last 100 builds stay for longer than their snapshots. The [`usual` check](../reference/checks.md#usual) learns from them.
 
 ## Related pages
 

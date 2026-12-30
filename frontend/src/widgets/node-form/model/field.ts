@@ -21,7 +21,18 @@ export type FieldProps = {
 };
 
 /** The transforms that fit a model. */
-export const TRAINING = new Set(["train", "train_auto", "train_python"]);
+export const TRAINING = new Set([
+  "train",
+  "train_auto",
+  "train_python",
+  "train_clusters",
+  "train_anomalies",
+  "train_forecast",
+]);
+/** The ones that compare algorithms, from a list with presets. */
+export const COMPARING = new Set(["train_auto", "train_forecast"]);
+/** The ones among them whose models learn without a target. */
+export const UNLABELED = new Set(["train_clusters", "train_anomalies"]);
 
 /** The Python functions that this transform can run: for a train_python transform the ones that fit an estimator. */
 export function useSteps(node: FlowNode) {

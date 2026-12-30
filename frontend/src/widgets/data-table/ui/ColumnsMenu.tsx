@@ -52,14 +52,14 @@ export function ColumnsMenu({
           className="h-8"
         />
         <div className="flex gap-2">
-          <Button variant="secondary" size="xs" onClick={() => show(found, true)}>
+          <Button variant="outline" size="xs" onClick={() => show(found, true)}>
             Show {text ? "these" : "all"}
           </Button>
-          <Button variant="secondary" size="xs" onClick={() => show(found, false)}>
+          <Button variant="outline" size="xs" onClick={() => show(found, false)}>
             Hide {text ? "these" : "all"}
           </Button>
           {view.order.length > 0 && (
-            <Button variant="secondary" size="xs" onClick={() => onChange({ ...view, order: [] })}>
+            <Button variant="outline" size="xs" onClick={() => onChange({ ...view, order: [] })}>
               Original order
             </Button>
           )}
@@ -74,7 +74,7 @@ export function ColumnsMenu({
                     checked={!view.hidden.includes(name)}
                     onCheckedChange={(checked) => show([name], checked === true)}
                   />
-                  <span className="truncate font-mono text-[13px]">{name}</span>
+                  <span className="truncate font-mono text-[0.8125rem]">{name}</span>
                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">{types[name]}</span>
                 </label>
               </SortableRow>

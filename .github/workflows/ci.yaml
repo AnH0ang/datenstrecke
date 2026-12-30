@@ -1,0 +1,50 @@
+name: CI
+# What a commit has to pass. The Release workflow calls it for each commit on main.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A push to a pull request replaces the run before it. On main, no commit replaces another.
+concurrency:
+  group: ci-${{ github.event.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # The same recipes that a developer runs.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: just sync
+      - run: just verify
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - run: just sync
+      - run: just test
+
+  # The Python package. A release publishes this very file to PyPI, so it has to start.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: python uv
+      - run: uv build
+      - run: uv run --isolated --no-project --with dist/*.whl datenstrecke --help
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error

@@ -1,0 +1,87 @@
+{% load l10n %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ document.title }}</title>
+    <style>
+      :root { color-scheme: light; --ink: #0b1030; --soft: #565a70; --line: #d9d6ca; --paper: #faf8f1; --mark: #5c4ade; --ask: #ffd731; }
+      * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      body { margin: 0 auto; padding: 40px 32px 64px; max-width: 860px; background: #fff; color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+      h1 { margin: 0; font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
+      h2 { margin: 36px 0 10px; font-size: 18px; break-after: avoid; overflow-wrap: anywhere; }
+      p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+      .soft, figcaption { color: var(--soft); font-size: 13px; }
+      .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+      .figure { border: 1.5px solid var(--ink); border-radius: 6px; padding: 10px 14px; background: var(--paper); break-inside: avoid; }
+      .figure b { display: block; font-size: 24px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+      table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+      th, td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+      th { border-bottom: 1.5px solid var(--ink); }
+      td:first-child { min-width: 110px; }
+      th, .number { overflow-wrap: normal; }
+      .number { text-align: right; font-variant-numeric: tabular-nums; }
+      ul { margin: 0; padding-left: 20px; }
+      .warnings { list-style: none; padding: 0; }
+      .warnings li { margin-bottom: 6px; padding: 8px 12px; border-left: 6px solid var(--ask); background: var(--paper); break-inside: avoid; }
+      .plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+      figure { margin: 0; break-inside: avoid; }
+      figcaption b { display: block; color: var(--ink); font-size: 14px; }
+      svg { display: block; width: 100%; height: auto; margin-top: 6px; font-size: 10.5px; fill: var(--soft); }
+      .bars { display: grid; grid-template-columns: minmax(80px, max-content) 1fr max-content; gap: 6px 12px; align-items: center; margin-top: 10px; font-size: 13.5px; }
+      .bars i { display: block; height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--mark); }
+      @page { margin: 16mm; }
+      @media print { body { max-width: none; padding: 0; font-size: 11pt; } .plots { grid-template-columns: 1fr 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>{{ document.title }}</h1>
+      <p class="soft">{{ document.subtitle }}</p>
+      <div class="figures">
+        {% for name, value in figures %}<div class="figure"><span class="soft">{{ name }}</span><b>{{ value }}</b></div>
+        {% endfor %}
+      </div>
+      {% if document.source %}<p class="soft">Measured by {{ document.source }}</p>{% endif %}
+    </header>
+    <main>
+      {% for section in sections %}
+      <section>
+        <h2>{{ section.title }}</h2>
+        {% if section.text %}<p>{{ section.text }}</p>{% endif %}
+        {% if section.points %}
+        <ul{% if "Warnings" in section.title %} class="warnings"{% endif %}>
+          {% for point in section.points %}<li>{{ point }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if section.bars %}
+        <p class="soft">{{ section.head.1.0 }}</p>
+        <div class="bars">
+          {% for name, value, width in section.bars %}<span>{{ name }}</span><span><i style="width: {{ width|unlocalize }}%"></i></span><span class="number">{{ value }}</span>
+          {% endfor %}
+        </div>
+        {% elif section.rows %}
+        <table>
+          <thead><tr>{% for name, numeric in section.head %}<th{% if numeric %} class="number"{% endif %}>{{ name }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in section.rows %}<tr>{% for value, numeric in row %}<td{% if numeric %} class="number"{% endif %}>{{ value }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </section>
+      {% if section.title == "Metrics" and drawings %}
+      <section>
+        <h2>Curves{% if document.outcome %} of {{ document.outcome }}{% endif %}</h2>
+        <div class="plots">
+          {% for drawing in drawings %}{% include "registry/drawing.html" %}{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% endfor %}
+    </main>
+  </body>
+</html>

@@ -133,7 +133,7 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-0.5 bg-border", className)}
+      className={cn("pointer-events-none -mx-1 my-1 h-(--line) bg-border", className)}
       {...props}
     />
   )

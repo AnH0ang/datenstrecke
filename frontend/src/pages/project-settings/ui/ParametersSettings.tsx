@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { graphDerive, manifestSet, useFlowDocument, type Value } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
-import { ActionButton, Confirm, EmptyState, Loaded, Name, Page, PageHeader } from "@/shared/kit";
+import { ActionButton, Confirm, EmptyState, Loaded, MarkdownLine, Name, Page, PageHeader } from "@/shared/kit";
 import { Card } from "@/shared/ui/card";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
@@ -75,15 +75,17 @@ export function ParametersSettings() {
                     return (
                       <TableRow key={name} className="h-14">
                         <TableCell>
-                          <div className="font-mono text-[13px] font-bold">{name}</div>
-                          <div className="text-xs text-muted-foreground">{shown(param.description)}</div>
+                          <div className="font-mono text-[0.8125rem] font-bold">{name}</div>
+                          <div className="text-xs text-muted-foreground">
+                            <MarkdownLine text={shown(param.description)} />
+                          </div>
                         </TableCell>
                         <TableCell className="text-muted-foreground">{shown(param.type)}</TableCell>
-                        <TableCell className="font-mono text-[13px]">{shown(param.default)}</TableCell>
-                        <TableCell className="font-mono text-[13px]">
+                        <TableCell className="font-mono text-[0.8125rem]">{shown(param.default)}</TableCell>
+                        <TableCell className="font-mono text-[0.8125rem]">
                           {over("prod") || <span className="font-sans text-sm text-muted-foreground">Default</span>}
                         </TableCell>
-                        <TableCell className="font-mono text-[13px]">
+                        <TableCell className="font-mono text-[0.8125rem]">
                           {over("dev") || <span className="font-sans text-sm text-muted-foreground">Default</span>}
                         </TableCell>
                         <TableCell className="space-x-1 text-right">

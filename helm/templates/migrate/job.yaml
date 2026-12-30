@@ -1,0 +1,40 @@
+{{- define "datenstrecke.migrate" -}}
+metadata:
+  labels:
+    {{- include "datenstrecke.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+spec:
+  {{- include "datenstrecke.pod" (dict "root" . "user" 1000) | nindent 2 }}
+  restartPolicy: OnFailure
+  initContainers:
+    # Creates the namespace of Temporal, which the workers need.
+    - name: namespace
+      image: "{{ .Values.temporal.toolsImage.repository }}:{{ .Values.temporal.toolsImage.tag }}"
+      {{- include "datenstrecke.container" . | nindent 6 }}
+      env:
+        - name: TEMPORAL_ADDRESS
+          value: {{ include "datenstrecke.fullname" . }}-temporal:7233
+      command:
+        - sh
+        - -c
+        - |
+          until temporal operator namespace describe -n default >/dev/null 2>&1 ||
+            temporal operator namespace create -n default --retention 168h; do sleep 2; done
+  containers:
+    - name: migrate
+      {{- include "datenstrecke.server" . | nindent 6 }}
+      command: [sh, -c, "python manage.py migrate --noinput && python manage.py setup"]
+{{- end -}}
+{{- $template := include "datenstrecke.migrate" . -}}
+# Kubernetes can't change a job, so each change gets a job with a name of its own. It is no hook of Helm, because
+# `helm install --wait` would run the hook only after the API is ready, and the API waits for the job.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "datenstrecke.fullname" . }}-migrate-{{ $template | sha256sum | trunc 8 }}
+  labels:
+    {{- include "datenstrecke.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrate
+spec:
+  template:
+    {{- $template | nindent 4 }}

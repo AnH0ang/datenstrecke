@@ -43,6 +43,52 @@ def scope_granted(*, user: User, scope: str, project: str, environment: str, tok
     return scope_matches(scope=scope, patterns=scopes_held(user=user, project=project, environment=where))
 
 
+def scope_missing(
+    *, actor: User, token: Token | None, scopes: list[str], project: Project | None, environments: str
+) -> str:
+    """The first of some scopes or patterns that somebody does not hold, or nothing.
+
+    A pattern takes in every scope that it matches. So whoever holds it on branches only has it for `prod` no more than
+    any of those scopes, and a token has it only where the token matches all of them as well.
+    """
+    slug = project.slug if project else ""
+    limits = [] if token is None else [token.scopes if token.project.slug == slug else []]
+    everywhere = scopes_held(user=actor, project=slug, environment="")
+    kinds = {"all": ["prod", "dev"], "prod": ["prod"], "dev": ["dev"]}[environments]
+    held = {kind: scopes_held(user=actor, project=slug, environment=kind) for kind in kinds}
+    for scope in scopes:
+        named = all(
+            scope in patterns or scope_matches(scope=scope, patterns=patterns) for patterns in (everywhere, *limits)
+        )
+        if not named or not all(
+            scope_matches(scope=known, patterns=patterns)
+            for known in Scope
+            if scope_matches(scope=known, patterns=[scope])
+            for patterns in [*(held.values() if known in ENVIRONMENT_SCOPES else [everywhere]), *limits]
+        ):
+            return scope
+    return ""
+
+
+def instance_admin(*, user: User) -> bool:
+    """Whether somebody administers the instance."""
+    return scope_granted(user=user, scope=Scope.INSTANCE_ADMIN, project="", environment="")
+
+
+def account_exceeds(*, user: User, actor: User) -> bool:
+    """Whether an account may do anything, in any project, that somebody else may not."""
+    return any(
+        scope_missing(
+            actor=actor,
+            token=None,
+            scopes=binding.role.scopes,
+            project=binding.project,
+            environments=binding.environments,
+        )
+        for binding in binding_list_for(user=user, environment="").select_related("project")
+    )
+
+
 def scopes_effective(*, user: User, project: str, environment: str) -> list[str]:
     """Every single scope that the user has, with patterns written out."""
     everywhere = scopes_held(user=user, project=project, environment="")
@@ -118,3 +164,8 @@ def principal_list(*, project: Project | None) -> list[dict[str, str]]:
 def audit_list(*, project: str | None = None, filters: dict[str, Any] | None = None) -> QuerySet[AuditEntry]:
     entries = AuditEntry.objects.all() if project is None else AuditEntry.objects.filter(project=project)
     return AuditEntryFilter(filters or {}, entries).qs
+
+
+def instance_admin_known(*, user: User) -> bool:
+    """Whether somebody has the role of the administrator already, and not only through a group."""
+    return user.bindings.filter(role__name="instance-admin", project=None).exists()

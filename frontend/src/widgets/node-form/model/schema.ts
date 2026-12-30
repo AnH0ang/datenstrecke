@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { flowSchemaGet } from "@/shared/api";
+import { flowSchemaOptions } from "@/entities/flow";
 
 /** What the engine offers for a field, with more than its bare value. */
 export type SchemaOption = {
@@ -12,6 +12,10 @@ export type SchemaOption = {
   /** Of an estimator: the arguments that are usually set, and the values that a search tries. */
   params?: string[];
   space?: Record<string, Record<string, unknown>>;
+  /** Of an estimator: whether numbers are brought to the same scale for it. */
+  scaled?: boolean;
+  /** Of an algorithm for clusters: whether several numbers of them are tried. If not, it finds the number itself. */
+  searched?: boolean;
   /** Of a preset: what it compares and how. */
   algorithms?: string[];
   trials?: number;
@@ -43,12 +47,7 @@ export type Schema = {
 export type Definitions = Record<string, Schema>;
 
 /** The JSON Schema of flow files. The forms are generated from it, and so is the completion of the editor. */
-export const useFlowSchema = () =>
-  useQuery({
-    queryKey: ["schema", "flow"],
-    queryFn: async () => (await flowSchemaGet({ throwOnError: true })).data as Schema,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+export const useFlowSchema = () => useQuery({ ...flowSchemaOptions, select: (data) => data as Schema });
 
 /** Follows references and drops the null of an optional field. */
 export function resolved(schema: Schema, definitions: Definitions): Schema {

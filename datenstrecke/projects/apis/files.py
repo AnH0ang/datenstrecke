@@ -6,12 +6,14 @@ from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.models import MAIN
-from datenstrecke.projects.selectors.files import file_get, file_list, flow_file_list
+from datenstrecke.projects.selectors.files import agents_file_get, file_get, file_list, flow_file_list
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.commits import file_merge
 
 
 class FileListApi(BaseApi):
+    """The path, hash and size of every file of a branch or commit, without the text."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):
@@ -66,6 +68,8 @@ class FlowFileListApi(BaseApi):
 
 
 class FileGetApi(BaseApi):
+    """The text of one file of a branch or commit, with the hash that a commit of an edit has to carry."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):
@@ -82,6 +86,28 @@ class FileGetApi(BaseApi):
 
         file = file_get(project=project_get(slug=project), path=path, **filters_serializer.validated_data)
         data = self.OutputSerializer(file).data
+        return Response(data)
+
+
+class AgentsFileGetApi(BaseApi):
+    """The rules of a project for language models: `AGENTS.md` in its root, as the assistant and other agents get it."""
+
+    scope = Scope.FLOW_READ
+
+    class FilterSerializer(serializers.Serializer):
+        ref = serializers.CharField(default=MAIN, help_text="Branch or commit")
+
+    class OutputSerializer(serializers.Serializer):
+        text = serializers.CharField(allow_blank=True, help_text="Empty if there is no such file")
+        size = serializers.IntegerField(help_text="Characters of the whole file")
+        cut = serializers.BooleanField(help_text="Whether the file is longer than what a model gets")
+
+    def get(self, request: Request, project: str) -> Response:
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        found = agents_file_get(project=project_get(slug=project), **filters_serializer.validated_data)
+        data = self.OutputSerializer(found).data
         return Response(data)
 
 

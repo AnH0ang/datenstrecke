@@ -1,14 +1,17 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
+  ChartAreaIcon,
   ChartColumnIcon,
   ChartLineIcon,
   ChartNoAxesColumnIcon,
   ChartScatterIcon,
+  Grid3x3Icon,
+  HashIcon,
   type LucideIcon,
   SquareSplitVerticalIcon,
 } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
 
 import { columnKind, type Filter } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
@@ -18,42 +21,62 @@ import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Spinner } from "@/shared/ui/spinner";
+import { Switch } from "@/shared/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { type ChartSpec, type ColumnType, EVERY, MEASURES, specMissing, specTitle } from "../model/spec";
+import {
+  allows,
+  type ChartSpec,
+  type ColumnType,
+  EVERY,
+  isMeasured,
+  MEASURES,
+  specFit,
+  specMissing,
+  specTitle,
+} from "../model/spec";
 import { chartNote, ChartPlot } from "./ChartPlot";
+import { PictureMenu } from "./PictureMenu";
+import { ReferenceList } from "./ReferenceList";
 
 const KINDS: Record<ChartKind, { title: string; icon: LucideIcon }> = {
   bar: { title: "Bars", icon: ChartNoAxesColumnIcon },
   line: { title: "Line", icon: ChartLineIcon },
+  area: { title: "Area", icon: ChartAreaIcon },
   histogram: { title: "Histogram", icon: ChartColumnIcon },
   scatter: { title: "Scatter", icon: ChartScatterIcon },
   box: { title: "Box plot", icon: SquareSplitVerticalIcon },
+  heatmap: { title: "Heat map", icon: Grid3x3Icon },
+  figure: { title: "Key figure", icon: HashIcon },
 };
-const NONE = "(one color)";
 
 type Props = {
-  /** What is drawn: a dataset, or a query over the datasets. */
-  source: { node: string } | { query: string };
+  /** What is drawn: a dataset, or an older snapshot of it, or a query over the datasets. */
+  source: { node: string; snapshot?: string } | { query: string };
   /** What the rows belong to, such as the fingerprint of the snapshot. Another one draws the chart again. */
   version: string;
   columns: ColumnType[];
   filters?: Filter[];
   spec: ChartSpec;
   onSpec: (spec: ChartSpec) => void;
+  /** What else can be done with the chart. */
+  actions?: ReactNode;
 };
 
 /** A chart with everything that can be changed about it. The server counts all rows, and sends only what is drawn. */
-export function ChartBuilder({ source, version, columns, filters = [], spec, onSpec }: Props) {
+export function ChartBuilder({ source, version, columns, filters = [], spec, onSpec, actions }: Props) {
   const { path, query, allowed } = useEnvironment();
+  const plot = useRef<HTMLDivElement>(null);
   const blocked = allowed("dataset:preview");
   const missing = specMissing(spec);
+  // How the numbers are drawn changes none of them.
+  const { share, log, references, ...asked } = spec;
   const { data, error, isFetching } = useQuery({
-    queryKey: ["chart", path.project, query.env, source, version, filters, spec],
+    queryKey: ["chart", path.project, query.env, source, version, filters, asked],
     queryFn: async ({ signal }) => ({
       // The numbers and the chart that they are for, so that a new chart is never drawn from the old numbers.
-      spec,
-      answer: (await chartCreate({ path, query, body: { ...source, ...spec, filters }, signal, throwOnError: true }))
+      spec: asked,
+      answer: (await chartCreate({ path, query, body: { ...source, ...asked, filters }, signal, throwOnError: true }))
         .data,
     }),
     enabled: !blocked && !missing,
@@ -61,48 +84,69 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
     staleTime: 60_000,
     retry: false,
   });
+  const drawn =
+    data && specFit({ ...data.spec, share: share ?? false, log: log ?? false, references: references ?? [] });
   const kindOf = (name: string | undefined) => columnKind(columns.find((column) => column.name === name)?.type ?? "");
-  const set = (change: Partial<ChartSpec>) => onSpec({ ...spec, ...change });
+  const set = (change: Partial<ChartSpec>) => onSpec(specFit({ ...spec, ...change }));
   const plain = columns.filter((column) => columnKind(column.type) !== "nested");
   const numbers = plain.filter((column) => ["number", "boolean"].includes(columnKind(column.type)));
   const colors = plain.filter((column) => columnKind(column.type) !== "time" && !column.type.startsWith("Float"));
   const { kind } = spec;
-  const measured = kind === "bar" || kind === "line";
+  const measured = isMeasured(kind);
   const measure = spec.measure ?? "count";
-  const axis = kindOf(spec.x);
+  // The settings of an axis count for both axes of a heat map.
+  const times = plain.filter((column) => columnKind(column.type) === "time");
+  const axes =
+    kind === "figure"
+      ? spec.trend
+        ? ["time"]
+        : []
+      : [kindOf(spec.x), ...(kind === "heatmap" && spec.row ? [kindOf(spec.row)] : [])];
   return (
-    <div className="bg-card">
+    <div className="flex min-h-full flex-col bg-card">
       <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
         <ToggleGroup
           type="single"
           size="sm"
           variant="outline"
-          className="flex-wrap"
+          className="max-w-full overflow-x-auto"
           aria-label="Type of the chart"
           value={kind}
           onValueChange={(value) => value && set({ kind: value as ChartKind })}
         >
           {Object.entries(KINDS).map(([value, { title, icon: Icon }]) => (
-            <ToggleGroupItem key={value} value={value}>
+            <ToggleGroupItem key={value} value={value} className="shrink-0">
               <Icon /> {title}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         {isFetching && <Spinner className="size-3.5" />}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {kind !== "figure" && (
+            <PictureMenu
+              holder={plot}
+              title={drawn ? specTitle(drawn, data.answer.every) : ""}
+              answer={data?.answer.points.length ? data.answer : undefined}
+            />
+          )}
+          {actions}
+        </div>
       </div>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_250px]">
+      <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_250px]">
         <div className="order-2 min-w-0 lg:order-1">
           <Problem error={missing ? null : error} blocked={blocked} />
           {missing ? (
             <p className="p-10 text-center text-sm text-muted-foreground">{missing}</p>
-          ) : data ? (
+          ) : data && drawn ? (
             <figure className={cn("space-y-4 p-4", (isFetching || error) && "opacity-60")}>
               <figcaption>
-                <div className="font-bold">{specTitle(data.spec, data.answer.every)}</div>
+                <div className="font-bold">{specTitle(drawn, data.answer.every)}</div>
                 <div className="text-xs text-muted-foreground">{chartNote(data.answer)}</div>
               </figcaption>
               {data.answer.points.length ? (
-                <ChartPlot spec={data.spec} answer={data.answer} />
+                <div ref={plot}>
+                  <ChartPlot spec={drawn} answer={data.answer} />
+                </div>
               ) : (
                 <p className="p-10 text-center text-sm text-muted-foreground">No rows to draw</p>
               )}
@@ -112,16 +156,27 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
           )}
         </div>
         <div className="order-1 grid content-start gap-4 border-b p-4 sm:grid-cols-2 lg:order-2 lg:grid-cols-1 lg:border-b-0 lg:border-l">
-          <Setting title={kind === "scatter" ? "Horizontal axis" : kind === "box" ? "For each" : "Axis"}>
-            {(id) => (
-              <ColumnChoice
-                id={id}
-                value={spec.x}
-                columns={kind === "scatter" ? plain.filter((item) => columnKind(item.type) !== "text") : plain}
-                onChange={(x) => set({ x })}
-              />
-            )}
-          </Setting>
+          {kind !== "figure" && (
+            <Setting
+              title={
+                kind === "scatter" || kind === "heatmap" ? "Horizontal axis" : kind === "box" ? "For each" : "Axis"
+              }
+            >
+              {(id) => (
+                <ColumnChoice
+                  id={id}
+                  value={spec.x}
+                  columns={kind === "scatter" ? plain.filter((item) => columnKind(item.type) !== "text") : plain}
+                  onChange={(x) => set({ x })}
+                />
+              )}
+            </Setting>
+          )}
+          {kind === "heatmap" && (
+            <Setting title="Vertical axis">
+              {(id) => <ColumnChoice id={id} value={spec.row ?? ""} columns={plain} onChange={(row) => set({ row })} />}
+            </Setting>
+          )}
           {measured && (
             <Setting title="Show">
               {(id) => (
@@ -146,21 +201,34 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
               )}
             </Setting>
           )}
-          {kind !== "box" && (
+          {kind === "figure" && (times.length > 0 || spec.trend) && (
+            <Setting title="Compare over time">
+              {(id) => (
+                <ColumnChoice
+                  id={id}
+                  value={spec.trend ?? ""}
+                  columns={times}
+                  optional="(no comparison)"
+                  onChange={(trend) => set({ trend })}
+                />
+              )}
+            </Setting>
+          )}
+          {!["box", "heatmap", "figure"].includes(kind) && (
             <Setting title="Color">
               {(id) => (
                 <ColumnChoice
                   id={id}
                   value={spec.color ?? ""}
                   columns={colors}
-                  optional
+                  optional="(one color)"
                   onChange={(color) => set({ color })}
                 />
               )}
             </Setting>
           )}
-          {kind !== "scatter" && axis === "time" && (
-            <Setting title="One place for each">
+          {kind !== "scatter" && axes.includes("time") && (
+            <Setting title={kind === "figure" ? "The last" : "One place for each"}>
               {(id) => (
                 <Choice
                   id={id}
@@ -171,7 +239,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
               )}
             </Setting>
           )}
-          {kind !== "scatter" && axis === "number" && (
+          {kind !== "scatter" && axes.includes("number") && (
             <Setting title="Bins">
               {(id) => (
                 <Choice
@@ -183,7 +251,7 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
               )}
             </Setting>
           )}
-          {kind !== "scatter" && (axis === "text" || axis === "boolean") && (
+          {kind !== "scatter" && (axes.includes("text") || axes.includes("boolean")) && (
             <Setting title="Values shown">
               {(id) => (
                 <Choice
@@ -194,6 +262,21 @@ export function ChartBuilder({ source, version, columns, filters = [], spec, onS
                 />
               )}
             </Setting>
+          )}
+          {allows.share(spec) && (
+            <Toggled title="Share of the whole" value={spec.share ?? false} onChange={(share) => set({ share })} />
+          )}
+          {allows.log(spec) && (
+            <Toggled title="Logarithmic axis" value={spec.log ?? false} onChange={(log) => set({ log })} />
+          )}
+          {allows.references(spec) && (
+            <ReferenceList
+              // What is half typed belongs to one kind of chart.
+              key={kind === "figure" ? "goal" : "lines"}
+              goal={kind === "figure"}
+              references={spec.references ?? []}
+              onChange={(references) => set({ references })}
+            />
           )}
         </div>
       </div>
@@ -207,6 +290,16 @@ function Setting({ title, children }: { title: string; children: (id: string) =>
     <div className="min-w-0 space-y-1.5">
       <Label htmlFor={id}>{title}</Label>
       {children(id)}
+    </div>
+  );
+}
+
+function Toggled({ title, value, onChange }: { title: string; value: boolean; onChange: (value: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-2 sm:self-end lg:self-auto">
+      <Label htmlFor={id}>{title}</Label>
+      <Switch id={id} checked={value} onCheckedChange={onChange} />
     </div>
   );
 }
@@ -248,20 +341,21 @@ function ColumnChoice({
   id: string;
   value: string;
   columns: ColumnType[];
-  optional?: boolean;
+  /** What stands there without a column, for a setting that needs none. */
+  optional?: string;
   onChange: (value: string) => void;
 }) {
   return (
     <Combobox
       id={id}
-      value={optional && !value ? NONE : value}
+      value={optional && !value ? optional : value}
       mono={!optional || Boolean(value)}
       placeholder="Choose a column"
       options={[
-        ...(optional ? [{ value: NONE }] : []),
+        ...(optional ? [{ value: optional }] : []),
         ...columns.map((column) => ({ value: column.name, hint: column.type })),
       ]}
-      onChange={(next) => onChange(optional && next === NONE ? "" : next)}
+      onChange={(next) => onChange(optional && next === optional ? "" : next)}
     />
   );
 }

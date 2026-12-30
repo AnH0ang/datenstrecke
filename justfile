@@ -7,6 +7,7 @@ export PORTLESS_PORT := env("PORTLESS_PORT", "1355")
 
 # The name in .env goes first, because the volumes belong to it.
 project := env("COMPOSE_PROJECT_NAME", lowercase(file_name(justfile_directory())))
+just := quote(just_executable()) + " --justfile " + quote(justfile())
 compose := "portless compose -p " + project + " -f docker-compose.yml -f docker-compose.dev.yml"
 ollama := "-f docker-compose.ollama.yml"
 
@@ -26,7 +27,7 @@ install: && sync
 # Install dependencies from the lockfiles and generate the typed client
 [group('deps')]
 sync:
-    uv sync --extra ml --extra xgboost --extra catboost --extra notebooks --extra server --extra lakes --extra databases --extra mcp --locked
+    uv sync --extra ml --extra xgboost --extra catboost --extra notebooks --extra server --extra lakes --extra databases --extra files --extra mcp --locked
     pnpm --dir frontend install --frozen-lockfile
     pnpm --dir frontend api
 
@@ -42,23 +43,26 @@ upgrade: && sync
 [arg("with", long="ollama", value=ollama, help="Also run a small language model for the assistant")]
 [group('dev')]
 dev with="" *args: welcome
-    {{ compose }} {{ with }} up --build --watch --remove-orphans "${@:2}"
+    DATENSTRECKE_STUDIO_URL="${DATENSTRECKE_STUDIO_URL:-$({{ just }} address studio "${DATENSTRECKE_PORT:-8080}")}" {{ compose }} {{ with }} up --build --watch --remove-orphans "${@:2}"
+
+# Where a service of the stack is. The port is for a start without portless
+[private]
+@address name port:
+    if [ "${PORTLESS:-1}" = 0 ]; then echo "http://localhost:$2"; else portless get --no-worktree "$1.{{ project }}"; fi
 
 [private]
 welcome:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [ "${PORTLESS:-1}" = 0 ]; then
-        url="http://localhost:${DATENSTRECKE_PORT:-8080}"
-    else
-        url=$(portless get --no-worktree studio.{{ project }})
-    fi
+    url=$({{ just }} address studio "${DATENSTRECKE_PORT:-8080}")
+    mail=$({{ just }} address mail "${DATENSTRECKE_MAIL_PORT:-8025}")
     echo
     echo "════════════════════════════════════════════════════════════════════════"
     echo
     echo "  🚀 Welcome to datenstrecke!"
     echo
     echo "  Studio     $url"
+    echo "  Mail       $mail (what the app sends to anybody)"
     echo "  API        $url/api/v1/schema/openapi.yaml"
     echo "  MLflow     $url/mlflow/"
     echo "  Temporal   $url/temporal/"
@@ -131,17 +135,29 @@ lint *args=".":
 typecheck *args:
     uv run --no-sync pyrefly check "$@"
 
-# Check lint, types and formatting, and that no function or class is private, as CI does
+# Check the import contracts of Python with import-linter
 [group('lint')]
-verify: lint typecheck
+imports *args:
+    uv run --no-sync lint-imports "$@"
+
+# Check lint, types, imports and formatting, and that no function or class is private, as CI does
+[group('lint')]
+verify: lint typecheck imports verify-chart
     uv run --no-sync ruff format --check
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
 
+# Check the Helm chart against the schemas of Kubernetes, with the default values and with every option
+[group('lint')]
+verify-chart:
+    helm lint --strict --quiet ./helm
+    set -o pipefail; helm template datenstrecke ./helm | kubeconform -strict
+    set -o pipefail; helm template datenstrecke ./helm --values helm/ci/all.yaml | kubeconform -strict -skip HTTPRoute
+
 # --- test ---------------------------------------------------------------
 
-# Run backend and frontend tests
+# Run backend and frontend tests, and fail if the backend tests cover too little, as CI does
 [group('test')]
-test: test-backend test-frontend
+test: (test-backend "--cov-report=term" "--cov-fail-under=90") test-frontend
 
 # Run backend tests, which start a throwaway Postgres in Docker
 [group('test')]
@@ -155,10 +171,18 @@ test-frontend *args:
 
 # --- e2e ----------------------------------------------------------------
 
-# Run e2e tests against the running app
+e2e-compose := "docker compose -p " + project + "-e2e -f docker-compose.yml -f docker-compose.e2e.yml"
+
+# Run e2e tests against a stack of their own, which stays up for the next run
 [group('e2e')]
 e2e *args:
-    pnpm --dir frontend e2e "$@"
+    {{ e2e-compose }} up --build --wait
+    uv run --no-sync pytest e2e/studio "$@"
+
+# Remove the e2e stack and its volumes
+[group('e2e')]
+e2e-down:
+    {{ e2e-compose }} down --volumes
 
 # --- docs ---------------------------------------------------------------
 
@@ -174,7 +198,8 @@ docs *args:
 docs-build:
     {{ zensical }} build --clean --strict
 
-# Take the screenshots of the documentation again, from the running app
+# Take the screenshots of the documentation again, from the e2e stack
 [group('docs')]
 screenshots *args:
-    pnpm --dir frontend screenshots "$@"
+    {{ e2e-compose }} up --build --wait
+    uv run --no-sync pytest e2e/screenshots "$@"

@@ -249,6 +249,20 @@
         "hint": "Moves a time by days, hours or weeks",
         "example": "DATE '2026-03-17' + INTERVAL '7 days'",
         "result": "2026-03-24"
+      },
+      {
+        "name": "IN THE LAST",
+        "insert": "| > ${run.date} - INTERVAL '3 months'",
+        "hint": "Tells whether a date is newer than some days, weeks or months before the run",
+        "example": "DATE '2026-11-02' > DATE '2026-12-26' - INTERVAL '3 months'",
+        "result": "true"
+      },
+      {
+        "name": "IN THIS",
+        "insert": "DATEDIFF('year', |, ${run.date}) = 0",
+        "hint": "Tells whether a date is in the same year, quarter, month or week as the run",
+        "example": "DATEDIFF('year', DATE '2026-03-17', DATE '2026-12-26') = 0",
+        "result": "true"
       }
     ]
   },

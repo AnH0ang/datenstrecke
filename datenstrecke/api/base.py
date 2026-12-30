@@ -22,6 +22,8 @@ class BaseApi(APIView):
     public = False
     audited: bool | None = None
     """Every POST is audited, and every GET that sets this."""
+    audit_target = ""
+    """What a request was about, when its address does not say it. The handler sets it."""
     permission_classes = [HasScope]
     pagination_class: Any = None
     responses: Any = None
@@ -39,6 +41,13 @@ class BaseApi(APIView):
 
     def scopes_needed(self, request: Request) -> list[Scope]:
         return [self.scope] if self.scope else []
+
+    def check_throttles(self, request: Any) -> None:
+        """One limit that is reached is enough. The ones after it count nothing then, or a single client could fill the
+        room for the counts with the addresses that it makes up."""
+        for throttle in self.get_throttles():
+            if not throttle.allow_request(request, self):
+                self.throttled(request, throttle.wait())  # type: ignore[arg-type]
 
     def initial(self, request: Any, *args: Any, **kwargs: Any) -> None:
         super().initial(request, *args, **kwargs)
@@ -60,8 +69,9 @@ class BaseApi(APIView):
                 scope=self.scope or "",
                 project=self.kwargs.get("project", ""),
                 environment=request.query_params.get("env", ""),
-                # What it was about: the rest of its address.
-                target="/".join(str(value) for key, value in self.kwargs.items() if key != "project"),
+                # What it was about: the rest of its address, or what the handler says.
+                target=self.audit_target
+                or "/".join(str(value) for key, value in self.kwargs.items() if key != "project"),
                 outcome=outcome,
                 request_id=request.headers.get("X-Request-Id", ""),
             )

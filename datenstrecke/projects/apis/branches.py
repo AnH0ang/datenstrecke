@@ -14,6 +14,8 @@ from datenstrecke.runs.selectors.branches import branch_state_list
 
 
 class BranchListApi(BaseApi):
+    """Every branch with its last commit, its distance to `main`, and what its environment stores."""
+
     scope = Scope.FLOW_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -47,6 +49,8 @@ class BranchListApi(BaseApi):
 
 
 class BranchCreateApi(BaseApi):
+    """Create a branch. Its environment starts with the snapshots of the one it comes from, and copies no data."""
+
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):
@@ -68,6 +72,8 @@ class BranchCreateApi(BaseApi):
 
 
 class BranchDeleteApi(BaseApi):
+    """Delete a branch and its environment, and close its open merge request. `main` cannot be deleted."""
+
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):

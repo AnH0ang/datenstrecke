@@ -10,11 +10,12 @@ import {
   FileTextIcon,
   FolderInputIcon,
   FoldHorizontalIcon,
+  GitMergeIcon,
   KeyboardIcon,
   LockIcon,
   type LucideIcon,
   MoreHorizontalIcon,
-  PanelBottomIcon,
+  PanelBottomCloseIcon,
   PanelRightCloseIcon,
   PencilIcon,
   PlayIcon,
@@ -41,6 +42,7 @@ import * as flows from "@/entities/flow";
 import { RunBadge } from "@/entities/run";
 import { BranchCreate } from "@/features/branch-switch";
 import { BuildDialog, type BuildRequest } from "@/features/build-start";
+import { useHandover } from "@/features/run-explain";
 import { errorCode, errorText, uploadCreateMutation, uploadListQueryKey } from "@/shared/api";
 import { NameDialog } from "@/shared/form";
 import { ActionButton, Combobox, Confirm, EmptyState, ErrorState, IconButton, Page, StatusBadge } from "@/shared/kit";
@@ -62,21 +64,25 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/shared/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import { HeaderActions } from "@/widgets/app-shell";
-import { AssistantPane, AssistantReset, useAssistant } from "@/widgets/assistant";
+import { AssistantActions, AssistantPane, useAssistant } from "@/widgets/assistant";
 import { CodeEditor } from "@/widgets/code-editor";
 import { PreviewPane } from "@/widgets/data-table";
 import { FlowCanvas, type FlowCanvasHandle, type Side } from "@/widgets/flow-canvas";
 
 import type { Addition } from "../model/additions";
-import { cardsBuild, type Color, COLORS, groupsOf, membersOf, statusOf } from "../model/cards";
+import { cardsBuild, type Color, COLORS, framesIn, groupsOf, membersOf, statusOf } from "../model/cards";
 import { useBranchChanges, useLiveRun, useNodeStates, useOpenDocument } from "../model/data";
 import { type Export, EXPORTS, exportSave } from "../model/export";
+import { type Filter, filtersRead, type Wanted } from "../model/find";
 import { type Fold, foldOf, foldsRead, foldsReveal } from "../model/folds";
 import { useRenames } from "../model/renames";
 import { useFlowSearch } from "../model/search";
+import { useFind } from "../model/use-find";
 import { AddPicker } from "./AddPicker";
 import { documentOf } from "./FlowDocument";
+import { FindBar } from "./FindBar";
 import { Inspector } from "./Inspector";
+import { NewerVersion } from "./NewerVersion";
 import { ReplaceDialog, type Replacing } from "./ReplaceDialog";
 import { SaveDialog } from "./SaveDialog";
 import { TableDialog, type Typing, typingNew } from "./TableDialog";
@@ -92,11 +98,10 @@ type Menu = { at: Point; group?: string; place?: Point; near?: string | undefine
 type Naming =
   | { kind: "rename"; node: string }
   | { kind: "group"; nodes: string[] }
+  | { kind: "regroup"; group: string }
   | { kind: "move"; nodes: string[] }
   | { kind: "flow" };
 
-/** The transforms whose rows show without a build. */
-const LAZY = ["query", "sql", "python", "split", "predict", "sync", ...Object.keys(flows.SINGLES)];
 const DATA_FILE = /\.(parquet|csv|tsv|ndjson|jsonl|json|xlsx|arrow|ipc|feather|avro)$/i;
 
 export function FlowEditorPage() {
@@ -108,7 +113,15 @@ export function FlowEditorPage() {
       </Page>
     );
   }
-  return document.ready ? <Editor /> : <Skeleton className="m-4 h-[calc(100%-2rem)]" aria-label="Loading the flow" />;
+  if (!document.ready) return <Skeleton className="m-4 h-[calc(100%-2rem)]" aria-label="Loading the flow" />;
+  return (
+    <div className="flex h-full flex-col">
+      {document.newest && <NewerVersion key={document.newest.commit} newest={document.newest} />}
+      <div className="min-h-0 flex-1">
+        <Editor />
+      </div>
+    </div>
+  );
 }
 
 function Editor() {
@@ -119,9 +132,12 @@ function Editor() {
   const client = useQueryClient();
   const narrow = useMedia("(max-width: 1023px)");
   const canvas = useRef<FlowCanvasHandle>(null);
-  const searchField = useRef<HTMLInputElement>(null);
+  /** The field of the search is in the toolbar on a wide canvas, and in the bar above it on a narrow one. */
+  const wideField = useRef<HTMLInputElement>(null);
+  const narrowField = useRef<HTMLInputElement>(null);
 
   const graph = flows.useFlowGraph();
+  const plugins = flows.usePlugins();
   const flow = search.flow && graph.flows.some((item) => item.file === search.flow) ? search.flow : "";
   const color: Color = search.color && search.color in COLORS ? (search.color as Color) : "status";
   const [extra, setExtra] = useState<string[]>([]);
@@ -154,7 +170,10 @@ function Editor() {
   const [deleting, setDeleting] = useState<string[] | null>(null);
   const [cutting, setCutting] = useState<Wire | null>(null);
   const [naming, setNaming] = useState<Naming | null>(null);
+  const [searching, setSearching] = useState(false);
 
+  const wanted: Wanted = { text: search.q ?? "", filters: filtersRead(search.state) };
+  const { found, counts } = useFind(graph, flow, { check: check.data, states, run }, wanted);
   const folded = useMemo(() => foldsRead(graph, folds, flow), [graph, folds, flow]);
   const {
     cards: plain,
@@ -170,13 +189,13 @@ function Editor() {
         states,
         run,
         color,
-        filter: search.q ?? "",
+        found,
         selected,
         collapsed,
         folded,
         changes,
       }),
-    [graph, flow, check.data, states, run, color, search.q, selected, collapsed, folded, changes],
+    [graph, flow, check.data, states, run, color, found, selected, collapsed, folded, changes],
   );
   const { due, dismiss } = useRenames(graph, check.data, states);
   const known = { schemas: check.data?.schemas ?? {}, ops: check.data?.ops ?? {} };
@@ -206,6 +225,15 @@ function Editor() {
     problems: errors.map((item) => `${item.node ?? item.file}: ${item.message}`),
   });
   const asking = !assistant.denied && side === "assistant";
+  // A question that did not begin in the chat, such as the one about a failed run.
+  const hand = useHandover((state) => state.hand);
+  const handed = useHandover((state) => state.waiting?.project === project && state.waiting.env === env);
+  useEffect(() => {
+    if (!handed) return;
+    setInspector(true);
+    setSide("assistant");
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [handed]);
   const cards = useMemo(
     () => plain.map((card) => (assistant.touched.includes(card.id) ? { ...card, touched: true } : card)),
     [plain, assistant.touched],
@@ -229,6 +257,29 @@ function Editor() {
       ids.length === 1 && flow && graph.byName[ids[0] ?? ""]?.file !== flow ? graph.byName[ids[0] ?? ""] : undefined;
     setExtra(ids.slice(1));
     return set({ node: ids[0], ...(stub ? { flow: stub.file } : {}) });
+  };
+  const hits = found?.hits ?? [];
+  const at = hits.findIndex((hit) => hit.node === primary);
+  /** To another hit. The one that is selected says where the search is. */
+  const step = (by: 1 | -1) => {
+    const next = at < 0 ? (by > 0 ? 0 : hits.length - 1) : (at + by + hits.length) % hits.length;
+    const hit = hits[next];
+    if (!hit) return;
+    select([hit.node]);
+    canvas.current?.center(hit.node);
+  };
+  const find = (filters?: Filter[]) => {
+    setSearching(true);
+    if (filters) set({ state: filters.join() });
+    // The bar with the field of a narrow canvas is drawn by the next frame.
+    else
+      requestAnimationFrame(() =>
+        [wideField.current, narrowField.current].find((field) => field?.offsetParent)?.focus(),
+      );
+  };
+  const findEnd = () => {
+    setSearching(false);
+    set({ q: undefined, state: undefined });
   };
   const open = (name: string) => {
     const target = graph.byName[name];
@@ -311,6 +362,19 @@ function Editor() {
     setCollapsed([...new Set([...collapsed, ...groups])]);
   };
   const groups = groupsOf(graph, flow);
+  /** Gives a group another path, or its members to the group around it. What is collapsed stays so. */
+  const regroup = (group: string, to: string | undefined) => {
+    const members = membersOf(graph, flow, group).flatMap((name) => graph.byName[name] ?? []);
+    edit((before) => flows.groupMove(before, members, group, to));
+    setCollapsed(flows.collapsedMove(collapsed, group, to));
+  };
+  /** Takes nodes out of their groups, each into the one around it. */
+  const ungroup = (names: string[]) => {
+    const frames = framesIn(graph, flow);
+    edit((before) =>
+      names.reduce((result, name) => flows.nodesGroup(result, [name], frames.get(name)?.at(-2)), before),
+    );
+  };
   const closed = groups.filter((group) => collapsed.includes(group));
   const expand = () => setCollapsed(collapsed.filter((group) => !groups.includes(group)));
   /** Leaves out of a build what a build runs, or takes it in again when none of it is part of one. */
@@ -461,7 +525,7 @@ function Editor() {
       run: () => exportAs(kind),
       disabled: graph.nodes.length ? undefined : "Nothing on the canvas",
     })),
-    ...flows.TRANSFORM_TYPES.map((type) => ({
+    ...[...flows.TRANSFORM_TYPES, ...plugins.map((plugin) => plugin.type)].map((type) => ({
       id: `add:${type}`,
       title: `Add a ${type} transform`,
       group: "Flow",
@@ -586,7 +650,8 @@ function Editor() {
       title: "Search on the canvas",
       group: "View",
       shortcut: "/",
-      run: () => searchField.current?.focus(),
+      keywords: ["find", "filter", "failed", "stale", "disabled", "warnings"],
+      run: () => find(),
     }),
     canvasCommand({
       id: "view:fit",
@@ -653,7 +718,7 @@ function Editor() {
     };
   };
   const page = node?.kind === "model" ? "/projects/$project/models/$node" : "/projects/$project/datasets/$node";
-  const previewable = node && (node.role === "dataset" ? node.kind !== "model" : LAZY.includes(node.type));
+  const previewable = node && (node.role === "dataset" ? node.kind !== "model" : flows.isLazy(node.type));
 
   const entry = (
     Icon: LucideIcon,
@@ -729,9 +794,7 @@ function Editor() {
         blocked: locked,
       })}
       {selected.some((name) => graph.byName[name]?.value.group) &&
-        entry(BoxSelectIcon, "Ungroup", () => edit((before) => flows.nodesGroup(before, selected, undefined)), {
-          blocked: locked,
-        })}
+        entry(BoxSelectIcon, "Ungroup", () => ungroup(selected), { blocked: locked })}
       {entry(FolderInputIcon, "Move to a new flow", () => setNaming({ kind: "move", nodes: selected }), {
         blocked: locked,
       })}
@@ -742,6 +805,8 @@ function Editor() {
   /** What can be done with a group, or with a flow where all of them are shown. */
   const groupItems = (group: string) => {
     const members = membersOf(graph, flow, group);
+    const frames = framesIn(graph, flow).get(members[0] ?? "") ?? [];
+    const around = frames[frames.indexOf(group) - 1];
     const all = switchOf(members);
     const file = flow ? undefined : graph.flows.find((item) => flows.flowName(item.file) === group)?.file;
     return (
@@ -759,9 +824,8 @@ function Editor() {
         {flow && (
           <>
             <DropdownMenuSeparator />
-            {entry(BoxSelectIcon, "Ungroup", () => edit((before) => flows.nodesGroup(before, members, undefined)), {
-              blocked: locked,
-            })}
+            {entry(PencilIcon, "Rename or move", () => setNaming({ kind: "regroup", group }), { blocked: locked })}
+            {entry(BoxSelectIcon, "Ungroup", () => regroup(group, around), { blocked: locked })}
           </>
         )}
       </DropdownMenuContent>
@@ -888,10 +952,10 @@ function Editor() {
             ) : due && !locked ? (
               <div className="flex items-center gap-3 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs">
                 <span>
-                  In <span className="font-mono text-[13px]">{due.dataset}</span>,{" "}
-                  <span className="font-mono text-[13px]">{due.from}</span> is now{" "}
-                  <span className="font-mono text-[13px]">{due.to}</span>. {plural(due.edits.length, "place")} after it{" "}
-                  {due.edits.length === 1 ? "has" : "have"} the old name
+                  In <span className="font-mono text-[0.8125rem]">{due.dataset}</span>,{" "}
+                  <span className="font-mono text-[0.8125rem]">{due.from}</span> is now{" "}
+                  <span className="font-mono text-[0.8125rem]">{due.to}</span>. {plural(due.edits.length, "place")}{" "}
+                  after it {due.edits.length === 1 ? "has" : "have"} the old name
                 </span>
                 <Button
                   size="xs"
@@ -917,7 +981,7 @@ function Editor() {
                   <LockIcon className="size-4 text-muted-foreground" />
                   <span>{isMain ? "main is read-only" : locked}</span>
                   {!allowed("flow:write") && (
-                    <Button size="xs" variant="secondary" onClick={() => setBranching(true)}>
+                    <Button size="xs" variant="outline" onClick={() => setBranching(true)}>
                       Edit on a branch
                     </Button>
                   )}
@@ -937,7 +1001,11 @@ function Editor() {
                   <RunBadge status={newest.status} />
                 </Link>
               )}
-              {stale > 0 && <StatusBadge tone="warning">{stale} stale</StatusBadge>}
+              {stale > 0 && (
+                <button type="button" title="Find what is stale" onClick={() => find(["stale"])}>
+                  <StatusBadge tone="warning">{stale} stale</StatusBadge>
+                </button>
+              )}
               {folded.hidden.size > 0 && (
                 <button type="button" title="Show everything that is hidden" onClick={() => setFolds([])}>
                   <StatusBadge tone="neutral">{folded.hidden.size} hidden</StatusBadge>
@@ -945,44 +1013,67 @@ function Editor() {
               )}
             </div>
           }
+          above={
+            (legend.length > 0 || searching || found) && (
+              <div className="flex flex-col items-center gap-2">
+                {legend.length > 0 && (
+                  <div className="flex gap-3 rounded-lg border bg-popover px-3 py-1 text-xs shadow-xs">
+                    {legend.map(([name, tint]) => (
+                      <span key={name} className="flex items-center gap-1.5">
+                        <span className="size-3 rounded-sm border" style={{ background: tint }} /> {name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {(searching || found) && (
+                  <FindBar
+                    wanted={wanted}
+                    found={found}
+                    counts={counts}
+                    at={at}
+                    fieldRef={narrowField}
+                    onText={(text) => set({ q: text || undefined })}
+                    onFilters={(filters) => set({ state: filters.join() || undefined })}
+                    onStep={step}
+                    onEverywhere={() => set({ flow: undefined })}
+                    onClose={findEnd}
+                  />
+                )}
+              </div>
+            )
+          }
           toolbar={
-            <div className="flex flex-col items-center gap-2">
-              {legend.length > 0 && (
-                <div className="flex gap-3 rounded-lg border bg-popover px-3 py-1 text-xs shadow-xs">
-                  {legend.map(([name, tint]) => (
-                    <span key={name} className="flex items-center gap-1.5">
-                      <span className="size-3 rounded-sm border" style={{ background: tint }} /> {name}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <Toolbar
-                locked={locked}
-                source={reading}
-                canUndo={past.length > 0}
-                canRedo={future.length > 0}
-                color={color}
-                vertical={vertical}
-                filter={search.q ?? ""}
-                searchRef={searchField}
-                groups={groups.length > closed.length}
-                collapsed={closed.length > 0}
-                hidden={folded.hidden.size}
-                onAdd={(type) => add(type)}
-                onNote={() => note(primary)}
-                onReplace={() => setReplacing({ kind: "find", column: "" })}
-                onCollapse={() => collapse(groups)}
-                onExpand={expand}
-                onUnhide={() => setFolds([])}
-                onExport={exportAs}
-                onUndo={undo}
-                onRedo={redo}
-                onTidy={() => canvas.current?.tidy()}
-                onColor={(next) => set({ color: next === "status" ? undefined : next })}
-                onDirection={() => setVertical(!vertical)}
-                onFilter={(text) => set({ q: text || undefined })}
-              />
-            </div>
+            <Toolbar
+              locked={locked}
+              source={reading}
+              canUndo={past.length > 0}
+              canRedo={future.length > 0}
+              color={color}
+              vertical={vertical}
+              find={{
+                text: wanted.text,
+                onText: (text) => set({ q: text || undefined }),
+                onOpen: () => (searching ? undefined : find()),
+                onStep: step,
+                onClose: findEnd,
+              }}
+              searchRef={wideField}
+              groups={groups.length > closed.length}
+              collapsed={closed.length > 0}
+              hidden={folded.hidden.size}
+              onAdd={(type) => add(type)}
+              onNote={() => note(primary)}
+              onReplace={() => setReplacing({ kind: "find", column: "" })}
+              onCollapse={() => collapse(groups)}
+              onExpand={expand}
+              onUnhide={() => setFolds([])}
+              onExport={exportAs}
+              onUndo={undo}
+              onRedo={redo}
+              onTidy={() => canvas.current?.tidy()}
+              onColor={(next) => set({ color: next === "status" ? undefined : next })}
+              onDirection={() => setVertical(!vertical)}
+            />
           }
         />
       )}
@@ -991,7 +1082,7 @@ function Editor() {
   const yamlFile = flow || node?.file || graph.flows[0]?.file;
   const yamlView = yamlFile && (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center border-b bg-card px-4 font-mono text-[13px]">{yamlFile}</div>
+      <div className="flex h-12 shrink-0 items-center border-b bg-card px-4 font-mono text-[0.8125rem]">{yamlFile}</div>
       <Suspense fallback={<Skeleton className="m-4 h-40" />}>
         <CodeEditor
           key={yamlFile}
@@ -1031,20 +1122,28 @@ function Editor() {
       onClose={assistant.denied ? () => setInspector(false) : undefined}
       onRename={() => node && setNaming({ kind: "rename", node: node.name })}
       onColumnRename={(column) => node && setReplacing({ kind: "rename", dataset: node.name, column })}
+      onDescribe={assistant.denied ? undefined : (text) => hand({ project, env, text, goesOn: false })}
       menu={nodeMenu}
     />
   );
   const assistantView = (
-    <AssistantPane assistant={assistant} graph={graph} selected={selected} onPick={(name) => select([name])} />
+    <AssistantPane
+      assistant={assistant}
+      graph={graph}
+      selected={selected}
+      failed={newest?.status === "failed"}
+      onPick={(name) => select([name])}
+    />
   );
   const sideView = assistant.denied ? (
     inspectorView
   ) : (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <ToggleGroup
           type="single"
           size="sm"
+          variant="outline"
           value={side}
           onValueChange={(value) => value && setSide(value as "inspector" | "assistant")}
           aria-label="What the pane shows"
@@ -1056,7 +1155,7 @@ function Editor() {
         </ToggleGroup>
         {/* On a small screen the sheet around it has a button to close it, which takes this place. */}
         <div className="ml-auto flex max-lg:mr-9">
-          {asking && <AssistantReset assistant={assistant} />}
+          {asking && <AssistantActions assistant={assistant} />}
           {!narrow && (
             <IconButton label="Close the pane" onClick={() => setInspector(false)}>
               <PanelRightCloseIcon />
@@ -1141,12 +1240,14 @@ function Editor() {
         {!isMain && (
           <Button size="sm" variant="outline" asChild className="hidden lg:inline-flex">
             <Link to="/projects/$project/changes" params={{ project }} search={{ env }}>
-              Publish
+              {/* A narrower header needs the space for the name of the flow. */}
+              <GitMergeIcon className="hidden xl:block" /> Publish
             </Link>
           </Button>
         )}
         <ActionButton
           size="sm"
+          data-guide="build"
           blocked={allowed("run:read")}
           onClick={() => buildTargets(flow ? [flow] : [], flow ? `The flow ${flows.flowName(flow)}` : undefined)}
         >
@@ -1183,6 +1284,7 @@ function Editor() {
                       <ToggleGroup
                         type="single"
                         size="sm"
+                        variant="outline"
                         value={drawer}
                         onValueChange={(value) => value && setDrawer(value as "preview" | "problems")}
                       >
@@ -1199,7 +1301,7 @@ function Editor() {
                       )}
                       <div className="ml-auto flex">
                         <IconButton label="Close" onClick={() => setDrawer(null)}>
-                          <PanelBottomIcon />
+                          <PanelBottomCloseIcon />
                         </IconButton>
                       </div>
                     </div>
@@ -1210,7 +1312,13 @@ function Editor() {
                         onPick={(item) =>
                           item.node
                             ? select([item.node])
-                            : set({ flow: item.file.startsWith("flows/") ? item.file : undefined, yaml: true })
+                            : item.file.startsWith("reports/")
+                              ? void navigate({
+                                  to: "/projects/$project/files",
+                                  params: { project },
+                                  search: { env, path: item.file, line: item.line },
+                                })
+                              : set({ flow: item.file.startsWith("flows/") ? item.file : undefined, yaml: true })
                         }
                       />
                     ) : node && previewable ? (
@@ -1343,11 +1451,34 @@ function Editor() {
         open={naming?.kind === "group"}
         onClose={() => setNaming(null)}
         title="Group the selection"
-        description="A group is a frame around datasets and transforms. It changes nothing in the data."
+        description="A group is a frame around datasets and transforms. It changes nothing in the data. For a group inside another one, name both, such as sales/cleaning."
         initial={textOf(node?.value.group)}
         taken={[]}
         action="Group"
-        onSubmit={(name) => naming?.kind === "group" && edit((before) => flows.nodesGroup(before, naming.nodes, name))}
+        onSubmit={(name) =>
+          naming?.kind === "group" &&
+          edit((before) => flows.nodesGroup(before, naming.nodes, flows.groupPath(name) || undefined))
+        }
+      />
+      <NameDialog
+        free
+        open={naming?.kind === "regroup"}
+        onClose={() => setNaming(null)}
+        title={`Rename or move ${naming?.kind === "regroup" ? naming.group : ""}`}
+        description="To move the group into another one, name both, such as sales/cleaning. What is in the group goes along."
+        initial={naming?.kind === "regroup" ? naming.group : ""}
+        taken={[]}
+        action="Save"
+        effect={(name) =>
+          naming?.kind === "regroup" &&
+          flows.groupPath(name) !== naming.group &&
+          groups.includes(flows.groupPath(name)) && (
+            <p className="text-sm text-muted-foreground">
+              There is a group {flows.groupPath(name)} already. The two become one.
+            </p>
+          )
+        }
+        onSubmit={(name) => naming?.kind === "regroup" && regroup(naming.group, flows.groupPath(name))}
       />
       <NameDialog
         open={naming?.kind === "move" || naming?.kind === "flow"}
@@ -1410,7 +1541,7 @@ function ProblemList({
               }
             />
             <span className="min-w-0 flex-1">
-              {item.node && <span className="mr-2 font-mono text-[13px] font-bold">{item.node}</span>}
+              {item.node && <span className="mr-2 font-mono text-[0.8125rem] font-bold">{item.node}</span>}
               {item.message}
             </span>
             <span className="shrink-0 font-mono text-xs text-muted-foreground">

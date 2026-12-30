@@ -1,0 +1,124 @@
+import { ChevronRightIcon } from "lucide-react";
+
+import type { Value } from "@/entities/flow";
+import { textOf } from "@/shared/lib/text";
+import { Button } from "@/shared/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
+
+import type { ColumnInfo } from "../model/context";
+import { driftBounds, measureSet } from "../model/drift";
+import { Choice, ColumnSelect, ColumnsSelect, type Common, Rows } from "./inputs";
+import { cleaned, LimitInput } from "./LimitInput";
+
+const MEASURES = [
+  { value: "psi", label: "PSI", unit: "PSI" },
+  { value: "jensen_shannon", label: "Jensen-Shannon distance", unit: "from 0 to 1" },
+  { value: "kolmogorov_smirnov", label: "Kolmogorov-Smirnov distance", unit: "from 0 to 1" },
+  { value: "total_variation", label: "Total variation", unit: "of the rows" },
+];
+
+type Props = Common & {
+  /** What stands under `drift`. */
+  value: Value;
+  onChange: (value: Value) => void;
+  columns: ColumnInfo[];
+  /** The check only warns, so one limit is enough. */
+  warns: boolean;
+};
+
+/** How drift is measured, how much of it is too much, and what counts for single columns. */
+export function DriftFields({ value, onChange, columns, warns, disabled }: Props) {
+  const measure = textOf(value.measure, "psi");
+  const own = driftBounds(value.bounds);
+  const chosen = Array.isArray(value.columns) ? value.columns.map(String) : [];
+  const shared = { disabled };
+  return (
+    <>
+      <Choice
+        label="Measure"
+        value={measure}
+        options={MEASURES.map(({ value: name, label }) => ({ value: name, label }))}
+        onChange={(next) => onChange(measureSet(value, next))}
+        {...shared}
+      />
+      <LimitInput
+        value={value}
+        // The older name stands in many files, so it stays the one for this measure.
+        field={measure === "psi" && value.max === undefined ? "max_psi" : "max"}
+        word="above"
+        unit={MEASURES.find((item) => item.value === measure)?.unit ?? ""}
+        placeholder={measure === "psi" ? "0.2" : "0.1"}
+        warns={warns}
+        onChange={onChange}
+        {...shared}
+      />
+      <div className="space-y-1.5">
+        <ColumnsSelect
+          value={chosen}
+          onChange={(next) =>
+            onChange({ ...cleaned({ ...value, columns: undefined }), ...(next.length ? { columns: next } : {}) })
+          }
+          columns={columns}
+          {...shared}
+        />
+        <p className="text-xs text-muted-foreground">
+          The columns to compare. Without any, all that both sides have, except times and free text.
+        </p>
+      </div>
+      <Collapsible defaultOpen={own.length > 0}>
+        <CollapsibleTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-ml-2 text-muted-foreground [&[data-state=open]>svg]:rotate-90"
+          >
+            <ChevronRightIcon className="transition-transform" /> Bounds for single columns
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-1">
+          <Rows
+            entries={own}
+            onChange={(entries) => {
+              const { bounds: _, ...rest } = value;
+              onChange(entries.length ? { ...rest, bounds: Object.fromEntries(entries) } : rest);
+            }}
+            add="Add a column"
+            fresh={(): [string, Value] => ["", {}]}
+            row={([column, limits], update) => (
+              <div className="min-w-0 flex-1 space-y-2">
+                <ColumnSelect
+                  value={column}
+                  onChange={(next) => update([next, limits])}
+                  columns={chosen.length ? columns.filter(({ name }) => chosen.includes(name)) : columns}
+                  {...shared}
+                />
+                <Choice
+                  label="Measure of the column"
+                  value={textOf(limits.measure, "same")}
+                  options={[
+                    { value: "same", label: "With the same measure" },
+                    ...MEASURES.map(({ value: name, label }) => ({ value: name, label })),
+                  ]}
+                  // Its bounds were on another scale.
+                  onChange={(next) => update([column, next === "same" ? {} : { measure: next }])}
+                  {...shared}
+                />
+                <LimitInput
+                  value={limits}
+                  field="max"
+                  word="above"
+                  placeholder={limits.measure === undefined ? "as above" : limits.measure === "psi" ? "0.2" : "0.1"}
+                  warns={warns && !("warn" in limits)}
+                  onChange={(next) => update([column, next])}
+                  {...shared}
+                />
+              </div>
+            )}
+            {...shared}
+          />
+        </CollapsibleContent>
+      </Collapsible>
+    </>
+  );
+}

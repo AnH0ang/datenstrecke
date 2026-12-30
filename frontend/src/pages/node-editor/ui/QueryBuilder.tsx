@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { DATA, edgeAdd, type FlowNode, nameFree, opKey, useCheck, useFlowDocument, type Value } from "@/entities/flow";
 import { EmptyState } from "@/shared/kit";
+import { NARROW, useMedia } from "@/shared/lib/media";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
@@ -28,7 +29,7 @@ import { StepList } from "./StepList";
 const asColumns = (schema: Record<string, string> | undefined): ColumnInfo[] =>
   Object.entries(schema ?? {}).map(([name, type]) => ({ name, type }));
 
-/** The steps of a query transform on the left, the form of the open one, and the rows before and after it. */
+/** The steps of a query transform, the form of the open one, and the rows before and after it. */
 export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string | undefined }) {
   const { project } = useEnvironment();
   const edit = useFlowDocument((state) => state.edit);
@@ -39,6 +40,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
   const sample = useSample(project, node.name);
   const [side, setSide] = useState<"before" | "after">("after");
   const [cell, setCell] = useState<PickedCell | null>(null);
+  const narrow = useMedia(NARROW);
   const { at } = steps;
   const op = steps.ops[at];
   const ports = Object.fromEntries(node.inputs.map((slot) => [slot.port, slot.data]));
@@ -74,12 +76,16 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
   };
 
   return (
-    <ResizablePanelGroup orientation="horizontal" className="h-full">
+    <ResizablePanelGroup
+      key={narrow ? "narrow" : "wide"}
+      orientation={narrow ? "vertical" : "horizontal"}
+      className="h-full"
+    >
       <ResizablePanel
         id="steps"
-        defaultSize={320}
-        minSize={240}
-        maxSize="40%"
+        defaultSize={narrow ? "28" : 320}
+        minSize={narrow ? 96 : 240}
+        maxSize={narrow ? "60%" : "40%"}
         groupResizeBehavior="preserve-pixel-size"
       >
         <StepList
@@ -92,7 +98,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
         />
       </ResizablePanel>
       <ResizableHandle />
-      <ResizablePanel id="work" minSize={360}>
+      <ResizablePanel id="work" minSize={narrow ? 240 : 360}>
         <ResizablePanelGroup orientation="vertical">
           <ResizablePanel id="form" defaultSize="45" minSize={120}>
             <div className="h-full overflow-auto p-6">
@@ -132,8 +138,8 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                     className="border-0 bg-transparent"
                   >
                     {steps.ops.length
-                      ? "Choose a step on the left to edit it."
-                      : "Add a step on the left, or click a value or the button beside a column below."}
+                      ? "Choose a step of the list to edit it."
+                      : "Add a step to the list, or click a value or the button beside a column below."}
                   </EmptyState>
                 )}
               </div>
@@ -142,7 +148,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
           <ResizableHandle />
           <ResizablePanel id="data" minSize={120}>
             <Tabs defaultValue="data" className="h-full gap-0 bg-card">
-              <div className="flex h-12 shrink-0 items-center gap-3 border-b bg-card px-4">
+              <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-4 max-md:py-2">
                 <TabsList variant="line">
                   <TabsTrigger value="data">Data</TabsTrigger>
                   <TabsTrigger value="schema">Schema</TabsTrigger>
@@ -199,7 +205,7 @@ export function QueryBuilder({ node, locked }: { node: FlowNode; locked: string 
                 <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   {shown.map((column) => (
                     <li key={column.name} className="flex justify-between gap-3 border-b border-border/20 py-1.5">
-                      <span className="truncate font-mono text-[13px]">{column.name}</span>
+                      <span className="truncate font-mono text-[0.8125rem]">{column.name}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {column.type}
                         {op && !earlier && added.has(column.name) && " · new"}

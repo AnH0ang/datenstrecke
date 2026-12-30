@@ -2,10 +2,7 @@ import polars as pl
 import pytest
 from django.urls import reverse
 
-from datenstrecke.engine.executor import plan_run
-from datenstrecke.engine.local import LocalProject
-from datenstrecke.engine.plan import plan_create
-from datenstrecke.projects import repositories
+from datenstrecke.integrations.store import store_open
 from datenstrecke.runs.models import Pointer, Snapshot
 from datenstrecke.runs.selectors.nodes import node_state_list
 from datenstrecke.runs.selectors.runs import run_list
@@ -66,22 +63,6 @@ def test_prod_reuses_what_the_branch_built(shop, owner, inline):
     assert Pointer.objects.filter(node="totals").count() == 2
 
 
-def test_server_and_command_line_agree(shop, owner, inline, tmp_path):
-    """Executor parity: the same files give the same statuses and fingerprints on both sides."""
-    run = build(shop, owner, inline)
-    root = tmp_path / "shop"
-    for path, text in repositories.files_read("shop", "work").items():
-        (root / path).parent.mkdir(parents=True, exist_ok=True)
-        (root / path).write_text(text)
-    (root / "connections.yaml").write_text(f"files: {{type: local, root: {shop.data_folder / 'files'}}}\n")
-    local = LocalProject(root, "work")
-    workspace = local.workspace()
-    plan = plan_create(workspace, [])
-    results = plan_run(workspace, plan, publish=local.publish)
-    assert {result.node: result.status for result in results} == statuses(run)
-    assert {step.node: step.fingerprint for step in plan.steps} == dict(run.nodes.values_list("node", "fingerprint"))
-
-
 def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
     build(shop, owner, inline)
     before = Pointer.objects.get(node="totals", environment="work").fingerprint
@@ -99,11 +80,34 @@ def test_a_failed_check_skips_what_follows(shop, owner, inline, client_of):
     assert pl.read_ipc_stream(response.content).height == 2
 
 
-def test_an_error_in_a_step_is_explained(shop, owner, inline):
-    (shop.data_folder / "files/orders.parquet").write_bytes(b"not parquet")
+def test_a_bound_for_a_warning_is_recorded_and_blocks_nothing(shop, owner, inline, client_of):
+    edit(shop, owner, "- unique: [kind]", "- row_count: {min: 1, warn: {min: 9}}")
     run = build(shop, owner, inline)
-    assert run.status == "failed"
-    assert run.nodes.get(node="sum_up").error
+    assert run.status == "succeeded"
+    found = run.check_results.get()
+    assert (found.status, found.severity, found.detail) == ("failed", "warn", "2 rows, expected at least 9")
+    answer = client_of(owner).get(reverse("api:runs:check-list", args=["shop"], query={"env": "work"})).json()
+    assert [item["bounds"] for item in answer["history"]] == [{"min": 1, "max": None, "warn_min": 9, "warn_max": None}]
+    assert [item["severity"] for item in answer["current"]] == ["warn"]
+
+
+def test_the_drift_of_every_column_stays_in_the_store(shop, owner, inline):
+    edit(shop, owner, "- unique: [kind]", "- drift: {against: previous}")
+    build(shop, owner, inline)
+    edit(shop, owner, "SUM(amount)", "SUM(amount) * 9")
+    assert build(shop, owner, inline).status == "failed"
+    first, second = store_open("shop").history_list("work", "totals")
+    assert (first.status, second.status) == ("passed", "failed")
+    (check,) = second.checks
+    assert {column.name: column.status for column in check.columns} == {"kind": "passed", "amount": "failed"}
+
+
+def test_a_check_waits_for_the_dataset_it_compares_with(shop, owner, inline):
+    edit(shop, owner, "    path: orders.parquet", "    path: orders.parquet\n    stored: true")
+    edit(shop, owner, "- unique: [kind]", "- exists_in: {dataset: orders, columns: {kind: kind}}")
+    run = build(shop, owner, inline)
+    assert statuses(run) == {"orders": "built", "sum_up": "built", "export": "built"}
+    assert (run.check_results.get().status, run.check_results.get().detail) == ("passed", "")
 
 
 def test_the_datasets_of_a_step_are_recorded_together(shop, owner, inline):

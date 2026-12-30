@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 
 import { columnCarry, columnRename, type Known } from "./carry";
 import { columnEdits, editsApply } from "./columns";
-import { fileParse, type Files, graphDerive } from "./graph";
+import { fileParse, type Files, graphDerive, type Value } from "./graph";
 import { renamesFind, renamesMerge } from "./renames";
 
 const FILE = "flows/main.yaml";
@@ -22,6 +22,7 @@ datasets:
       - not_null: [spend]
       - expr: spend >= 0
       - accepted_values: {kind: [spend]}
+      - drift: {against: previous, bounds: {spend: {measure: psi, max: 1}}}
 transforms:
   add_up:
     type: query
@@ -57,6 +58,7 @@ describe("find and replace", () => {
       "totals · Description: spend → paid",
       "totals · Check · not_null: spend → paid",
       "totals · Check · expr: spend >= 0 → paid >= 0",
+      "totals · Check · drift: spend → paid",
     ]);
   });
 
@@ -167,6 +169,50 @@ describe("a renamed column", () => {
       { join_near: { with: "u", at: ["paid", "id"], to: ["spend", "id"] } },
     ],
     ["{join_fuzzy: {with: u, on: spend, to: spend}}", { join_fuzzy: { with: "u", on: "paid", to: "spend" } }],
+    [
+      "{join: {with: u, on: [id], where: [{column: spend, is: less, to: spend}, {column: id, is: between, to: [id, spend]}]}}",
+      {
+        join: {
+          with: "u",
+          on: ["id"],
+          where: [
+            { column: "paid", is: "less", to: "spend" },
+            { column: "id", is: "between", to: ["id", "spend"] },
+          ],
+        },
+      },
+    ],
+    [
+      "{join: {with: u, on: [spend], where: [{column: spend, is: less, to: id}]}}",
+      {
+        join: {
+          with: "u",
+          left_on: ["paid"],
+          right_on: ["spend"],
+          where: [{ column: "paid", is: "less", to: "id" }],
+        },
+      },
+    ],
+    [
+      "{resample: {column: id, every: spend, values: {spend: {aggregate: sum, fill: spend}}}}",
+      { resample: { column: "id", every: "spend", values: { paid: { aggregate: "sum", fill: "spend" } } } },
+    ],
+    [
+      "{date_shift: {column: spend, by: spend, unit: spend, into: spend}}",
+      { date_shift: { column: "paid", by: "paid", unit: "spend", into: "spend" } },
+    ],
+    [
+      "{url_parts: {column: spend, parts: [spend], params: [spend], prefix: spend}}",
+      { url_parts: { column: "paid", parts: ["spend"], params: ["spend"], prefix: "spend" } },
+    ],
+    [
+      "{from_list: {column: spend, take: spend, separator: spend, value: spend, into: spend}}",
+      { from_list: { column: "paid", take: "spend", separator: "spend", value: "spend", into: "spend" } },
+    ],
+    [
+      "{fill_null: {columns: [id], strategy: median, by: [spend]}}",
+      { fill_null: { columns: ["id"], strategy: "median", by: ["paid"] } },
+    ],
   ])("is found in %s", (step, expected) => {
     expect(query(`[${step}]`).ops).toEqual([expected]);
   });
@@ -180,6 +226,46 @@ describe("a renamed column", () => {
       select: ["paid", "paid_outlier"],
     });
     expect(last("{scale: {columns: [spend], suffix: _z}}", "[spend_z]")).toEqual({ select: ["paid_z"] });
+    expect(last("{url_parts: {column: spend, parts: [host], params: [id]}}", "[spend_host, spend_id]")).toEqual({
+      select: ["paid_host", "paid_id"],
+    });
+    expect(last("{email_parts: {column: spend}}", "[spend_domain]")).toEqual({ select: ["paid_domain"] });
+    expect(last("{email_parts: {column: spend, prefix: x}}", "[xdomain, spend_domain]")).toEqual({
+      select: ["xdomain", "spend_domain"],
+    });
+  });
+
+  test("is there after regular steps only when a value is made of it", () => {
+    expect(query("[{resample: {column: id, values: {spend: {aggregate: sum}}}}]").last[1]).toBe("paid");
+    expect(query("[{resample: {column: id, values: {x: {aggregate: sum}}}}]").last[1]).toBe("spend");
+  });
+
+  test("changes the other side of the conditions of a join", () => {
+    const flow = `
+datasets:
+  t: {connection: files, path: t.csv}
+  u: {connection: files, path: u.csv}
+transforms:
+  one:
+    type: query
+    inputs: {data: u, t: t}
+    outputs: {data: a}
+    ops: [{join: {with: t, on: [spend], where: [{column: spend, is: between, to: [id, spend]}]}}]
+  two:
+    type: join
+    inputs: {data: u, other: t}
+    outputs: {data: b}
+    where: [{column: spend, is: less, to: spend}]
+`;
+    const files = { [FILE]: flow };
+    const { edits } = columnCarry(graphDerive(files), "t", "spend", "paid", { schemas: {}, ops: {} });
+    const { one, two } = parsed(editsApply(files, edits)).transforms as unknown as Record<string, Value>;
+    expect((one!.ops as Value[])[0]!.join).toMatchObject({
+      left_on: ["spend"],
+      right_on: ["paid"],
+      where: [{ column: "spend", is: "between", to: ["id", "paid"] }],
+    });
+    expect(two!.where).toEqual([{ column: "spend", is: "less", to: "paid" }]);
   });
 
   test("has the new name in the rows that a step leaves out", () => {
@@ -247,6 +333,7 @@ transforms:
     const schemas = { u: { spend: "Int64" } };
     expect(query("[{concat: {with: [u]}}]", { schemas }).notes[0]?.message).toContain("on one side only");
     expect(query("[{concat: {with: [u]}}]", { schemas: { u: { id: "Int64" } } }).notes).toEqual([]);
+    expect(query("[{compare_rows: {with: u}}]", { schemas }).notes[0]?.message).toContain("on one side only");
     expect(query("[{unpivot: {on: [spend], index: [id]}}]").notes[0]?.message).toContain(
       "spend becomes paid in the rows",
     );
@@ -301,6 +388,54 @@ transforms:
     expect(one.edits).toEqual([]);
     // A column that the model never saw can be renamed.
     expect(columnCarry(graphDerive(files), "t", "id", "z", known).notes.map((note) => note.node)).toEqual(["both"]);
+  });
+
+  test("is found in the features of a model without a target, and not in the names of its clusters", () => {
+    const files = {
+      [FILE]: `
+datasets: {t: {connection: f, path: t.csv}}
+transforms:
+  group:
+    type: train_clusters
+    inputs: {data: t}
+    outputs: {model: groups}
+    algorithm: spend
+    exclude: [spend]
+    prepare: {spend: {scale: robust}}
+    names: {1: spend}
+`,
+    };
+    const { edits } = columnCarry(graphDerive(files), "t", "spend", "paid", { schemas: {}, ops: {} });
+    expect(parsed(editsApply(files, edits)).transforms?.group).toMatchObject({
+      algorithm: "spend",
+      exclude: ["paid"],
+      prepare: { paid: { scale: "robust" } },
+      names: { "1": "spend" },
+    });
+  });
+
+  test("is renamed in a forecast, but not in its settings that are no columns", () => {
+    const files = {
+      "flows/main.yaml": `
+datasets: {t: {connection: f, path: t.csv}}
+transforms:
+  learn:
+    type: train_forecast
+    inputs: {data: t}
+    outputs: {model: ahead}
+    target: naive
+    time: day
+    series: [linear]
+    algorithms: [naive, linear]
+  go: {type: forecast, inputs: {model: ahead, data: t}, outputs: {data: coming}}
+`,
+    };
+    const { edits, notes } = columnCarry(graphDerive(files), "t", "linear", "shop", { schemas: {}, ops: {} });
+    expect(parsed(editsApply(files, edits)).transforms?.learn).toMatchObject({
+      series: ["shop"],
+      algorithms: ["naive", "linear"],
+    });
+    expect(notes).toEqual([]);
   });
 
   test("is followed through a whole project", () => {
@@ -361,6 +496,8 @@ transforms:
     validation: {folds: 3, by: [day]}
     weight: day
     monotonic: {day: increasing}
+    prepare: {day: {parts: [day], missing: constant, fill: day}}
+    select: day
     metric: day
   measure:
     type: evaluate
@@ -382,6 +519,8 @@ transforms:
         validation: { folds: 3, by: ["date"] },
         weight: "date",
         monotonic: { date: "increasing" },
+        prepare: { date: { parts: ["day"], missing: "constant", fill: "day" } },
+        select: "day",
         metric: "day",
       },
       measure: { metrics: ["day:day", "day"] },
@@ -400,6 +539,42 @@ transforms:
       return columnCarry(graphDerive({ [FILE]: text }), "new", "day", "date", known).notes.length;
     };
     expect([one("{folds: 3, order: day}"), one("{folds: 3}")]).toEqual([0, 1]);
+  });
+});
+
+describe("checks", () => {
+  const flow = `
+datasets:
+  orders: {connection: files, path: orders.csv}
+  totals:
+    checks:
+      - statistic: {column: spend, name: min, min: 0, warn: {min: 5}}
+      - usual: {name: sum, column: spend}
+      - exists_in: {dataset: spend, columns: {spend: spend}}
+        tolerance: {share: 0.1}
+transforms:
+  add_up: {type: query, inputs: {data: orders}, outputs: {data: totals}, ops: [{select: [spend]}]}
+`;
+  const files = { [FILE]: flow };
+
+  test("a column is replaced on both sides, and a dataset of the same name stays", () => {
+    const after = editsApply(files, columnEdits(graphDerive(files), "spend", "paid"));
+    expect(parsed(after).datasets!.totals).toEqual({
+      checks: [
+        { statistic: { column: "paid", name: "min", min: 0, warn: { min: 5 } } },
+        { usual: { name: "sum", column: "paid" } },
+        { exists_in: { dataset: "spend", columns: { paid: "paid" } }, tolerance: { share: 0.1 } },
+      ],
+    });
+  });
+
+  test("a rename that is carried on leaves the other dataset alone", () => {
+    const { edits } = columnCarry(graphDerive(files), "orders", "spend", "paid", { schemas: {}, ops: {} });
+    const checks = (parsed(editsApply(files, edits)).datasets!.totals as unknown as { checks: unknown[] }).checks;
+    expect(checks[2]).toEqual({
+      exists_in: { dataset: "spend", columns: { paid: "spend" } },
+      tolerance: { share: 0.1 },
+    });
   });
 });
 

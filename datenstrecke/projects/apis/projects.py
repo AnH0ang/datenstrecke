@@ -2,13 +2,17 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.engine.templates import TEMPLATES
+from datenstrecke.projects.models import PROD
 from datenstrecke.projects.selectors.projects import project_get
+from datenstrecke.projects.services.copies import project_copy
+from datenstrecke.projects.services.demos import demo_open
 from datenstrecke.projects.services.projects import project_create, project_delete, project_update
 from datenstrecke.projects.services.remotes import remote_push
+from datenstrecke.projects.templates import TEMPLATES
 from datenstrecke.runs.selectors.health import project_health, project_overview_list
 
 
@@ -28,6 +32,7 @@ class ProjectListApi(BaseApi):
                 "keep_snapshots": serializers.IntegerField(source="project.keep_snapshots"),
                 "keep_days": serializers.IntegerField(source="project.keep_days"),
                 "created_at": serializers.DateTimeField(source="project.created_at"),
+                "demo": serializers.BooleanField(source="project.demo"),
                 "health": inline_serializer(
                     fields={
                         "last_run": inline_serializer(
@@ -54,6 +59,8 @@ class ProjectListApi(BaseApi):
 
 
 class ProjectCreateApi(BaseApi):
+    """Create a project from a template or from a git repository. The caller becomes its administrator."""
+
     scope = Scope.PROJECT_CREATE
 
     class InputSerializer(serializers.Serializer):
@@ -83,7 +90,23 @@ class ProjectCreateApi(BaseApi):
         return Response(data)
 
 
+class DemoOpenApi(BaseApi):
+    """The demo project of the caller. The first call creates it from the churn example and builds it in `prod`."""
+
+    scope = Scope.PROJECT_CREATE
+
+    class OutputSerializer(serializers.Serializer):
+        slug = serializers.CharField()
+
+    def post(self, request: Request) -> Response:
+        project = demo_open(actor=request.user)
+        data = self.OutputSerializer(project).data
+        return Response(data)
+
+
 class ProjectGetApi(BaseApi):
+    """One project, with the git host it is connected to and which old snapshots it keeps."""
+
     scope = Scope.PROJECT_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -96,6 +119,7 @@ class ProjectGetApi(BaseApi):
         keep_snapshots = serializers.IntegerField()
         keep_days = serializers.IntegerField()
         created_at = serializers.DateTimeField()
+        demo = serializers.BooleanField(help_text="Whether a newcomer looks around in it")
 
     def get(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
@@ -104,6 +128,8 @@ class ProjectGetApi(BaseApi):
 
 
 class HealthGetApi(BaseApi):
+    """The last run of an environment, and how many checks fail and approvals wait in it. Warnings are not counted."""
+
     scope = Scope.RUN_READ
 
     class OutputSerializer(serializers.Serializer):
@@ -127,6 +153,8 @@ class HealthGetApi(BaseApi):
 
 
 class ProjectUpdateApi(BaseApi):
+    """Change the git host of a project and which old snapshots it keeps. What is left out keeps its value."""
+
     scope = Scope.PROJECT_UPDATE
 
     class InputSerializer(serializers.Serializer):
@@ -155,6 +183,60 @@ class ProjectUpdateApi(BaseApi):
         return Response(data)
 
 
+class ProjectCopyApi(BaseApi):
+    """Create a project from the files and the history of another one. The caller becomes its administrator.
+
+    It takes the scope to create projects, and `flow:read` and `connection:read` in the project that is copied. The
+    caller can read everything in the copy, so taking the data along needs `dataset:export` in `prod` as well.
+    """
+
+    scope = Scope.PROJECT_CREATE
+
+    class InputSerializer(serializers.Serializer):
+        slug = serializers.RegexField(r"^[a-z][a-z0-9_-]*$", max_length=64)
+        description = serializers.CharField(max_length=500, allow_blank=True, default="")
+        data = serializers.BooleanField(
+            default=False, help_text="Whether to copy the uploaded files and the folders of `local` connections"
+        )
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField(source="project.id")
+        slug = serializers.CharField(source="project.slug")
+        description = serializers.CharField(source="project.description")
+        without_secrets = serializers.ListField(
+            child=serializers.CharField(), help_text="Connections that need their secrets again"
+        )
+        paused = serializers.ListField(child=serializers.CharField(), help_text="Triggers that wait to be resumed")
+        not_shared = serializers.ListField(
+            child=serializers.CharField(),
+            help_text="Datasets of other projects, as `PROJECT/DATASET`, that are shared with the original by its name",
+        )
+        refused = serializers.ListField(
+            child=serializers.CharField(),
+            help_text="Connections that lead to a shared one, which an administrator has to let the copy use",
+        )
+
+    def scopes_needed(self, request: Request) -> list[Scope]:
+        return [Scope.FLOW_READ, Scope.CONNECTION_READ]
+
+    def post(self, request: Request, project: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
+        # A role in the project that is copied says nothing about creating one.
+        needed = [(Scope.PROJECT_CREATE, "", "")]
+        needed += [(Scope.DATASET_EXPORT, project, PROD)] if values["data"] else []
+        for scope, where, environment in needed:
+            if not scope_granted(
+                user=request.user, scope=scope, project=where, environment=environment, token=request.auth
+            ):
+                self.permission_denied(request, message=f"Missing scope {scope}")
+        copied = project_copy(source=project_get(slug=project), actor=request.user, **values)
+        data = self.OutputSerializer(copied).data
+        return Response(data)
+
+
 class ProjectSyncApi(BaseApi):
     """Push every branch to the connected git host."""
 
@@ -179,10 +261,15 @@ class ProjectSyncApi(BaseApi):
 
 
 class ProjectDeleteApi(BaseApi):
+    """Delete a project with its repository, runs, snapshots and uploads. The body repeats its key to confirm that."""
+
     scope = Scope.PROJECT_DELETE
 
     class InputSerializer(serializers.Serializer):
         confirm = serializers.CharField(help_text="The key of the project")
+        despite_readers = serializers.BooleanField(
+            default=False, help_text="Also if other projects read its shared datasets. Their builds fail afterwards"
+        )
 
     class OutputSerializer(serializers.Serializer):
         deleted = serializers.BooleanField()
@@ -193,6 +280,6 @@ class ProjectDeleteApi(BaseApi):
 
         if serializer.validated_data["confirm"] != project:
             raise serializers.ValidationError({"confirm": f"Write {project} to delete the project"})
-        project_delete(project=project_get(slug=project))
+        project_delete(project=project_get(slug=project), despite_readers=serializer.validated_data["despite_readers"])
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)

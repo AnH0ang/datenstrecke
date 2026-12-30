@@ -1,1 +1,1 @@
-export { branchOf, environmentOf, useEnvironment } from "./model/environment";
+export { branchKey, branchOf, environmentOf, useEnvironment } from "./model/environment";

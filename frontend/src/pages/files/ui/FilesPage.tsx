@@ -1,18 +1,29 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRightIcon, FileIcon, FolderIcon, LockIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  FileIcon,
+  FlaskConicalIcon,
+  FolderIcon,
+  LockIcon,
+  PlusIcon,
+  SaveIcon,
+  SparklesIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { useEnvironment } from "@/entities/environment";
-import { EMPTY_FLOW, isFlow, MANIFEST, useCheck } from "@/entities/flow";
+import { branchKey, useEnvironment } from "@/entities/environment";
+import { AGENTS, EMPTY_FLOW, isFlow, MANIFEST, useCheck } from "@/entities/flow";
 import { useFileSave } from "@/features/file-save";
 import { errorText, fileGetOptions, fileListOptions, testRunMutation } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
-import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge } from "@/shared/kit";
+import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge, UnsavedGuard } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
 import { bytes } from "@/shared/lib/format";
+import { NARROW, useMedia } from "@/shared/lib/media";
 import { Button } from "@/shared/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -38,11 +49,14 @@ function treeOf(paths: string[]): Tree {
   return root;
 }
 
-const isYaml = (path: string) => path === MANIFEST || path.startsWith("flows/") || path.startsWith("tests/");
+const isYaml = (path: string) => path === MANIFEST || /^(flows|tests|reports)\//.test(path);
 const STARTS: Record<string, string> = {
   py: 'import polars as pl\n\n\ndef my_step(rows: pl.LazyFrame, *, minimum: int = 0) -> pl.LazyFrame:\n    """Say what the step does."""\n    return rows\n',
   yaml: EMPTY_FLOW,
 };
+const EMPTY_REPORT = "title: New report\nitems: []\n";
+/** Headings that help to write one. A model reads all of it, so nothing here can be mistaken for a rule. */
+const EMPTY_AGENTS = "# Rules for this project\n\n## Names\n\n## How we build\n\n## Ask a person first\n";
 
 function Folder({
   tree,
@@ -62,7 +76,7 @@ function Folder({
       {[...tree.folders].map(([name, inner]) => (
         <Collapsible key={name} defaultOpen={name !== "fixtures"}>
           <CollapsibleTrigger
-            className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-sm hover:bg-accent [&[data-state=open]>svg:first-child]:rotate-90"
+            className="flex h-7 w-full items-center gap-1.5 rounded-md border border-transparent px-2 text-sm hover:bg-accent [&[data-state=open]>svg:first-child]:rotate-90"
             style={{ paddingLeft: 8 + depth * 14 }}
           >
             <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform" />
@@ -79,7 +93,7 @@ function Folder({
           type="button"
           aria-current={path === open}
           onClick={() => onOpen(path)}
-          className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-sm hover:bg-accent aria-current:font-bold aria-current:on-main"
+          className="flex h-7 w-full items-center gap-1.5 rounded-md border border-transparent px-2 text-left text-sm hover:bg-accent aria-current:border-border aria-current:font-bold aria-current:on-main"
           style={{ paddingLeft: 28 + depth * 14 }}
         >
           <FileIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -96,6 +110,7 @@ function Folder({
 /** The project's files as text. Every save is one commit on the branch. */
 export function FilesPage() {
   const { path, query, branch, project, env, isMain, allowed } = useEnvironment();
+  const narrow = useMedia(NARROW);
   const search = useSearch({ from: "/_app/projects/$project/files" });
   const navigate = useNavigate({ from: "/projects/$project/files" });
   const list = useQuery(fileListOptions({ path, query: { ref: branch } }));
@@ -111,30 +126,24 @@ export function FilesPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const save = useFileSave();
+  const create = (target: string, content: string, onSuccess: () => void) =>
+    save.mutate({ message: `Add ${target}`, files: [{ path: target, content, base_hash: null }] }, { onSuccess });
   const creation = useAppForm({
     defaultValues: { path: "" },
     onSubmit: ({ value, formApi }) => {
       const target = value.path.trim();
-      const start = isFlow(target) ? STARTS.yaml : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
-      save.mutate(
-        {
-          message: `Add ${target}`,
-          files: [
-            {
-              path: target,
-              content: target.startsWith("tests/") && target.endsWith(".yaml") ? "{}\n" : (start ?? "\n"),
-              base_hash: null,
-            },
-          ],
-        },
-        {
-          onSuccess: () => {
-            setCreating(false);
-            formApi.reset();
-            go(target);
-          },
-        },
-      );
+      const start = target.startsWith("reports/")
+        ? EMPTY_REPORT
+        : target === AGENTS
+          ? EMPTY_AGENTS
+          : isFlow(target)
+            ? STARTS.yaml
+            : (STARTS[target.split(".").at(-1) ?? ""] ?? "\n");
+      create(target, target.startsWith("tests/") && target.endsWith(".yaml") ? "{}\n" : (start ?? "\n"), () => {
+        setCreating(false);
+        formApi.reset();
+        go(target);
+      });
     },
   });
   const tests = useMutation({
@@ -195,7 +204,9 @@ export function FilesPage() {
       disabled: allowed("flow:run"),
     },
   ]);
-  if (list.error) return <ErrorState error={list.error} retry={() => void list.refetch()} className="m-6 border" />;
+  // An error that comes later must not hide the drafts, or whoever leaves the page loses them unasked.
+  if (list.error && !changed.size)
+    return <ErrorState error={list.error} retry={() => void list.refetch()} className="m-6 border" />;
   const markers = (check.data?.diagnostics ?? [])
     .filter((item) => item.file === open && !dirty)
     .map((item) => ({ line: item.line, message: item.message, severity: item.severity }));
@@ -209,18 +220,22 @@ export function FilesPage() {
           disabled={tests.isPending}
           onClick={() => tests.mutate({ path, query })}
         >
-          {tests.isPending ? "Testing…" : "Run flow tests"}
+          <FlaskConicalIcon /> {tests.isPending ? "Testing…" : "Run flow tests"}
         </ActionButton>
         <ActionButton size="sm" blocked={lock} disabled={!dirty || save.isPending} onClick={commit}>
           <SaveIcon /> Save
         </ActionButton>
       </HeaderActions>
-      <ResizablePanelGroup orientation="horizontal" className="h-full">
+      <ResizablePanelGroup
+        key={narrow ? "narrow" : "wide"}
+        orientation={narrow ? "vertical" : "horizontal"}
+        className="h-full"
+      >
         <ResizablePanel
           id="tree"
-          defaultSize={260}
-          minSize={180}
-          maxSize="40%"
+          defaultSize={narrow ? "35" : 260}
+          minSize={narrow ? 96 : 180}
+          maxSize={narrow ? "60%" : "40%"}
           groupResizeBehavior="preserve-pixel-size"
         >
           <div className="flex h-full flex-col">
@@ -249,10 +264,10 @@ export function FilesPage() {
           </div>
         </ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel id="text" minSize={320}>
+        <ResizablePanel id="text" minSize={narrow ? 160 : 320}>
           <div className="flex h-full min-h-0 flex-col">
             <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-4 text-sm">
-              <span className="truncate font-mono text-[13px]">{open}</span>
+              <span className="truncate font-mono text-[0.8125rem]">{open}</span>
               {entry && <span className="text-xs text-muted-foreground">{bytes(entry.size)}</span>}
               {lock && (
                 <StatusBadge tone="neutral">
@@ -267,7 +282,25 @@ export function FilesPage() {
                 </div>
               )}
             </div>
-            {list.data && !entry ? (
+            {list.data && !entry && open === AGENTS ? (
+              <EmptyState
+                icon={SparklesIcon}
+                title="No rules for the assistant yet"
+                className="border-0"
+                action={
+                  <ActionButton
+                    blocked={lock}
+                    disabled={save.isPending}
+                    onClick={() => create(AGENTS, EMPTY_AGENTS, () => undefined)}
+                  >
+                    <PlusIcon /> Create {AGENTS}
+                  </ActionButton>
+                }
+              >
+                Say how things are named and built in this project. The assistant and other agents read it on every
+                branch that has the file.
+              </EmptyState>
+            ) : list.data && !entry ? (
               <EmptyState icon={FileIcon} title={`No file ${open} on ${branch}`} className="border-0" />
             ) : file.error ? (
               <ErrorState error={file.error} className="border-0" />
@@ -301,7 +334,10 @@ export function FilesPage() {
           <Form form={creation} className="grid gap-6">
             <DialogHeader>
               <DialogTitle>New file</DialogTitle>
-              <DialogDescription>Flows live in flows/, Python steps in steps/, tests in tests/.</DialogDescription>
+              <DialogDescription>
+                Flows live in flows/, Python steps in steps/, tests in tests/, reports in reports/. {AGENTS} holds the
+                rules for the assistant.
+              </DialogDescription>
             </DialogHeader>
             <creation.Field name="path">
               {(field) => (
@@ -341,8 +377,20 @@ export function FilesPage() {
         onConfirm={() =>
           save.mutate(
             { message: `Delete ${open}`, files: [{ path: open, content: null, base_hash: entry?.hash ?? null }] },
-            { onSuccess: () => go(MANIFEST) },
+            {
+              onSuccess: () => {
+                setDrafts(({ [open]: _, ...rest }) => rest);
+                go(MANIFEST);
+              },
+            },
           )
+        }
+      />
+      <UnsavedGuard
+        unsaved={changed.size > 0}
+        warning={(next, current) =>
+          (next.pathname !== current.pathname || branchKey(next) !== branchKey(current)) &&
+          `The edits in ${[...changed].join(", ")} are not saved. Leaving this page discards them.`
         }
       />
       <span className={cn("sr-only")} aria-live="polite">

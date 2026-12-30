@@ -44,6 +44,12 @@ transforms:
     agg: {spend: SUM(amount)}
 `;
 
+  test("a rename follows a deprecated dataset that names it as its replacement", () => {
+    const flow = "datasets:\n  old: {trust: deprecated, instead: orders}\n  orders: {}\n";
+    const renamed = edits.nodeRename({ "flows/main.yaml": flow }, "orders", "sales");
+    expect(renamed["flows/main.yaml"]).toContain("instead: sales");
+  });
+
   test("new ones go into the file, and nothing else changes", () => {
     const after = edits.nodesSet(files, "flows/features.yaml", recent);
     expect(after.names).toEqual(["recent", "sum_recent"]);
@@ -144,6 +150,24 @@ test("every way of training has the same ports", () => {
     ]);
     expect(node.outputs.map((slot) => [slot.port, slot.kind])).toEqual([["model", "model"]]);
   }
+});
+
+test("a model without a target is trained from one table, and takes nothing to be measured on", () => {
+  for (const type of ["train_clusters", "train_anomalies"] as const) {
+    const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", type, "features");
+    const node = graphDerive(after).byName[name]!;
+    expect(node.inputs.map((slot) => [slot.port, slot.data])).toEqual([["data", "features"]]);
+    expect(node.outputs.map((slot) => [slot.port, slot.kind])).toEqual([["model", "model"]]);
+  }
+});
+
+test("the names of clusters stand behind their numbers, which need no quotes", () => {
+  const { files: after, name } = edits.transformCreate(files, "flows/model.yaml", "train_clusters", "features");
+  const named = edits.nodeSet(after, name, ["names"], { "2": "Savers" });
+  expect(diff(after, named).added).toEqual(["2: Savers", "names:"]);
+  const more = edits.nodeSet(named, name, ["names"], { "1": "Spenders", "2": "Savers" });
+  expect(diff(named, more)).toEqual({ removed: [], added: ["1: Spenders"] });
+  expect(graphDerive(more).byName[name]?.value.names).toEqual({ "1": "Spenders", "2": "Savers" });
 });
 
 test("a python transform takes and gives what its function says", () => {
@@ -260,6 +284,11 @@ describe("edits change only their own lines", () => {
       inputs: { model: "churn_model" },
       outputs: { data: "churn_model_scored" },
     });
+    // Everything that can read a model gets the wire there.
+    for (const type of ["forecast", "evaluate"] as const) {
+      const created = edits.transformCreate(files, "flows/model.yaml", type, "churn_model");
+      expect(graphDerive(created.files).byName[created.name]?.value.inputs).toEqual({ model: "churn_model" });
+    }
     const split = edits.transformCreate(files, "flows/model.yaml", "split", "features");
     expect(graphDerive(split.files).byName[split.name]?.value.outputs).toEqual({
       train: "features_train",
@@ -331,6 +360,13 @@ describe("edits change only their own lines", () => {
     expect(joined["flows/features.yaml"]).toContain("  usage:\n    description: Activity per customer");
     expect(edits.nodeRename(files, "churn_scores", "out")["datenstrecke.yaml"]).toContain("build: [out]");
     expect(graphDerive(edits.nodeRename(files, "train_churn", "fit")).byName.churn_model?.writer?.name).toBe("fit");
+  });
+
+  test("rename a dataset that a check compares with", () => {
+    const check = { exists_in: { dataset: "customers", columns: { customer_id: "customer_id" } } };
+    const checked = edits.nodeSet(files, "features", ["checks"], [check]);
+    const after = graphDerive(edits.nodeRename(checked, "customers", "people")).byName.features?.value.checks;
+    expect(after).toEqual([{ exists_in: { ...check.exists_in, dataset: "people" } }]);
   });
 
   test("rename a port and the joins that read it", () => {

@@ -17,53 +17,61 @@ Make sure that you have the following:
 - A server with [Docker](https://docs.docker.com/engine/install/) and Docker Compose 5.3 or newer, which `docker compose version` shows
 - A hostname that points to the server, such as `datenstrecke.example.com`
 - Ports 80 and 443 of the server reachable from the internet, so that the proxy can get a certificate
-- Optional: An identity provider that speaks OpenID Connect
+- Optional: An identity provider that speaks OpenID Connect, or an application at Google, GitHub, or GitLab
 
 ## Configure the installation
 
-1. On the server, clone the repository and go to its folder:
+You need two files: the Compose file of a release, and a `.env` file with your values.
+
+1. On the server, create a folder for the installation and go to it:
 
     ```bash
-    git clone https://github.com/AnH0ang/datenstrecke.git && cd datenstrecke
+    mkdir datenstrecke && cd datenstrecke
     ```
 
-1. Write a `.env` file with random secrets:
+    Docker Compose names the volumes after this folder, so keep its name.
+
+1. Download the Compose file of the newest release:
 
     ```bash
-    sh env.sh
+    curl -fLO https://github.com/AnH0ang/datenstrecke/releases/latest/download/docker-compose.yml
     ```
 
-    The script copies `.env.example` and replaces every `change-me` value with a random one.
+1. Write a `.env` file with random secrets. Replace the hostname and the email address of the first administrator with your own:
 
-1. Open `.env` in an editor and set the hostname:
-
-    ```bash title=".env"
+    ```bash
+    cat > .env <<EOF
     DATENSTRECKE_HOST=datenstrecke.example.com
+    DATENSTRECKE_ADMIN_EMAIL=you@example.com
+    DATENSTRECKE_ADMIN_PASSWORD=$(openssl rand -hex 24)
+    DATENSTRECKE_PASSWORD_SIGN_IN=true
+    DATENSTRECKE_SIGN_UP=false
+    DJANGO_SECRET_KEY=$(openssl rand -hex 24)
+    POSTGRES_PASSWORD=$(openssl rand -hex 24)
+    EOF
+    chmod 600 .env
     ```
 
-1. Set the email address of the first administrator:
+    If you choose the password of PostgreSQL yourself, use only letters and digits, because it becomes part of a URL.
+
+1. Choose how people sign in. With the values above, the first administrator signs in with the password from `.env`, and nobody can sign up. Other people come in when a member [invites them](../manage/members.md#invite-somebody-without-an-account). For an identity provider, set the `OIDC_` variables and turn password sign-in off. For Google, GitHub, or GitLab, set their client ID and secret. See [Sign-in](sign-in.md).
+1. Set up email, so that people get invitations and can replace a forgotten password. For Resend, add the following values. For other providers and for a mail server, see [Email](configuration.md#email).
 
     ```bash title=".env"
-    DATENSTRECKE_ADMIN_EMAIL=you@example.com
+    MAIL_PROVIDER=resend
+    MAIL_OPTIONS=api_key=re_...
+    MAIL_FROM=datenstrecke@example.com
     ```
 
-1. Choose how people sign in. For an identity provider, set the `OIDC_` variables and turn password sign-in off. See [Sign-in](sign-in.md).
-
-For every variable, see [Configuration](configuration.md).
+Keep your values in `.env` and out of `docker-compose.yml`, because an update replaces that file. For every variable, see [Configuration](configuration.md).
 
 !!! warning
 
-    `DATENSTRECKE_ENCRYPTION_KEYS` and `DJANGO_SECRET_KEY` together encrypt the secrets of connections and channels. Without both values, the secrets can't be read. Back the `.env` file up apart from the database.
+    `DJANGO_SECRET_KEY` encrypts the secrets of connections and channels. Without it, the secrets can't be read. Back the `.env` file up apart from the database.
 
 ## Start the stack
 
-1. Sign in to the GitHub container registry, with your GitHub username and a [personal access token (classic)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-with-a-personal-access-token-classic) that has the `read:packages` scope as the password:
-
-    ```bash
-    docker login ghcr.io
-    ```
-
-1. Pull the images of the newest release and start the containers:
+1. Pull the images and start the containers:
 
     ```bash
     docker compose up -d
@@ -77,7 +85,7 @@ For every variable, see [Configuration](configuration.md).
 
 1. Open `https://datenstrecke.example.com` in a browser and sign in.
 
-The images are built for `linux/amd64` and `linux/arm64`. To stay on one release, set `DATENSTRECKE_VERSION` in `.env`. See [Configuration](configuration.md#version).
+The images are built for `linux/amd64` and `linux/arm64`. The Compose file names the images of its own release, so the installation stays on that release until you [update](#update) it.
 
 The first start creates the databases, runs the migrations, writes the preset roles and pools, and gives the first administrator the `instance-admin` role.
 
@@ -86,8 +94,7 @@ The first start creates the databases, runs the migrations, writes the preset ro
 | Service | Role |
 | --- | --- |
 | `proxy` | Caddy. It ends TLS and routes requests. It's the only service that publishes ports. |
-| `frontend` | The Studio. It serves the files of the web app to the proxy. |
-| `api` | The API server. |
+| `api` | The server. It answers the API and serves the Studio. |
 | `worker` | A worker of the `default` pool. It runs the steps of builds. |
 | `worker-interactive` | A worker of the `interactive` pool. It runs previews, checks, and notebook sessions. |
 | `postgres` | PostgreSQL. It holds the state of datenstrecke, Temporal, and MLflow in separate databases. |
@@ -113,6 +120,8 @@ The proxy serves everything under one hostname:
 
 The proxy asks the API before each request to MLflow, Temporal, and notebook sessions, so these services aren't reachable without a session.
 
+The API also has numbers for Prometheus at `/metrics`. The proxy doesn't pass this address on. See [Monitor an installation](metrics.md).
+
 ## Keep the snapshots in a bucket
 
 By default, snapshots are files in a Docker volume.
@@ -123,6 +132,7 @@ DATENSTRECKE_STORE=s3://acme-datenstrecke/store
 ```
 
 The API and the workers read and write the store with the credentials that their containers find, such as the role of the machine that they run on.
+The projects read it as well, so each one needs the [package for its kind of storage](../reference/connections.md#azure). New projects have it.
 
 ## Back up
 
@@ -142,33 +152,27 @@ Also back up the `.env` file, in a different place than the volumes.
 
 Update one release after another. Temporal supports an upgrade only from one minor version to the next, and a release can bring a new one.
 
-1. If `.env` sets `DATENSTRECKE_VERSION`, change it to the new release.
-
-1. Get the new Compose file:
+1. In the folder of the installation, download the Compose file of the next [release](https://github.com/AnH0ang/datenstrecke/releases). Replace `VERSION` with its tag, such as `v1.2.3`:
 
     ```bash
-    git pull
+    curl -fLO https://github.com/AnH0ang/datenstrecke/releases/download/VERSION/docker-compose.yml
     ```
 
-1. Pull the new images:
-
-    ```bash
-    docker compose pull
-    ```
-
-1. Restart the containers, and remove those that the new Compose file no longer has:
+1. Pull the new images, restart the containers that changed, and remove those that the new Compose file no longer has:
 
     ```bash
     docker compose up -d --remove-orphans
     ```
 
-1. Restart the proxy, because it reads its configuration from the repository only when it starts:
-
-    ```bash
-    docker compose restart proxy
-    ```
-
 Before a new version of Temporal starts, a step of the `temporal` service updates its tables. The `migrate` job applies database migrations before the API and the workers start. Workers get 40 seconds to hand over what they're doing before they stop, and a run goes on after its worker restarts.
+
+### Update an installation from a clone
+
+Up to v0.3.0, an installation was a clone of the repository. Such an installation updates with the same two steps, in the folder of the clone. Its `.env` file and its volumes stay as they are, but `DATENSTRECKE_VERSION` no longer has an effect. Keep `DATENSTRECKE_ENCRYPTION_KEYS`, because the stored secrets can't be read without its value.
+
+## Change the services
+
+To change a service or to add one, write a `docker-compose.override.yml` file next to `docker-compose.yml`. Docker Compose reads both files, and an update leaves yours alone. For an example, see [Add a pool](pools.md#add-a-pool).
 
 ## Related pages
 

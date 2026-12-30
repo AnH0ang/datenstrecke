@@ -1,3 +1,4 @@
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -6,19 +7,33 @@ from urllib.parse import urlsplit
 
 import httpx
 import structlog
-from django.core.mail import send_mail
+from anymail.exceptions import AnymailError
 from django.db import transaction
 from django.utils import timezone
 from pydantic import ValidationError
 
 from datenstrecke.common.services import model_update
-from datenstrecke.connections.models import Binding, Channel, Connection
-from datenstrecke.connections.selectors import BUILT_IN, environment_with
+from datenstrecke.connections.channels import BaseChannelKind, Message
+from datenstrecke.connections.models import (
+    BaseBinding,
+    Binding,
+    Channel,
+    Connection,
+    SharedBinding,
+    SharedConnection,
+)
+from datenstrecke.connections.selectors import (
+    BUILT_IN,
+    TESTED,
+    connection_list,
+    environment_with,
+    shared_connection_list_lent,
+)
+from datenstrecke.connections.types import BaseConnection
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.connections import BaseConnection
-from datenstrecke.engine.payload import secret_name
+from datenstrecke.flows.plugins import broken_shown
 from datenstrecke.flows.services import task_run
-from datenstrecke.projects.models import Project
+from datenstrecke.projects.models import PROD, Project
 
 logger = structlog.get_logger(__name__)
 
@@ -37,36 +52,100 @@ def connection_set(
     for kind, values in bindings.items():
         if values is None:
             connection.bindings.filter(kind=kind).delete()
+        elif values.get("shared"):
+            connection_binding_share(connection=connection, kind=kind, name=str(values["shared"]))
         else:
             connection_binding_set(connection=connection, kind=kind, values=dict(values))
-    names = {secret_name(other.name, "") for other in project.connections.exclude(id=connection.id)}
-    if secret_name(name, "") in names:
-        raise ApplicationError(f"{name} is too close to the name of another connection", code="reserved_name")
     return connection
 
 
 def connection_binding_set(*, connection: Connection, kind: str, values: dict[str, Any]) -> Binding:
+    if values.get("type") == "local":
+        values["root"] = local_root_resolve(project=connection.project, given=str(values.get("root", "")))
+    binding = connection.bindings.filter(kind=kind).first() or Binding(connection=connection, kind=kind)
+    binding.shared = None
+    return binding_fill(binding=binding, values=values)
+
+
+def connection_binding_share(*, connection: Connection, kind: str, name: str) -> Binding:
+    """Let a shared connection stand in for settings of its own. It says the same about one that is not there."""
+    lent = shared_connection_list_lent(project=connection.project)
+    shared = next((item for item in lent if item.name == name), None)
+    if shared is None:
+        raise ApplicationError(f"This project may use no shared connection {name}", code="unknown_connection")
+    if all(item.kind != kind for item in shared.bindings.all()):
+        raise ApplicationError(f"The shared connection {name} has nothing for {kind}", code="no_binding")
+    binding = connection.bindings.filter(kind=kind).first() or Binding(connection=connection, kind=kind)
+    binding.shared, binding.type, binding.config, binding.secrets = shared, "", {}, {}
+    binding.tested_at, binding.test_error = None, ""
+    binding.full_clean()
+    binding.save()
+    return binding
+
+
+def binding_fill[T: BaseBinding](*, binding: T, values: dict[str, Any]) -> T:
+    """Give a binding its settings and its secrets. A secret that is left out keeps its value.
+
+    It does so only as long as it goes to the same place. Or whoever may change a connection, but never see what it
+    signs in with, could have it sent to a server of their own. An empty secret says that there is none any more.
+    """
     type_name = values.pop("type", "")
     if type_name not in BaseConnection.registry:
-        raise ApplicationError(f"Unknown connection type {type_name}", code="unknown_type")
-    if type_name == "local":
-        values["root"] = local_root_resolve(project=connection.project, given=str(values.get("root", "")))
-    secret_fields = BaseConnection.registry[type_name].secrets
-    binding = connection.bindings.filter(kind=kind).first() or Binding(connection=connection, kind=kind)
-    kept = dict(binding.secrets) if binding.type == type_name else {}
-    given = {field: values.pop(field) for field in secret_fields if field in values}
+        raise ApplicationError(f"Unknown connection type {type_name}{broken_shown()}", code="unknown_type")
+    kind = BaseConnection.registry[type_name]
+    before, kept = binding.apart() if binding.type == type_name else ({}, {})
+    given = {field: values.pop(field) for field in kind.secrets if field in values}
+    if any(kind.apart(values)[1].values()):
+        message = "Everybody can see the address. The password belongs into the field for it, which is encrypted"
+        raise ApplicationError(message, code="invalid_connection")
+    if kept and kind.leads(values) != kind.leads(before):
+        if missing := sorted(kept.keys() - given.keys()):
+            again = " and ".join(name.replace("_", " ") for name in missing)
+            message = f"The connection leads somewhere else now, so its secrets have to be given again: {again}"
+            raise ApplicationError(message, code="secrets_needed")
+        kept = {}
     secrets = {**kept, **{field: value for field, value in given.items() if value}}
     try:
         BaseConnection.parse({"type": type_name, **values, **secrets})
     except ValidationError as error:
         first = error.errors()[0]
-        field = str(first["loc"][-1]) if first["loc"] else "type"
-        raise ApplicationError(f"{field}: {first['msg']}", code="invalid_connection") from error
+        field = f"{first['loc'][-1]}: " if first["loc"] else ""
+        raise ApplicationError(field + first["msg"].removeprefix("Value error, "), code="invalid_connection") from error
     binding.type, binding.config, binding.secrets = type_name, values, secrets
     binding.tested_at, binding.test_error = None, ""
     binding.full_clean()
     binding.save()
     return binding
+
+
+@transaction.atomic
+def connections_copy(*, source: Project, target: Project) -> list[str]:
+    """Give a project the connections of another one, without their secrets. Returns the names of those that had some.
+
+    What leads into the data folder of the one leads into the data folder of the other afterwards.
+    """
+    before, after = (str(project.data_folder.resolve()) for project in (source, target))
+    folder = re.compile(rf"{re.escape(before)}(?=/|$)")
+    secret = []
+    for connection in connection_list(project=source):
+        copy = Connection(project=target, name=connection.name, description=connection.description)
+        copy.full_clean()
+        copy.save()
+        for binding in connection.bindings.all():
+            config = {
+                name: folder.sub(lambda _: after, value) if isinstance(value, str) else value
+                for name, value in binding.settings.items()
+            }
+            if binding.type == "local":
+                Path(config["root"]).mkdir(parents=True, exist_ok=True)
+            copied = Binding(
+                connection=copy, kind=binding.kind, type=binding.type, config=config, shared=binding.shared
+            )
+            copied.full_clean()
+            copied.save()
+        if any(binding.secret_names for binding in connection.bindings.all()):
+            secret.append(connection.name)
+    return secret
 
 
 def local_root_resolve(*, project: Project, given: str) -> str:
@@ -109,6 +188,70 @@ def connection_test(*, connection: Connection, kind: str) -> ConnectionTest:
 
 
 @transaction.atomic
+def shared_connection_set(
+    *,
+    name: str,
+    description: str,
+    everywhere: bool,
+    projects: list[str],
+    bindings: Mapping[str, Mapping[str, Any] | None],
+    despite_projects: bool = False,
+) -> SharedConnection:
+    """Create or change a connection for several projects. A secret that is left out keeps its value.
+
+    `despite_projects` says that a project that uses it may lose it.
+    """
+    connection = SharedConnection.objects.filter(name=name).first() or SharedConnection(name=name)
+    connection.description, connection.everywhere = description, everywhere
+    connection.full_clean()
+    connection.save()
+    known = {project.slug: project for project in Project.objects.filter(slug__in=projects)}
+    if unknown := [slug for slug in projects if slug not in known]:
+        raise ApplicationError(f"No project {', '.join(unknown)}", code="unknown_project")
+    connection.projects.set(known.values())
+    for kind, values in bindings.items():
+        if values is None:
+            connection.bindings.filter(kind=kind).delete()
+        elif values.get("type") == "local":
+            raise ApplicationError("A folder on the server belongs to one project", code="invalid_connection")
+        else:
+            found = connection.bindings.filter(kind=kind).first()
+            binding_fill(binding=found or SharedBinding(connection=connection, kind=kind), values=dict(values))
+    lost = [*dict.fromkeys(item.connection.project.slug for item in connection.users if item.refusal)]
+    if lost and not despite_projects:
+        raise ApplicationError(f"{' and '.join(lost)} would lose this connection", code="in_use")
+    return connection
+
+
+@transaction.atomic
+def shared_connection_delete(*, connection: SharedConnection, despite_projects: bool = False) -> None:
+    """Delete it with its secrets. Where a project has put it, the project has no binding afterwards."""
+    users = [*dict.fromkeys(item.connection.project.slug for item in connection.users)]
+    if users and not despite_projects:
+        raise ApplicationError(f"{' and '.join(users)} would lose this connection", code="in_use")
+    connection.delete()
+
+
+def shared_connection_test(*, connection: SharedConnection, kind: str) -> ConnectionTest:
+    """List its root from a worker, in the Python environment of a project that may use it."""
+    lent = Project.objects.all() if connection.everywhere else connection.projects.all()
+    project = lent.order_by("slug").first()
+    if project is None:
+        message = "Let a project use it first, because a test runs in the Python environment of a project"
+        raise ApplicationError(message, code="no_project")
+    tested, error, entries = {"connection": str(connection.id), "kind": kind}, "", 0
+    try:
+        listing = task_run(project=project, environment=PROD, task="browse", connection=TESTED, tested=tested)
+        entries = len(listing["entries"])
+    except ApplicationError as failure:
+        if failure.code in ("pool_offline", "temporal_offline"):
+            raise
+        error = failure.message
+    connection.bindings.filter(kind=kind).update(tested_at=timezone.now(), test_error=error[:500])
+    return ConnectionTest(ok=not error, error=error, entries=entries)
+
+
+@transaction.atomic
 def channel_set(*, project: Project, name: str, kind: str, target: str, url: str) -> Channel:
     channel = Channel.objects.filter(project=project, name=name).first() or Channel(project=project, name=name)
     if kind == Channel.Kind.EMAIL:
@@ -133,23 +276,24 @@ def channel_delete(*, channel: Channel) -> None:
     channel.delete()
 
 
-def channel_send(*, channel: Channel, title: str, text: str, event: dict[str, Any]) -> bool:
+def channel_send(
+    *, channel: Channel, title: str, text: str, event: dict[str, Any], link: str = "", html: str = ""
+) -> bool:
     """Send one message. A failure is recorded on the channel and never fails a run."""
-    failure = ""
+    message, failure = Message(title=title, text=text, link=link, html=html, event=event), ""
     try:
-        if channel.kind == Channel.Kind.EMAIL:
-            send_mail(title, text, None, [channel.target])
-        else:
-            slack = channel.kind == Channel.Kind.SLACK
-            body = {"text": f"*{title}*\n{text}"} if slack else {"title": title, "text": text, **event}
-            response = httpx.post(channel.secrets["url"], json=body, timeout=10, follow_redirects=True)
-            if response.is_error:
-                # `raise_for_status` would put the address into the message, and the address is a secret.
-                raise OSError(f"The channel answered {response.status_code} {response.reason_phrase}")
-    except (OSError, httpx.HTTPError, httpx.InvalidURL) as error:
-        # The errors of `smtplib` are an `OSError` too.
-        logger.warning("channel failed", channel=channel.name, error=str(error))
-        failure = str(error)[:500]
-    values = {"sent_at": timezone.now(), "send_error": failure}
-    model_update(instance=channel, fields=["sent_at", "send_error"], data=values)
+        kind = BaseChannelKind.registry[channel.kind]
+        kind.send(target=channel.target, url=channel.secrets.get("url", ""), message=message)
+    except (AnymailError, OSError, ValueError, httpx.HTTPError, httpx.InvalidURL) as error:
+        # The errors of `smtplib` are an `OSError` too, and an address that no mail can go to is a `ValueError`.
+        failure = str(error)
+    channel_record(channel=channel, failure=failure)
     return not failure
+
+
+def channel_record(*, channel: Channel, failure: str) -> None:
+    """Remember how the last message ended, also one that there was nothing to send for."""
+    if failure:
+        logger.warning("channel failed", channel=channel.name, error=failure)
+    values = {"sent_at": timezone.now(), "send_error": failure[:500]}
+    model_update(instance=channel, fields=["sent_at", "send_error"], data=values)

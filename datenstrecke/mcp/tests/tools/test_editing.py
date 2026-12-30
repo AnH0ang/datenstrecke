@@ -17,6 +17,7 @@ from datenstrecke.mcp.tools.flows import (
     schema_get,
 )
 from datenstrecke.mcp.tools.projects import project_get
+from datenstrecke.projects.tests.utils import save
 
 FLOW = "flows/main.yaml"
 
@@ -30,10 +31,23 @@ def test_the_project_and_its_files(api):
     assert {"node": "sum_up", "role": "transform", "flow": FLOW, "type": "query", "needs": ["orders"]} in graph["nodes"]
 
 
+def test_the_rules_of_a_branch_come_with_the_project(api, shop, owner):
+    assert "rules" not in project_get(api)
+    save(shop, owner, "Amounts are in euros\n" * 1000, path="AGENTS.md", base=None)
+    found = project_get(api, "work")
+    assert found["rules"].startswith("Amounts are in euros")
+    assert "file_get gives all" in found["rules_cut"]
+    assert "rules" not in project_get(api, "main")
+    # Without an answer about them, the agent still gets to know the project.
+    unknown = project_get(api, "nope")
+    assert (unknown["slug"], "No branch or commit nope" in unknown["rules_unknown"]) == ("shop", True)
+
+
 def test_a_schema_is_read_in_parts(api):
     overview = schema_get(api)
     assert "GroupBy" in overview["parts"]
     assert overview["parts"]["Filter"] == "filter"
+    assert "ChartItem" in schema_get(api, "report")["parts"]
     assert set(schema_get(api, parts=["GroupBy", "Grouping"])) == {"GroupBy", "Grouping"}
     with pytest.raises(ToolError, match="No part Nothing"):
         schema_get(api, parts=["Nothing"])

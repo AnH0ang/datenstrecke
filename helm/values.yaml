@@ -1,0 +1,151 @@
+# The public hostname. The API refuses requests for any other name except localhost.
+host: localhost
+
+# A Secret that you create before the installation, so that no key is lost with the release or ends up in a values file.
+# Every key becomes an environment variable of the API and the workers. DJANGO_SECRET_KEY and POSTGRES_PASSWORD are
+# required.
+existingSecret: datenstrecke
+
+# More environment variables of the API and the workers, without the secret ones. They win over what the chart sets.
+# https://anh0ang.github.io/datenstrecke/self-hosting/configuration/
+config: {}
+  # DATENSTRECKE_ADMIN_EMAIL: you@example.com
+  # DATENSTRECKE_PASSWORD_SIGN_IN: "true"
+  # Whether strangers can make an account. Without it they can, and also create projects, whose code runs on the workers.
+  # Members come in by an invitation either way.
+  # DATENSTRECKE_SIGN_UP: "false"
+  # DATENSTRECKE_STORE: gs://acme-datenstrecke/store
+  # The key goes into the Secret, as MAIL_OPTIONS: api_key=re_...
+  # MAIL_PROVIDER: resend
+  # MAIL_FROM: datenstrecke@example.com
+  # OIDC_SERVER_URL: https://login.example.com
+  # OIDC_CLIENT_ID: datenstrecke
+
+image:
+  repository: ghcr.io/anh0ang/datenstrecke
+  # The release, such as v0.3.0. The default is the one that the chart belongs to.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+  # - name: ghcr
+
+# Replaces the start of every name, which is the name of the release.
+fullnameOverride: ""
+
+# One of the two makes the Studio reachable. Both send every path to the proxy, and TLS ends in front of it.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # The Secret with the certificate of the host.
+  tlsSecret: ""
+httpRoute:
+  enabled: false
+  # The Gateway that ends TLS for the host.
+  parentRefs: []
+    # - name: public
+    #   namespace: gateways
+
+# Where all pods run, unless a pool of workers says otherwise.
+nodeSelector: {}
+tolerations: []
+
+# MLflow, Temporal and notebook sessions have no sign-in of their own, so only pods of the release may connect to them.
+# It needs a network plugin that enforces policies.
+networkPolicy:
+  enabled: true
+  # Who else may connect to the API, as peers of a network policy. Prometheus needs it to read /metrics there, which has
+  # no sign-in.
+  metricsFrom: []
+    # - namespaceSelector:
+    #     matchLabels:
+    #       kubernetes.io/metadata.name: monitoring
+
+# For the access of the API and the workers to a bucket through the identity of the cloud.
+serviceAccount:
+  create: true
+  # The default is the name of the release.
+  name: ""
+  annotations: {}
+
+# The git repositories, the uploaded files and the snapshots, which the API and all workers share.
+storage:
+  size: 50Gi
+  storageClass: ""
+  # With ReadWriteOnce, the chart keeps the API and all workers on one node.
+  # ReadWriteMany lets them spread over several nodes, and needs a storage class that supports it.
+  accessMode: ReadWriteOnce
+
+proxy:
+  image:
+    repository: caddy
+    tag: "2.11.9"
+  # The addresses of the ingress controller or gateway. The proxy believes the scheme and the client that they forward.
+  # With another proxy in front of them, such as a CDN, also set DATENSTRECKE_PROXY_HOPS to "3" in `config`.
+  trustedProxies: private_ranges
+  resources: {}
+
+api:
+  replicas: 1
+  resources: {}
+
+# One group of workers for each pool. The first two are required, and a name of your own adds a pool.
+workers:
+  # The steps of builds.
+  default:
+    replicas: 1
+    resources: {}
+    # nodeSelector: {}
+    # tolerations: []
+  # Previews, checks and notebook sessions.
+  interactive:
+    replicas: 1
+    resources: {}
+
+# Each worker keeps the Python environments of projects on a volume of its own, which goes away with the worker.
+cache:
+  size: 20Gi
+  storageClass: ""
+
+# A PostgreSQL server of your own, with the databases datenstrecke, temporal, temporal_visibility and mlflow.
+# Without a host, the chart runs one.
+database:
+  host: ""
+  port: 5432
+  user: postgres
+  # Refuses connections without TLS. It doesn't check the certificate.
+  tls: false
+
+# The images below have the versions that a release is tested with.
+postgres:
+  image:
+    repository: postgres
+    tag: "18"
+  size: 20Gi
+  storageClass: ""
+  resources: {}
+
+temporal:
+  image:
+    repository: temporalio/server
+    tag: "1.32.4"
+  # Creates the tables and the namespace. It has the version of the server.
+  toolsImage:
+    repository: temporalio/admin-tools
+    tag: "1.32.4"
+  resources: {}
+
+temporalUi:
+  image:
+    repository: temporalio/ui
+    tag: "2.61.0"
+  resources: {}
+
+mlflow:
+  image:
+    repository: ghcr.io/mlflow/mlflow
+    tag: "v3.19.0-full"
+  # The volume for the stored models.
+  size: 20Gi
+  storageClass: ""
+  resources: {}

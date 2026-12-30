@@ -1,38 +1,44 @@
 ---
 title: "Manifest"
-description: "Every field of datenstrecke.yaml: the project, its parameters, environment overrides, triggers, and the notification rule."
+description: "Every field of datenstrecke.yaml: the project, its parameters, environment overrides, triggers, the notification rules, and what takes a second person."
 ---
 
 The manifest is the file `datenstrecke.yaml` in the root of a project.
-It names the project and holds the settings that belong in git: parameters, triggers, and the notification rule.
+It names the project and holds the settings that belong in git: parameters, triggers, the notification rules, and what takes a second person.
 A field that the manifest doesn't know is an error.
 
 ```yaml title="datenstrecke.yaml"
-version: 2
+version: 2 # (1)!
 project: churn
 description: Weekly churn scores for the retention team.
 
 params:
-  train_start:
+  train_start: # (2)!
     type: date
     default: 2025-01-01
     description: First day of the training window.
 
 environments:
-  dev:
+  dev: # (3)!
     params:
       train_start: 2026-01-01
 
 triggers:
   weekly_scores:
-    cron: "0 5 * * 1"
+    cron: "0 5 * * 1" # (4)!
     timezone: Europe/Berlin
     build: [churn_scores]
 
 notify:
   when: [run_failed, check_failed]
-  to: [ml-alerts]
+  to: [ml-alerts] # (5)!
 ```
+
+1.  The version of the [file format](#format-version), not of your project.
+2.  Expressions use it as `${params.train_start}`.
+3.  Every branch, and a project on a laptop. `prod` keeps the default.
+4.  At 05:00 on every Monday, in the time zone of the next line.
+5.  The name of a [channel](../operate/notifications.md#add-a-channel) that is set up on the server.
 
 ## Top-level fields
 
@@ -43,8 +49,9 @@ notify:
 | `description` | No | What the project is for. The list of projects shows it. |
 | `params` | No | The parameters of the project, by name. |
 | `environments` | No | Overrides for `prod` and for `dev`. |
-| `triggers` | No | Schedules that build datasets in `prod`, by name. |
-| `notify` | No | When to send notifications, and to which channels. |
+| `triggers` | No | What builds datasets in `prod` without a person, by name. |
+| `notify` | No | A rule or a list of rules that say when to send notifications, and to which channels. |
+| `review` | No | What takes a second person. |
 
 ## params
 
@@ -77,25 +84,62 @@ The value of a parameter for a build is the default, then the override of the en
 
 ## triggers
 
-Each entry defines one trigger. See [Run builds on a schedule](../operate/triggers.md).
+Each entry defines one trigger. See [Start builds with triggers](../operate/triggers.md).
+A trigger needs exactly one of `cron`, `watch`, `after`, and `webhook`.
 
 | Field | Required | Default | Description |
 | --- | --- | --- | --- |
-| `cron` | Yes | | Five fields: minute, hour, day of the month, month, and day of the week. |
-| `timezone` | No | `UTC` | An IANA time zone name, such as `Europe/Berlin`. |
+| `cron` | One of them | | Starts on a schedule. Five fields: minute, hour, day of the month, month, and day of the week. |
+| `watch` | One of them | | Starts when data has changed. See [watch](#watch). |
+| `after` | One of them | | Starts when a run of this trigger has succeeded. The name of another trigger. |
+| `webhook` | One of them | `false` | `true` starts it by a [call to an address](../operate/triggers.md#by-a-call-from-outside) that you make on the server. |
+| `timezone` | No | `UTC` | An IANA time zone name, such as `Europe/Berlin`. For the schedule, and for the day that `${run.date}` stands for. |
 | `build` | Yes | | A list of at least one dataset to build. The name of a transform also works and stands for its outputs. |
 | `params` | No | | Parameter values for the builds of this trigger. |
 
-The check reports a trigger that names a dataset that doesn't exist.
+The check reports a trigger that names a dataset or a trigger that doesn't exist, and triggers that wait for each other.
+
+### watch
+
+Give either `datasets`, or `connection` and `query`.
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `datasets` | | A list of datasets that the project reads from files, Delta tables, or Iceberg tables. |
+| `connection` | | The name of a connection to a database. |
+| `query` | | A query in the SQL of that database, whose result is compared. Up to 1,000 rows. It can use `${params.NAME}` and `${run.date}`. |
+| `every` | `10m` | How often to look, such as `5m`, `1h`, or `1d`. At least `1m`. |
 
 ## notify
 
 See [Send notifications](../operate/notifications.md).
 
+One rule, or a list of rules. Each rule has two fields:
+
 | Field | Required | Description |
 | --- | --- | --- |
-| `when` | Yes | A list of events: `run_failed`, `run_succeeded`, `check_failed`, and `approval_waiting`. |
+| `when` | Yes | A list of events: `run_failed`, `run_recovered`, `run_slow`, `run_succeeded`, `check_failed`, `check_warned`, `approval_waiting`, `trigger_missed`, and `dataset_outdated`. |
 | `to` | Yes | A list of channel names. The channels are configured on the server. |
+
+## review
+
+What nobody can do alone. See [Ask for a second person](../operate/publish.md#ask-for-a-second-person).
+
+```yaml
+review:
+  publish: true
+  approval: true
+```
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `publish` | `false` | A branch is published only after somebody without a commit on it has approved it. |
+| `approval` | `false` | Whoever started a run can't decide its [approvals](../operate/approvals.md). |
+
+Whatever `publish` says, a branch that takes a column away from a [certified dataset](../operate/publish.md#certified-datasets) needs an approval.
+
+The manifest on `main` counts, for every branch and in every environment. A branch that changes these fields is still published by the rules on `main`.
+The command line doesn't look at them, because it builds for one person on a laptop.
 
 ## Format version
 

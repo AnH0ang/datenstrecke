@@ -8,7 +8,7 @@ def test_payloads_hold_no_secrets(shop):
     connection_set(project=shop, name="lake", description="", bindings={"prod": S3})
     bindings, secrets = connection_resolve(project=shop, environment="prod")
     assert "hush" not in str(bindings)
-    assert secrets == {"DATENSTRECKE_SECRET_LAKE_SECRET_ACCESS_KEY": "hush"}
+    assert secrets == {"lake": {"secret_access_key": "hush"}}
 
 
 def test_a_branch_has_no_prod_binding(shop):

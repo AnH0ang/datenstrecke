@@ -82,7 +82,7 @@ export function AssistantSettings() {
                 <TableBody>
                   {all.map((item) => (
                     <TableRow key={item.name} className="h-14">
-                      <TableCell className="font-mono text-[13px] font-bold">{item.name}</TableCell>
+                      <TableCell className="font-mono text-[0.8125rem] font-bold">{item.name}</TableCell>
                       <TableCell>
                         <div className="max-w-72 truncate font-mono text-xs">{item.config.model}</div>
                         <div className="max-w-72 truncate text-xs text-muted-foreground">

@@ -106,7 +106,7 @@ export function ColumnsPick({ value, onChange, columns, all, disabled }: Props) 
       <p className="text-sm text-muted-foreground">
         {fits.length ? (
           <>
-            Now: <span className="font-mono text-[13px]">{fits.join(", ")}</span>
+            Now: <span className="font-mono text-[0.8125rem]">{fits.join(", ")}</span>
           </>
         ) : (
           "No column fits right now"

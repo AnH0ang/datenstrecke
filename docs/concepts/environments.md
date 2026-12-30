@@ -16,7 +16,7 @@ Every branch of a project has its own environment, so you can change and build a
 The switcher in the header of every project page shows the branch and its environment.
 To change the branch, click the switcher and choose one. To create a branch, click the switcher, and then click **Create branch**.
 
-![The Branches settings page with the main branch, the first-steps branch, their last commits, and the storage that each one uses](../images/branches.png)
+![The Branches settings page with three branches, their last commits, and the storage that each one uses, and below them the two switches that ask for a second person](../images/branches.png)
 
 ## What a branch costs
 

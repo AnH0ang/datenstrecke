@@ -15,14 +15,17 @@ class Scope(models.TextChoices):
     RUN_READ = "run:read", "See runs, plans and logs"
     RUN_CANCEL = "run:cancel", "Cancel runs"
     RUN_APPROVE = "run:approve", "Approve or reject waiting snapshots"
-    DATASET_READ = "dataset:read", "See schemas, statistics, correlations, check results and lineage"
+    DATASET_READ = (
+        "dataset:read",
+        "See schemas, statistics, correlations, check results, lineage and reports for viewers",
+    )
     DATASET_PREVIEW = "dataset:preview", "See rows, draw charts and run queries"
-    DATASET_EXPORT = "dataset:export", "Download whole snapshots"
+    DATASET_EXPORT = "dataset:export", "Download whole snapshots and the results of queries"
     MODEL_READ = "model:read", "See model versions and metrics"
     MODEL_WRITE = "model:write", "Write notes, tags and the card of a model"
     MODEL_PROMOTE = "model:promote", "Move a model pointer forward or back"
     NOTEBOOK_RUN = "notebook:run", "Open notebook sessions"
-    TRIGGER_WRITE = "trigger:write", "Pause and resume triggers"
+    TRIGGER_WRITE = "trigger:write", "Pause and resume triggers, and make the addresses that start them"
     CONNECTION_READ = "connection:read", "See connection names and non-secret settings"
     CONNECTION_USE = "connection:use", "Run builds that read or write through connections"
     CONNECTION_WRITE = "connection:write", "Create and change connections and their secrets"

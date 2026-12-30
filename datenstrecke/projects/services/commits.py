@@ -3,13 +3,14 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any
 
+from datenstrecke.core.documents import DocumentError
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.documents import DocumentError
-from datenstrecke.engine.flow import MANIFEST
-from datenstrecke.engine.formatting import document_format
-from datenstrecke.engine.loading import project_load
+from datenstrecke.core.formatting import document_format
+from datenstrecke.flows.flow import MANIFEST
+from datenstrecke.flows.loading import project_load
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
+from datenstrecke.reports.loading import reports_load
 from datenstrecke.users.models import User
 
 
@@ -54,7 +55,7 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
         writes[path] = file_format(path=path, content=file.content)
     files_validate(before=before, writes=writes)
     commit = repositories.commit_write(
-        project.slug, branch, writes, message.strip() or "Edit files", actor.label, actor.email
+        project.slug, branch, writes, message.strip() or "Edit files", actor.label, actor.email, actor.token_maker
     )
     after = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
     return Committed(
@@ -68,12 +69,12 @@ def commit_revert(*, project: Project, branch: str, commit: str, actor: User) ->
     """Undo a commit of a branch with a new one."""
     if branch == MAIN:
         raise ApplicationError("main changes only through a publish", code="protected_branch")
-    return repositories.commit_revert(project.slug, branch, commit, actor.label, actor.email)
+    return repositories.commit_revert(project.slug, branch, commit, actor.label, actor.email, actor.token_maker)
 
 
 def file_format(*, path: str, content: str | None) -> str | None:
     """YAML is stored in one canonical style, so hand edits and canvas edits give the same diffs."""
-    if content is None or not (path == MANIFEST or path.startswith("flows/")):
+    if content is None or not (path == MANIFEST or path.startswith(("flows/", "reports/"))):
         return content
     try:
         return document_format(content)
@@ -86,7 +87,9 @@ def files_validate(*, before: dict[str, str], writes: dict[str, str | None]) -> 
     merged = {path: text for path, text in {**before, **writes}.items() if text is not None}
     if MANIFEST not in merged:
         raise ApplicationError(f"A project needs {MANIFEST}", code="no_manifest")
-    wrong = [item for item in project_load(merged).errors if item.file in writes]
+    project = project_load(merged)
+    reports = [item for report in reports_load(project).values() for item in report.diagnostics]
+    wrong = [item for item in [*project.errors, *reports] if item.file in writes]
     if wrong:
         first = wrong[0]
         shown = f"{first.file}:{first.line}: {f'{first.node}: ' if first.node else ''}{first.message}"

@@ -1,16 +1,30 @@
 import { columnKind } from "@/entities/dataset";
 import type { ChartEvery, ChartKind, ChartMeasure } from "@/shared/api";
 
-/** What a chart shows. It is a part of the address of the page, so a chart can be shared by its link. */
+/** A line across a chart, such as a target. */
+export type Reference = { value: number; label?: string };
+/**
+ * What a chart shows. It is a part of the address of the page, so a chart can be shared by its link. In a report, the
+ * same fields stand in its file.
+ */
 export type ChartSpec = {
   kind: ChartKind;
+  /** Empty for a key figure, which has no axis. */
   x: string;
   y?: string;
   measure?: ChartMeasure;
   color?: string;
+  /** The vertical axis of a heat map. */
+  row?: string;
   every?: ChartEvery;
   bins?: number;
   limit?: number;
+  share?: boolean;
+  log?: boolean;
+  /** Lines across the chart. A key figure is compared with the first one, its goal. */
+  references?: Reference[];
+  /** For a key figure: the time by which it changes. */
+  trend?: string;
 };
 export type ColumnType = { name: string; type: string };
 
@@ -32,7 +46,7 @@ export const EVERY: Record<ChartEvery, string> = {
   quarter: "Quarter",
   year: "Year",
 };
-const KINDS: ChartKind[] = ["bar", "line", "histogram", "scatter", "box"];
+const KINDS: ChartKind[] = ["bar", "line", "area", "histogram", "scatter", "box", "heatmap", "figure"];
 
 /** A first chart: how the numbers of a column are spread, or how often its values occur. */
 export function specStart(columns: ColumnType[]): ChartSpec | null {
@@ -62,39 +76,84 @@ export function specPair(a: ColumnType, b: ColumnType): ChartSpec {
   return second === "time" ? { kind: "bar", x: b.name, color: a.name } : { kind: "bar", x: a.name, color: b.name };
 }
 
-/** A chart as it comes from an address, which anybody can write. The server refuses what is wrong with the columns. */
+/** Whether a value is measured at each place, with a choice of how. */
+export const isMeasured = (kind: ChartKind) => ["bar", "line", "area", "heatmap", "figure"].includes(kind);
+
+/** Whether the values of the series add up, so that their bars stand on each other. */
+export const isAdded = ({ kind, measure = "count" }: ChartSpec) =>
+  kind === "histogram" || measure === "count" || measure === "sum";
+
+/** The settings that go together with the others. The engine refuses the rest, with the same rules. */
+export const allows = {
+  share: (spec: ChartSpec) => ["bar", "area"].includes(spec.kind) && Boolean(spec.color) && isAdded(spec),
+  log: (spec: ChartSpec) =>
+    ["line", "scatter", "box"].includes(spec.kind) ||
+    (["bar", "histogram"].includes(spec.kind) && !(spec.color && isAdded(spec))),
+  references: (spec: ChartSpec) => spec.kind !== "heatmap" && !(spec.share && allows.share(spec)),
+};
+
+/** A changed chart without the settings that no longer fit it. */
+export function specFit(spec: ChartSpec): ChartSpec {
+  const { share, log, references, row, trend, ...rest } = spec;
+  const fit: ChartSpec = rest;
+  if (trend && spec.kind === "figure") fit.trend = trend;
+  if (row && spec.kind === "heatmap") fit.row = row;
+  if (share && allows.share(spec)) fit.share = true;
+  if (log && allows.log(spec)) fit.log = true;
+  if (references?.length && allows.references(spec)) fit.references = references;
+  return fit;
+}
+
+const referencesRead = (value: unknown): Reference[] =>
+  !Array.isArray(value)
+    ? []
+    : value.flatMap((item: Partial<Reference> | null) =>
+        typeof item?.value === "number"
+          ? [typeof item.label === "string" ? { value: item.value, label: item.label } : { value: item.value }]
+          : [],
+      );
+
+/** A chart as it comes from an address or a file, which anybody can write. The server refuses wrong columns. */
 export function specRead(value: unknown): ChartSpec | undefined {
   const given = value as Partial<ChartSpec> | null | undefined;
-  if (!given || typeof given !== "object" || typeof given.x !== "string") return undefined;
+  if (!given || typeof given !== "object") return undefined;
   const kind = KINDS.find((item) => item === given.kind);
-  if (!kind) return undefined;
-  const spec: ChartSpec = { kind, x: given.x };
+  if (!kind || (typeof given.x !== "string" && kind !== "figure")) return undefined;
+  const spec: ChartSpec = { kind, x: given.x ?? "" };
   if (typeof given.y === "string") spec.y = given.y;
   if (typeof given.color === "string") spec.color = given.color;
   if (given.measure && given.measure in MEASURES) spec.measure = given.measure;
   if (given.every && given.every in EVERY) spec.every = given.every;
   if (typeof given.bins === "number") spec.bins = given.bins;
   if (typeof given.limit === "number") spec.limit = given.limit;
+  if (typeof given.row === "string") spec.row = given.row;
+  if (typeof given.trend === "string") spec.trend = given.trend;
+  if (given.share === true) spec.share = true;
+  if (given.log === true) spec.log = true;
+  const references = referencesRead(given.references);
+  if (references.length) spec.references = references;
   return spec;
 }
 
 /** What is still missing before the chart can be drawn. */
 export function specMissing(spec: ChartSpec): string | null {
-  if (!spec.x) return "Choose a column for the axis";
+  if (!spec.x && spec.kind !== "figure") return "Choose a column for the axis";
+  if (spec.kind === "heatmap" && !spec.row) return "Choose a column for the vertical axis";
   if ((spec.kind === "scatter" || spec.kind === "box") && !spec.y) return "Choose the column to compare it with";
-  const measured = spec.kind === "bar" || spec.kind === "line";
-  if (measured && (spec.measure ?? "count") !== "count" && !spec.y)
+  if (isMeasured(spec.kind) && (spec.measure ?? "count") !== "count" && !spec.y)
     return `Choose the column for: ${MEASURES[spec.measure ?? "count"].toLowerCase()}`;
   return null;
 }
 
 /** The chart in words, as its title. `every` is how long each place of a time is. */
-export function specTitle({ kind, x, y, measure = "count", color }: ChartSpec, every = ""): string {
+export function specTitle({ kind, x, y, measure = "count", color, row, share }: ChartSpec, every = ""): string {
   const each = every ? `${every} of ${x}` : x;
   const by = color && kind !== "box" ? `, by ${color}` : "";
   if (kind === "scatter") return `${y} against ${x}${by}`;
   if (kind === "box") return `Spread of ${y} for each ${each}`;
   if (kind === "histogram") return `Distribution of ${x}${by}`;
   const value = measure === "count" ? MEASURES.count : `${MEASURES[measure]} of ${y}`;
-  return `${value} for each ${each}${by}`;
+  if (kind === "figure") return value;
+  if (kind === "heatmap") return `${value} for each ${each} and ${row}`;
+  return `${share ? `Share of the ${value.toLowerCase()}` : value} for each ${each}${by}`;
 }

@@ -20,3 +20,9 @@ def edit(project, actor, old, new, path="flows/main.yaml"):
     assert old in text
     file = FileWrite(path=path, content=text.replace(old, new), base_hash=hashes[path])
     return commit_create(project=project, branch="work", message="Edit", files=[file], actor=actor)
+
+
+def manifest_add(text):
+    """Put more into the manifest of `shop` on `main`, as publishing a branch would."""
+    manifest = repositories.file_read("shop", "main", "datenstrecke.yaml")[0]
+    repositories.commit_write("shop", "main", {"datenstrecke.yaml": f"{manifest}\n{text}"}, "Edit", "Olga", "")

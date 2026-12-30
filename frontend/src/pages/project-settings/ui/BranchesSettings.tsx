@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
+import { useFlowDocument } from "@/entities/flow";
 import { BranchCreate } from "@/features/branch-switch";
 import { type Branch, branchDeleteMutation, branchListOptions, errorText } from "@/shared/api";
 import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
@@ -12,6 +13,8 @@ import { bytes, plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+
+import { ReviewSettings } from "./ReviewSettings";
 
 export function BranchesSettings() {
   const { path, project, branch: here, allowed } = useEnvironment();
@@ -26,7 +29,10 @@ export function BranchesSettings() {
     ...branchDeleteMutation(),
     onSuccess: async (_, { body }) => {
       toast.success(`${body.name} is deleted`);
-      if (body.name === here) await navigate({ to: ".", search: { env: "prod" } });
+      if (body.name === here) {
+        useFlowDocument.getState().discard();
+        await navigate({ to: ".", search: { env: "prod" }, ignoreBlocker: true });
+      }
       await client.invalidateQueries({ queryKey: options.queryKey });
     },
     onError: (error) => toast.error(errorText(error)),
@@ -61,7 +67,7 @@ export function BranchesSettings() {
                   <TableRow key={branch.name} className="h-14">
                     <TableCell>
                       <span className="flex items-center gap-2">
-                        <span className="font-mono text-[13px] font-bold">{branch.name}</span>
+                        <span className="font-mono text-[0.8125rem] font-bold">{branch.name}</span>
                         {branch.protected && <StatusBadge tone="success">prod</StatusBadge>}
                       </span>
                     </TableCell>
@@ -102,6 +108,7 @@ export function BranchesSettings() {
           </Card>
         )}
       </Loaded>
+      <ReviewSettings />
       <BranchCreate open={creating} onOpenChange={setCreating} />
       <Confirm
         open={deleting !== null}

@@ -1,27 +1,30 @@
 [project]
 name = "datenstrecke"
-version = "0.3.0"
-description = "A low-code ML pipeline studio built on Polars."
+version = "0.6.0"
+description = "The low-code studio for Polars pipelines and machine learning, with every step in git."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
   "adbc-driver-postgresql>=1.13.0",
+  # the command line is made of Django management commands
+  "django>=6.1,<6.2",
   "fsspec>=2026.9",
   "httpx>=0.28",
   "polars[database]>=2.2",
   "pydantic>=2.14",
   "ruamel-yaml>=0.19",
-  "typer>=0.29",
 ]
 
 [project.optional-dependencies]
 # what a project environment needs to train, track and explore
 ml = [
+  "holidays>=0.111",
   "lightgbm>=4.7",
   "mlflow>=3.19",
   "optuna>=5.1",
   "scikit-learn>=1.10",
+  "statsmodels>=0.15",
 ]
 notebooks = ["marimo>=0.26"]
 xgboost = ["xgboost>=3.5"]
@@ -36,24 +39,34 @@ snowflake = ["adbc-driver-snowflake>=1.11", "pyarrow>=22"]
 sqlserver = ["pymssql>=2.5"]
 databases = ["datenstrecke[bigquery,databricks,mysql,oracle,snowflake,sqlserver]"]
 cloud = ["adlfs", "gcsfs", "s3fs"]
+# SFTP and Excel
+files = ["fastexcel>=0.22", "paramiko>=5.1", "xlsxwriter>=3.3"]
 # the MCP server, a client of the API server
 mcp = ["mcp>=2.4"]
 # the API server and the Temporal workers
 server = [
-  "django>=6.1,<6.2",
   "django-allauth[socialaccount]>=65.23",
+  # sends mail through the API of a provider, such as Resend
+  "django-anymail>=15.3",
   "django-environ>=0.14",
   "django-fernet-encrypted-fields>=0.4",
   "django-filter>=26.2",
+  "django-vite>=3.2",
   "djangorestframework>=3.18",
   "drf-spectacular>=0.30",
   "drf-standardized-errors[openapi]>=0.16",
   "granian>=2.8",
+  "markdown-it-py>=4.4",
   "mlflow-skinny>=3.19",
   "numpy>=2.3",
+  "opentelemetry-exporter-otlp-proto-http>=1.46",
+  "opentelemetry-sdk>=1.46",
+  "prometheus-client>=0.24",
   "psycopg[binary,pool]>=3.3",
   "pydantic-ai-slim[anthropic,openai,ui]>=2.84",
   "pygit2>=1.21",
+  # draws the QR code of a second factor
+  "segno>=1.6",
   "structlog>=26.1",
   "temporalio>=1.38",
   "whitenoise>=6.11",
@@ -61,22 +74,29 @@ server = [
 ]
 
 [project.scripts]
-datenstrecke = "datenstrecke.engine.cli:main"
-ds = "datenstrecke.engine.cli:main"
+datenstrecke = "datenstrecke.cli.main:main"
+ds = "datenstrecke.cli.main:main"
 
 [dependency-groups]
 dev = [
   "django-stubs>=5.2",
   "djangorestframework-stubs>=3.16",
   "factory-boy>=3.3",
+  "filelock>=3.20",
+  "import-linter>=2.3",
+  "pillow>=13",
+  "playwright>=1.66",
   "pyrefly>=1.5",
   "pytest>=9.2",
+  "pytest-cov>=7",
   "pytest-django>=4.14",
+  "pytest-playwright>=0.10",
   "pytest-sugar>=1.1",
   "pytest-xdist>=3.8",
   "ruff>=0.17",
   "testcontainers>=4.16",
   "types-django-filter>=26.2",
+  "types-paramiko>=4",
 ]
 docs = ["zensical>=0.1.8"]
 
@@ -92,7 +112,7 @@ only-include = ["datenstrecke", "examples"]
 packages = ["datenstrecke"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"examples" = "datenstrecke/engine/template_files"
+"examples" = "datenstrecke/projects/template_files"
 
 [tool.ruff]
 line-length = 120
@@ -108,13 +128,77 @@ ignore = ["RUF001", "RUF012"]
 "**/notebooks/*.py" = ["B018"]  # the last expression of a cell is its output
 "datenstrecke/mcp/tools/*.py" = ["B006", "B008"]  # the default of an argument is a part of the tool's schema
 
+# What may import what. `just imports` checks it, and CONTRIBUTING.md says why each contract is there.
+[tool.importlinter]
+root_packages = ["datenstrecke"]
+include_external_packages = true
+exclude_type_checking_imports = true
+
+# The sources are the apps and folders of the engine, and the two clients of the API.
+[[tool.importlinter.contracts]]
+name = "What runs without the server never imports it"
+type = "forbidden"
+source_modules = [
+  "datenstrecke.checks",
+  "datenstrecke.cli",
+  "datenstrecke.connections.types",
+  "datenstrecke.core",
+  "datenstrecke.drift",
+  "datenstrecke.explorations.types",
+  "datenstrecke.functions",
+  "datenstrecke.learning",
+  "datenstrecke.mcp",
+  "datenstrecke.ops",
+  "datenstrecke.registry.questions",
+  "datenstrecke.reports.items",
+  "datenstrecke.runs.runtime",
+  "datenstrecke.runs.session",
+  "datenstrecke.snapshots",
+  "datenstrecke.steps",
+  "datenstrecke.transforms",
+]
+forbidden_modules = ["django", "opentelemetry", "rest_framework", "structlog", "temporalio"]
+# Django runs the commands of the command line, and a test may use anything.
+ignored_imports = ["datenstrecke.cli.** -> django", "datenstrecke.**.tests.** -> **"]
+
+# From higher to lower. Apps on one line do not know each other.
+[[tool.importlinter.contracts]]
+name = "The apps of the engine build on each other in one direction"
+type = "layers"
+layers = [
+  "datenstrecke.flows",
+  "datenstrecke.transforms",
+  "datenstrecke.learning | datenstrecke.checks",
+  "datenstrecke.ops",
+  "datenstrecke.functions | datenstrecke.steps | datenstrecke.drift | datenstrecke.connections.types",
+  "datenstrecke.core",
+]
+ignored_imports = ["datenstrecke.**.tests.** -> **"]
+
+[[tool.importlinter.contracts]]
+name = "In an app, endpoints stand on services, services on selectors, and selectors on models"
+type = "layers"
+containers = ["datenstrecke.*"]
+layers = ["(urls)", "(apis)", "(services)", "(selectors)", "(models)"]
+
 [tool.pytest.ini_options]
 testpaths = ["datenstrecke"]
-addopts = "-n 4 --dist loadgroup --ds config.django.test -m 'not servers'"
+addopts = "-n 4 --dist loadgroup --ds config.django.test -m 'not servers' --cov --cov-report=html"
 markers = ["servers: starts databases and an Iceberg catalog in Docker, from images of several GB"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
+[tool.coverage.run]
+source = ["config", "datenstrecke"]
+omit = ["**/tests/*", "**/conftest.py", "**/migrations/*"]
+branch = true
+patch = ["subprocess"]  # the engine runs in a process of its own
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+skip_empty = true
+
 [tool.pyrefly]
-project-includes = ["config", "datenstrecke"]
+project-includes = ["config", "datenstrecke", "e2e"]
 project-excludes = ["**/tests/**", "**/migrations/**"]
 python-version = "3.14"

@@ -1,6 +1,6 @@
 ---
 title: "Evaluate and score"
-description: "Measure a model on labeled rows with an evaluate transform, choose a threshold, and score new rows with reasons and rules in a predict transform."
+description: "Measure a model on labeled rows with an evaluate transform, choose a threshold, score new rows with reasons and rules, and score a file by hand."
 ---
 
 A trained model is a dataset, and two transform types read it.
@@ -166,6 +166,7 @@ After a training and after an evaluation, datenstrecke looks for signs that the 
 | Too good to be true | The main metric is almost perfect, or nearly everything depends on one feature. A column may follow from the outcome. |
 | No better than a guess | The model does no better than chance, the average, or the most frequent class. |
 | Learned by heart | After a training: the main metric is much better on the rows that the model learned from. |
+| Texts that are not used | After a training: no value of a string column is in 1% of the rows, so the model learns nothing from it. [Read it as a text](features.md#read-a-text), or leave it out. |
 | Features without use | After a training: a feature has one value only, is mostly empty, or looks like a key. |
 | Measured on rows it knows | After an evaluation: rows of the training data are in the evaluated dataset. |
 | Worse than when it was validated | After an evaluation: the main metric is much lower than during the training. |
@@ -209,6 +210,10 @@ A `predict` transform keeps the columns of its input `data` and adds the followi
 | A regressor | `prediction`, and with an [`interval`](train.md#add-a-range-to-each-prediction) also `prediction_low` and `prediction_high` |
 | A classifier with two classes | `prediction` and `probability`, the probability of the second class |
 | A classifier with more classes | `prediction` and one `probability_CLASS` column per class |
+| A model for [clusters](clusters.md) | `prediction`, the name of the cluster, and with a mixture also `probability` |
+| A model for [anomalies](anomalies.md) | `prediction`, whether the row is one, and `score` |
+
+A model that [forecasts](forecast.md) says nothing about single rows. It takes a `forecast` transform instead.
 
 The input `data` must hold every feature column of the model. Extra columns, such as an identifier, pass through.
 
@@ -274,26 +279,27 @@ datasets:
 This check fails when fewer than 90% of the tickets about a brake are predicted as urgent.
 To test a new version before it scores anything real, put the check on the result of a `predict` transform that reads your test rows.
 
-## Watch for drift
+## Score a file
 
-A model is only as good as the match between the rows that it scores and the rows that it learned from.
-A `drift` check on the scores compares the two:
+To score a few rows that aren't in the project, you need no flow:
 
-```yaml
-datasets:
-  churn_scores:
-    connection: warehouse
-    path: ml/churn_scores.parquet
-    checks:
-      - drift: {against: churn_model, max_psi: 0.2}
-        severity: warn
-```
+1. On the model page, select a version and open the **What if** tab.
+1. Under **Score a file**, drop a CSV, Excel (`.xlsx`), or Parquet file, or click **Choose a file**.
 
-The check computes the population stability index of each shared column and fails when the largest one is greater than `max_psi`. With `severity: warn`, the scores are still published, and a [notification](../operate/notifications.md) can tell you to retrain.
+You get the same file back with the [columns that a prediction adds](#score-rows). It needs a column for each feature, and other columns pass through. A file can have up to 20 MB and 100,000 rows, and neither the file nor the answer is kept.
+
+A CSV file can use commas, semicolons, or tabs. When a value doesn't fit the type that the model learned from, the message names it. To read Excel files, the project needs the package `fastexcel`.
+
+You need the `model:read` scope.
+
+## Watch the model once it is in use
+
+A model is only as good as the match between the rows that it scores and the rows that it learned from. See [Watch a model in use](monitor.md) for how to notice drift, and for how to measure the predictions once the truth is known.
 
 ## Related pages
 
 - See [Explain a model](explain.md) for which features matter, and to try single rows.
+- See [Watch a model in use](monitor.md) for drift and for the quality over time.
 - See [Manage model versions](versions.md) to compare versions and to choose the current one.
 - See the [transform reference](../reference/transforms.md#evaluate) for every field of the `evaluate` and `predict` transforms.
 - See the [check reference](../reference/checks.md) for the `metric`, `share`, and `drift` checks.

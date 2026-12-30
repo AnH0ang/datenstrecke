@@ -2,6 +2,11 @@ version: 2
 project: bikeshare
 description: Demand, repairs and tickets of a city bike share.
 
+# What takes a second person. Both are off, so that the example can be tried alone.
+review:
+  publish: false   # true: a branch is published only after somebody without a commit on it approves
+  approval: false   # true: whoever started a run cannot decide its approvals
+
 # One parameter of each type. Flows read them as ${params.name}.
 params:
   history_start:
@@ -60,7 +65,28 @@ triggers:
     cron: "0 2 1 * *"
     timezone: Europe/Berlin
     build: [demand_model, baseline_model, breakdown_model]
+  new_reports:
+    watch: {datasets: [reports_file], every: 5m}   # as soon as somebody has uploaded more forms
+    timezone: Europe/Berlin
+    build: [report_figures]
+  fleet_changed:
+    watch:
+      connection: fleet
+      query: SELECT COUNT(*), MAX(in_service_since) FROM bikes WHERE retired = 0
+      every: 1d   # the flow reads the bikes once a day
+    build: [bike_risks]
+  repair_times:
+    after: weekly_workshop
+    timezone: Europe/Berlin
+    build: [repair_list]
+  tickets_sent:
+    webhook: true   # the app calls an address when it has written the file
+    timezone: Europe/Berlin
+    build: [ticket_priorities]
 
+# One group hears what is broken, and the other one what it can look at or decide.
 notify:
-  when: [run_failed, run_succeeded, check_failed, approval_waiting]
-  to: [operations]
+  - when: [run_failed, run_recovered, run_slow, check_failed, trigger_missed, dataset_outdated]
+    to: [operations]
+  - when: [approval_waiting, check_warned, run_succeeded]
+    to: [workshop, operations]

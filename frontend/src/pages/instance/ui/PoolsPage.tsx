@@ -49,7 +49,7 @@ export function PoolsPage() {
             {all.map((pool) => (
               <Card key={pool.id} className="gap-4 py-5">
                 <CardHeader className="px-5">
-                  <CardTitle className="flex items-center gap-2 font-mono text-[15px]">
+                  <CardTitle className="flex items-center gap-2 font-mono text-[0.9375rem]">
                     {pool.name}
                     <StatusBadge
                       tone={!pool.reachable ? "warning" : pool.workers.length ? "success" : "destructive"}
@@ -60,16 +60,16 @@ export function PoolsPage() {
                   </CardTitle>
                   <CardDescription>{pool.description || "No description"}</CardDescription>
                   {!blocked && (
-                    <CardAction className="space-x-1">
+                    <CardAction className="flex gap-2">
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
                         onClick={() => setDraft({ name: pool.name, description: pool.description, known: true })}
                       >
                         Edit
                       </Button>
                       {!["default", "interactive"].includes(pool.name) && (
-                        <Button size="sm" variant="ghost" onClick={() => setDeleting(pool)}>
+                        <Button size="sm" variant="outline" onClick={() => setDeleting(pool)}>
                           Delete
                         </Button>
                       )}

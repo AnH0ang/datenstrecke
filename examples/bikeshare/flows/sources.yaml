@@ -5,6 +5,7 @@ datasets:
     description: Trips from the app, one file per month.
     connection: lake
     path: trips/*.parquet
+    file_column: source_file   # a trip with a broken clock can be traced back to its export
 
   archive_file:
     description: The last export of the system before the app. Every column is read as text.
@@ -26,18 +27,25 @@ datasets:
 
   trips:
     description: Every trip that can be true. **Start here** to look at the data.
+    owner: Data team
+    tags: [trips, core]
+    trust: certified
     columns:
       trip_id: Counted across both systems
       minutes: From the start to the return
       rider: "`member` with a subscription, `casual` without one"
+      source_file: The export of the app that it is from. Empty for the old system
     checks:
       - unique: [trip_id]
       - not_null: [bike_id, from_station, to_station, started_at]
       - accepted_values: {rider: [member, casual]}
       - expr: minutes BETWEEN 1 AND 1440
-      - row_count: {min: 1000}
-      - freshness: {column: started_at, max_age: 3d}
+      - row_count: {min: 1000, warn: {min: 5000}}
+      - usual: {name: rows, builds: 30, spread: 8, warn: 4, min_change: 0.05}
+      - usual: {name: median, column: minutes}
         severity: warn
+      - statistic: {column: minutes, name: quantile, quantile: 0.95, max: 240, warn: {max: 90}}
+      - freshness: {column: started_at, max_age: 52w, warn: 3d}
       - drift: {against: previous, max_psi: 0.1, columns: [minutes, rider]}
         severity: warn
 
@@ -72,6 +80,7 @@ datasets:
     checks:
       - unique: [district, measured_at]
       - not_null: [temperature]
+      - statistic: {column: temperature, name: min, min: -40}   # a broken sensor sends -99
 
   stations:
     connection: fleet
@@ -174,7 +183,7 @@ transforms:
     outputs: {data: weather}
     ops:
       - sort: [district, measured_at]
-      - fill_null: {columns: [temperature], strategy: forward}
+      - fill_null: {columns: [temperature], strategy: forward, by: [district]}
 
   locate_trips:
     type: query

@@ -1,8 +1,10 @@
 import {
+  type BuiltIn,
   type FlowGraph,
   type FlowNode,
   isReadable,
   nodeLabel,
+  type Plugin,
   TRANSFORM_TYPES,
   type TransformType,
 } from "@/entities/flow";
@@ -13,7 +15,7 @@ const MOST = 4;
 
 /** What can be added to a flow: a dataset that is read from a connection, a table that is typed in, or a transform. */
 export type Addition = TransformType | "dataset" | "table";
-export type Family = "steps" | "rows" | "combine" | "reshape" | "models" | "connections";
+export type Family = "steps" | "rows" | "combine" | "reshape" | "models" | "connections" | "plugins";
 
 export const FAMILIES: Record<Family, string> = {
   steps: "Steps and code",
@@ -22,16 +24,31 @@ export const FAMILIES: Record<Family, string> = {
   reshape: "Reshape",
   models: "Models",
   connections: "Connections",
+  plugins: "From packages",
 };
 
 /**
  * The family of each addition, and the words that somebody may type who does not know its name. A new transform type
  * needs an entry here. The picker shows one family at a time, so it stays as long as its longest family.
  */
-const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
+const ABOUT: Record<BuiltIn | "dataset" | "table", { family: Family; words: string[] }> = {
   dataset: {
     family: "connections",
-    words: ["source", "input", "import", "load", "file", "csv", "parquet", "excel", "database"],
+    words: [
+      "source",
+      "input",
+      "import",
+      "load",
+      "file",
+      "csv",
+      "parquet",
+      "excel",
+      "database",
+      "api",
+      "rest",
+      "url",
+      "sftp",
+    ],
   },
   table: { family: "connections", words: ["type", "paste", "enter", "values", "lookup", "mapping", "spreadsheet"] },
   query: {
@@ -56,6 +73,8 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
   join_near: { family: "combine", words: ["geo", "distance", "coordinates", "map", "nearest", "spatial"] },
   join_area: { family: "combine", words: ["geo", "polygon", "region", "map", "inside", "spatial"] },
   concat: { family: "combine", words: ["stack", "append", "union", "combine", "rows"] },
+  compare_rows: { family: "combine", words: ["intersect", "except", "minus", "difference", "changes", "common"] },
+  resample: { family: "reshape", words: ["time", "steps", "gaps", "grid", "hourly", "daily", "monthly", "series"] },
   group_by: { family: "reshape", words: ["aggregate", "sum", "count", "average", "total", "summarize"] },
   window: { family: "reshape", words: ["rank", "lag", "lead", "running", "moving", "cumulative"] },
   pivot: { family: "reshape", words: ["crosstab", "wide", "columns"] },
@@ -67,16 +86,36 @@ const ABOUT: Record<Addition, { family: Family; words: string[] }> = {
     words: ["learn", "classification", "regression", "machine learning", "automl", "leaderboard", "ensemble", "tune"],
   },
   train_python: { family: "models", words: ["learn", "classification", "regression", "machine learning", "custom"] },
-  predict: { family: "models", words: ["inference", "apply", "forecast"] },
+  train_clusters: {
+    family: "models",
+    words: ["learn", "clustering", "segments", "groups", "similar", "k-means", "gaussian mixture", "machine learning"],
+  },
+  train_anomalies: {
+    family: "models",
+    words: ["learn", "outliers", "unusual", "strange", "fraud", "isolation forest", "machine learning"],
+  },
+  train_forecast: {
+    family: "models",
+    words: ["learn", "time series", "future", "demand", "trend", "season", "arima", "exponential smoothing"],
+  },
+  predict: { family: "models", words: ["inference", "apply"] },
+  forecast: { family: "models", words: ["future", "ahead", "next", "time series", "inference"] },
   evaluate: { family: "models", words: ["metrics", "accuracy", "test", "compare"] },
   sync: { family: "connections", words: ["export", "write", "load", "publish", "database", "file"] },
 };
+
+/** A type without an entry comes from a plugin. */
+const aboutOf = (choice: Addition) =>
+  (ABOUT[choice as BuiltIn] as (typeof ABOUT)[BuiltIn] | undefined) ?? {
+    family: "plugins" as const,
+    words: choice.split("_"),
+  };
 
 /** The transforms that can read a dataset of each kind. */
 const READERS: Record<string, TransformType[]> = {
   // Everything reads a table.
   table: TRANSFORM_TYPES,
-  model: ["predict", "evaluate", "python"],
+  model: ["predict", "forecast", "evaluate", "python"],
   evaluation: ["python"],
 };
 
@@ -97,11 +136,23 @@ const PLACES: Record<Place, string> = {
 const USUAL: Record<Place, Partial<Record<Addition, number>>> = {
   nothing: { dataset: 60, table: 15, query: 10, sql: 8, python: 7 },
   source: { query: 40, join: 14, filter: 12, sql: 10, python: 8, group_by: 7, concat: 4, split: 3, sync: 2 },
-  table: { query: 28, join: 14, group_by: 12, split: 10, train: 10, sql: 8, python: 7, sync: 5, predict: 4, filter: 2 },
+  table: {
+    query: 28,
+    join: 14,
+    group_by: 12,
+    split: 10,
+    train: 10,
+    sql: 8,
+    python: 7,
+    sync: 5,
+    predict: 4,
+    train_clusters: 3,
+    filter: 2,
+  },
   learn: { train: 50, train_python: 20, train_auto: 15, query: 10, python: 5 },
   measure: { evaluate: 60, predict: 25, python: 10, query: 5 },
   scored: { query: 30, sync: 28, top: 14, evaluate: 12, sql: 9, python: 7 },
-  model: { predict: 50, evaluate: 45, python: 5 },
+  model: { predict: 50, forecast: 50, evaluate: 45, python: 5 },
   evaluation: { python: 100 },
 };
 /** How many choices of the project weigh as much as what is usual. */
@@ -113,16 +164,35 @@ function placeOf(source: FlowNode | undefined): Place {
   if (!source) return "nothing";
   if (source.kind === "model" || source.kind === "evaluation") return source.kind;
   if (source.type === "input") return "source";
-  if (source.type === "predict") return "scored";
+  if (source.type === "predict" || source.type === "forecast") return "scored";
   if (source.type !== "split") return "table";
   return /train|learn|fit/.test(source.writer?.port ?? "") ? "learn" : "measure";
 }
 
 export const EVERYTHING: Addition[] = ["dataset", "table", ...TRANSFORM_TYPES];
 
+/** Whether a transform of a plugin has an input for a kind of dataset. */
+const takes = ({ ports: { inputs, more } }: Plugin, kind: string) =>
+  [...Object.values(inputs), ...(more ? [more] : [])].some((port) => !port.kind || port.kind === kind);
+
+/** The transforms whose models learn without a target, so that nothing can be measured by one. */
+const UNLABELED = new Set(["train_clusters", "train_anomalies"]);
+
+/** Whether a transform can do something with the model that a transform of this type writes. */
+function fits(reader: TransformType, trainer: string): boolean {
+  if (reader === "evaluate") return !UNLABELED.has(trainer);
+  if (reader === "forecast") return trainer === "train_forecast";
+  return reader !== "predict" || trainer !== "train_forecast";
+}
+
 /** The transforms that can read a dataset. Without one, everything that a flow is made of. */
-export const additionsAfter = (source: FlowNode | undefined): Addition[] =>
-  source ? (isReadable(source) ? (READERS[source.kind || "table"] ?? []) : []) : EVERYTHING;
+export function additionsAfter(source: FlowNode | undefined, plugins: Plugin[] = []): Addition[] {
+  if (!source) return [...EVERYTHING, ...plugins.map(({ type }) => type)];
+  if (!isReadable(source)) return [];
+  const kind = source.kind || "table";
+  const known = (READERS[kind] ?? []).filter((type) => kind !== "model" || fits(type, source.type));
+  return [...known, ...plugins.filter((plugin) => takes(plugin, kind)).map(({ type }) => type)];
+}
 
 export type Suggestion = { choice: Addition; reason: string };
 
@@ -158,12 +228,12 @@ export function suggestionsFor(source: FlowNode | undefined, choices: Addition[]
 /** The families that a list of choices has something of, each with its choices. */
 export const familiesOf = (choices: Addition[]) =>
   (Object.keys(FAMILIES) as Family[])
-    .map((family) => ({ family, choices: choices.filter((choice) => ABOUT[choice].family === family) }))
+    .map((family) => ({ family, choices: choices.filter((choice) => aboutOf(choice).family === family) }))
     .filter((item) => item.choices.length > 0);
 
 export const additionLabel = (choice: Addition) =>
   choice === "dataset"
-    ? "Read files or a table from a connection"
+    ? "Read files, a table or a web service"
     : choice === "table"
       ? "Type or paste a small table"
       : nodeLabel(choice);
@@ -174,6 +244,6 @@ export function additionsFind(choices: Addition[], text: string): Addition[] {
     (choice === text ? 10 : 0) +
     4 * rank(choice, text) +
     2 * rank(additionLabel(choice), text) +
-    rank(choice, text, ABOUT[choice].words);
+    rank(choice, text, aboutOf(choice).words);
   return choices.filter((choice) => score(choice) > 0).toSorted((a, b) => score(b) - score(a));
 }

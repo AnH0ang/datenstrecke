@@ -12,12 +12,12 @@ from django.utils import timezone
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.executor import StepResult
-from datenstrecke.engine.plan import Plan
 from datenstrecke.integrations.runtime import InfrastructureError
 from datenstrecke.integrations.store import log_write, store_open
 from datenstrecke.projects.models import Project
+from datenstrecke.runs.executor import StepResult
 from datenstrecke.runs.models import Approval, CheckResult, NodeExecution
+from datenstrecke.runs.plan import Plan
 from datenstrecke.runs.services.notifications import run_notify
 from datenstrecke.runs.services.pointers import pointer_move
 from datenstrecke.runs.services.runs import run_task
@@ -78,8 +78,8 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
     plan = Plan.model_validate(run.plan)
     step = plan.step(node)
     with fingerprint_lock(project=project, node=node, fingerprint=step.fingerprint, beat=beat):
-        there = all(store.manifest_get(dataset, step.fingerprint) for dataset in step.stored)
-        if there and (resumed or not plan.forced(node)):
+        # Also a forced build finds only its own snapshots here, from an attempt before: it has a new fingerprint.
+        if all(store.manifest_get(dataset, step.fingerprint) for dataset in step.stored):
             step.action = "reuse"
         try:
             answer = run_task(
@@ -110,7 +110,9 @@ def node_record(*, execution: NodeExecution, result: StepResult, stored: list[st
     snapshots = snapshots_record(run=run, datasets=stored, fingerprint=fingerprint)
     run.check_results.filter(node__in=execution.outputs).delete()
     for check in result.checks:
-        values = {**check.model_dump(), "label": check.label[:500], "detail": check.detail[:500]}
+        # The history in the store holds the drift of every column.
+        known = check.model_dump(exclude={"about", "columns"})
+        values = {**known, "label": check.label[:500], "detail": check.detail[:500]}
         found = CheckResult(
             project=run.project, environment=run.environment, fingerprint=fingerprint, run=run, **values
         )

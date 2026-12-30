@@ -1,0 +1,61 @@
+# Turns every option on, for `just verify-chart`. It is no example to start from.
+host: datenstrecke.example.com
+config:
+  DATENSTRECKE_ADMIN_EMAIL: you@example.com
+  DATENSTRECKE_PASSWORD_SIGN_IN: false
+  DATENSTRECKE_SIGN_UP: false
+  DATENSTRECKE_STORE: gs://acme-datenstrecke/store
+image:
+  tag: v0.0.0
+imagePullSecrets:
+  - name: ghcr
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  tlsSecret: datenstrecke-tls
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: public
+      namespace: gateways
+nodeSelector:
+  disk: ssd
+tolerations:
+  - key: data
+    operator: Exists
+networkPolicy:
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+serviceAccount:
+  annotations:
+    iam.gke.io/gcp-service-account: datenstrecke@acme.iam.gserviceaccount.com
+storage:
+  size: 1Ti
+  storageClass: nfs
+  accessMode: ReadWriteMany
+workers:
+  default:
+    replicas: 3
+    resources:
+      requests:
+        cpu: "2"
+        memory: 8Gi
+  highmem:
+    replicas: 1
+    nodeSelector:
+      pool: highmem
+    tolerations:
+      - key: highmem
+        operator: Exists
+    resources:
+      limits:
+        memory: 64Gi
+database:
+  host: db.example.com
+  port: 6432
+  user: admin
+  tls: true

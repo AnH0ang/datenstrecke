@@ -10,18 +10,18 @@ from django.db import transaction
 from django.utils import timezone
 
 from datenstrecke.common.services import model_update
-from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.durations import duration_parse
-from datenstrecke.engine.errors import DefinitionError
-from datenstrecke.engine.plan import Plan, targets_resolve
+from datenstrecke.core.durations import duration_parse
+from datenstrecke.core.exceptions import ApplicationError, DefinitionError
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.runtime import runtime_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
+from datenstrecke.reports.services.sending import reports_dispatch
 from datenstrecke.runs.models import Approval, NodeExecution, Run
+from datenstrecke.runs.plan import Plan, targets_resolve
 from datenstrecke.runs.selectors.payloads import payload_get
-from datenstrecke.runs.services.notifications import run_notify
+from datenstrecke.runs.services.notifications import run_end_notify, run_recover
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -76,6 +76,7 @@ def run_create(
         force=force,
         trigger=trigger,
         created_by=actor,
+        token_maker=actor.token_maker,
     )
     run.full_clean()
     run.save()
@@ -85,8 +86,12 @@ def run_create(
 
 
 def run_start(*, run: Run) -> None:
+    """The run of a trigger starts inside a workflow of the trigger, which knows what comes after it."""
     try:
-        temporal.workflow_start("build", str(run.id), id=str(run.id))
+        if run.trigger:
+            temporal.workflow_start("trigger", run.project.slug, run.trigger, str(run.id), id=f"trigger:{run.id}")
+        else:
+            temporal.workflow_start("build", str(run.id), id=str(run.id))
     except ApplicationError as error:
         Run.objects.filter(id=run.id).update(status=Run.Status.FAILED, error=error.message, finished_at=timezone.now())
         logger.error("run could not be started", run=str(run.id), project=run.project.slug, error=error.message)
@@ -122,19 +127,20 @@ def run_task(
 
 def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
     """Compute and store the plan. Returns the steps that have something to do."""
-    run = Run.objects.select_related("project").get(id=run_id)
+    run = Run.objects.select_related("project", "created_by").get(id=run_id)
     data = {"status": Run.Status.RUNNING, "started_at": run.started_at or timezone.now()}
     model_update(instance=run, fields=[*data], data=data)
     log = logger.bind(run=run_id, project=run.project.slug, environment=run.environment)
     try:
         plan = Plan.model_validate(run_task(run=run, task="plan", beat=beat))
     except ApplicationError as error:
-        data = {"status": Run.Status.FAILED, "error": error.message[:1000], "finished_at": timezone.now()}
-        model_update(instance=run, fields=[*data], data=data)
+        # `run_finish` ends a run with an error as failed, and tells who wants to know.
+        model_update(instance=run, fields=["error"], data={"error": error.message[:1000]})
         log.warning("run could not be planned", code=error.code)
         return []
     if run.trigger and not plan.work:
         # A frequent trigger is cheap: nothing is stale, so nothing is recorded.
+        run_recover(run=run, kept=False)
         run.delete()
         log.info("trigger had nothing to build", trigger=run.trigger)
         return []
@@ -161,6 +167,12 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
         )
         for step in plan.work
     ]
+
+
+def run_fail(*, run_id: str, error: str) -> None:
+    """The infrastructure failed more often than the planning may be retried. `run_finish` then ends the run."""
+    Run.objects.filter(id=run_id).update(error=error[:1000])
+    logger.error("run could not be planned after the last attempt", run=run_id, error=error)
 
 
 def run_finish(*, run_id: str, cancelled: bool) -> str:
@@ -194,9 +206,6 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         status=run.status,
         duration=round(run.duration or 0, 2),
     )
-    if run.status == Run.Status.SUCCEEDED:
-        run_notify(run=run, event="run_succeeded")
-    elif run.status == Run.Status.FAILED:
-        checks = run.nodes.filter(status=status.FAILED, error__startswith="checks failed").exists()
-        run_notify(run=run, event="check_failed" if checks else "run_failed")
+    run_end_notify(run=run)
+    reports_dispatch(run=run)
     return run.status

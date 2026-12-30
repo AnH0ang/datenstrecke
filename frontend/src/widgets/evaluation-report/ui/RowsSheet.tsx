@@ -1,22 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { FlaskConicalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { evaluationRowList, type EvaluationRowListOutput } from "@/shared/api";
 import { Loaded, Name } from "@/shared/kit";
 import { count, metric, plural } from "@/shared/lib/format";
-import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
 
 import { percent } from "../model/report";
 import type { Cell } from "./Confusion";
-import { Reasons } from "./Reasons";
+import { RowDetails, type RowValues, valueShow } from "./RowDetails";
 
 /** Which rows are wanted: those of a cell, or without one those that are predicted the worst. */
 export type Wanted = Partial<Cell> & { threshold?: number | undefined };
-export type RowValues = Record<string, unknown>;
 
 type Props = {
   node: string;
@@ -26,8 +22,6 @@ type Props = {
   /** Opens a row in the what-if form. */
   onTry?: ((values: RowValues) => void) | undefined;
 };
-
-const shown = (value: unknown) => (value === null ? "–" : textOf(value, JSON.stringify(value)));
 
 function Rows({ found, onTry }: { found: EvaluationRowListOutput; onTry: Props["onTry"] }) {
   const [open, setOpen] = useState(0);
@@ -50,41 +44,25 @@ function Rows({ found, onTry }: { found: EvaluationRowListOutput; onTry: Props["
             <span className="min-w-0 flex-1 truncate font-mono text-xs">
               {others
                 .slice(0, 2)
-                .map((name) => `${name} ${shown(row.values[name])}`)
+                .map((name) => `${name} ${valueShow(row.values[name])}`)
                 .join(" · ") || `Row ${index + 1}`}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground">
-              is <span className="font-mono text-foreground">{shown(row.actual)}</span>, said{" "}
+              is <span className="font-mono text-foreground">{valueShow(row.actual)}</span>, said{" "}
               <span className="font-mono text-foreground">
-                {typeof row.predicted === "number" ? metric(row.predicted) : shown(row.predicted)}
+                {typeof row.predicted === "number" ? metric(row.predicted) : valueShow(row.predicted)}
               </span>
               {found.outcomes.length === 1 && chance && ` at ${percent(row.outputs[0] ?? 0)}`}
             </span>
           </button>
           {open === index && (
-            <div className="space-y-4 bg-card px-5 pt-1 pb-5">
-              {row.reasons.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="text-xs font-bold">What moved this prediction the most</h4>
-                  <Reasons reasons={row.reasons} chance={chance} />
-                </div>
-              )}
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
-                {[...others, ...found.features].map((name) => (
-                  <div key={name} className="flex justify-between gap-3">
-                    <dt className="truncate font-mono text-muted-foreground">{name}</dt>
-                    <dd className="truncate font-mono" title={shown(row.values[name])}>
-                      {shown(row.values[name])}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {onTry && (
-                <Button size="sm" variant="outline" onClick={() => onTry(row.values)}>
-                  <FlaskConicalIcon /> What if it were different?
-                </Button>
-              )}
-            </div>
+            <RowDetails
+              row={row}
+              names={[...others, ...found.features]}
+              title="What moved this prediction the most"
+              chance={chance}
+              onTry={onTry}
+            />
           )}
         </li>
       ))}

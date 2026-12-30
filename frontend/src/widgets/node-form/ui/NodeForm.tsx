@@ -10,12 +10,13 @@ import {
   DATA,
   edgeAdd,
   edgeDelete,
+  isLazy,
   isSingle,
   type FlowNode,
-  SINGLES,
   nameFree,
   nodeRename,
   nodeSet,
+  pluginOf,
   portRename,
   type Slot,
   tableOf,
@@ -42,12 +43,15 @@ import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 
 import { isNumber, isTime, useColumnsOf } from "../model/context";
-import { type FieldProps, TRAINING, useSteps } from "../model/field";
+import { type FieldProps, TRAINING, UNLABELED, useSteps } from "../model/field";
+import { formatOption, isSeveral, type PlaceKind, placeKind, placeKindOf, placeMove } from "../model/place";
 import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
 import { useVariables } from "../model/variables";
 import { UNSET, VALUES } from "../model/words";
 import { FairnessField } from "./FairnessField";
 import { FieldRow } from "./FieldRow";
+import { LabelFields } from "./LabelFields";
+import { ForeignField, SharedField } from "./SharingFields";
 import { SingleForm } from "./SingleForm";
 import { TableEditor } from "./TableEditor";
 import {
@@ -63,7 +67,17 @@ import {
 } from "./inputs";
 import { OverridesField } from "./OverridesField";
 import { ProfitField } from "./ProfitField";
-import { SetCount, TRAIN_FIELDS, TRAIN_MORE, TRAIN_ORDER, TRAIN_TASK, useTask } from "./TrainFields";
+import { RequestField } from "./RequestField";
+import {
+  FORECAST_FIELDS,
+  isBoosted,
+  SetCount,
+  TRAIN_FIELDS,
+  TRAIN_MORE,
+  TRAIN_ORDER,
+  TRAIN_TASK,
+  useTask,
+} from "./TrainFields";
 import { textOf } from "@/shared/lib/text";
 
 /** Fields that every transform accepts. They come last and folded, because defaults are right for most. */
@@ -71,21 +85,38 @@ const COMMON = ["group", "rebuild", "enabled", "pool", "timeout", "retries"];
 const HIDDEN = new Set(["type", "description", "inputs", "outputs", "ops", "code", ...COMMON]);
 const MULTILINE = new Set(["query"]);
 const NAME = /^[a-z][a-z0-9_]*$/;
-/** The transforms whose results can be read through, without a snapshot of their own. */
-const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync", ...Object.keys(SINGLES)]);
 
 /** Stands in a list of values for a setting that is not there. */
 const NOTHING = "-";
 
 const LABELS: Record<string, string> = {
+  aggregate: "Several rows in one step",
+  blend: "Best three together",
+  every: "One step is",
+  gap: "Skipped steps",
+  history: "Keep the past",
+  horizon: "Steps to look ahead",
+  known: "Known in advance",
+  lags: "Last values",
+  missing: "Steps without a value",
+  observed: "Only known afterwards",
+  series: "One series for each",
+  time: "Date or time",
+  windows: "Moving windows",
   balance: "Rare classes",
   calibrate: "Probabilities",
+  clusters: "Number of clusters",
   ensemble: "Best ones together",
   interval: "Prediction interval",
   metrics: "More metrics",
   monotonic: "Monotonic features",
+  names: "Names of the clusters",
   order: "Order by time",
   preset: "What to compare",
+  prepare: "How they become numbers",
+  select: "Prepared columns",
+  share: "Expected share",
+  early_stopping: "Stop early",
   weight: "Weight of a row",
   by: "Key columns",
   into: "Parts",
@@ -96,6 +127,7 @@ const LABELS: Record<string, string> = {
   overrides: "Rules that override the model",
   groups: "Metrics by group",
   explain: "Explain the model",
+  recorded: "Measure recorded predictions",
   learning_curve: "Learning curve",
 };
 const labelOf = (name: string) => LABELS[name] ?? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll("_", " ");
@@ -151,7 +183,7 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
               type="button"
               variant="ghost"
               size="sm"
-              className="w-full justify-start font-mono text-[13px] font-normal"
+              className="w-full justify-start font-mono text-[0.8125rem] font-normal"
               onClick={() => {
                 if (entry.kind === "directory") return setPrefix(entry.path);
                 set(entry.path);
@@ -176,9 +208,26 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
   );
 }
 
-function ConnectionField({ value, set, disabled, invalid, id }: FieldProps) {
+/** The type of a connection. The built-in one holds the uploaded files. */
+function useConnectionType() {
   const { path } = useEnvironment();
   const { data } = useQuery(connectionListOptions({ path }));
+  return (name: string) =>
+    name === "project" ? "local" : data?.connections.find((item) => item.name === name)?.bindings[0]?.type;
+}
+
+function ConnectionField({ node, value, set, disabled, invalid, id }: FieldProps) {
+  const { path } = useEnvironment();
+  const { data } = useQuery(connectionListOptions({ path }));
+  const typeOf = useConnectionType();
+  const edit = useFlowDocument((state) => state.edit);
+  /** Another kind of connection holds its rows in another kind of place. */
+  const choose = (name: string) => {
+    const from = placeKind(node.value);
+    const to = placeKindOf(typeOf(name)) ?? from;
+    if (from === to || (node.writer && to === "request")) return set(name);
+    return edit((files) => placeMove(nodeSet(files, node.name, ["connection"], name), node.name, from, to));
+  };
   const options = [
     ...(data?.connections ?? []).map((item) => ({
       value: item.name,
@@ -191,7 +240,7 @@ function ConnectionField({ value, set, disabled, invalid, id }: FieldProps) {
       free
       id={id}
       value={textOf(value)}
-      onChange={set}
+      onChange={choose}
       options={options}
       placeholder="Choose a connection"
       disabled={disabled}
@@ -243,7 +292,7 @@ function FunctionField({ node, value, set, disabled, invalid, id }: FieldProps) 
 
 const PortName = ({ slot }: { slot: Slot }) => (
   <span
-    className="flex h-9 w-28 shrink-0 items-center truncate font-mono text-[13px]"
+    className="flex h-9 w-28 shrink-0 items-center truncate font-mono text-[0.8125rem]"
     title={slot.kind ? `Takes a ${slot.kind}` : undefined}
   >
     {slot.port}
@@ -363,17 +412,22 @@ function Wiring({ node, errors, disabled }: { node: FlowNode; errors: Diagnostic
 }
 
 /** Values of a mapping: Polars options, estimator parameters, or the settings of a step. */
-function MappingField({ node, name, value, set, disabled }: FieldProps) {
+function MappingField({ node, name, schema, value, set, disabled }: FieldProps) {
   const { step } = useSteps(node);
   const { data } = useFlowSchema();
   const estimators = optionsOf(nodeSchema("train", data?.$defs ?? {})?.properties?.estimator);
+  const clusterers = optionsOf(nodeSchema("train_clusters", data?.$defs ?? {})?.properties?.algorithm);
   const entries = Object.entries((value ?? {}) as Value);
   const known =
     name !== "params"
       ? []
       : node.type === "train"
         ? (estimators.find((item) => item.value === node.value.estimator)?.params ?? [])
-        : (step?.params.map((item) => item.name) ?? codeRead(textOf(node.value.code))?.params ?? []);
+        : node.type === "train_clusters"
+          ? (clusterers.find((item) => item.value === textOf(node.value.algorithm, "kmeans"))?.params ?? [])
+          : node.type === "train_anomalies"
+            ? (schema.options ?? []).filter((item) => typeof item === "string")
+            : (step?.params.map((item) => item.name) ?? codeRead(textOf(node.value.code))?.params ?? []);
   const open = known.filter((item) => !entries.some(([key]) => key === item));
   return (
     <Rows
@@ -512,8 +566,10 @@ const SPECIAL: Record<string, (props: FieldProps) => ReactNode> = {
 };
 
 function Control(props: FieldProps) {
-  const { name, schema, value, set, columns, disabled, invalid, id } = props;
-  const special = SPECIAL[name];
+  const { node, name, schema, value, set, columns, disabled, invalid, id } = props;
+  // The name of a field says nothing about it when a plugin has chosen it.
+  const own = node.type === "train_forecast" ? FORECAST_FIELDS[name] : undefined;
+  const special = pluginOf(node.type) ? undefined : (own ?? SPECIAL[name]);
   if (special) return special(props);
   if (schema.enum)
     return (
@@ -555,13 +611,24 @@ function Control(props: FieldProps) {
       />
     );
   if (schema.type === "object") return <MappingField {...props} />;
+  if (schema.format === "column")
+    return (
+      <ColumnSelect
+        id={id}
+        value={textOf(value)}
+        onChange={set}
+        columns={columns}
+        disabled={disabled}
+        invalid={invalid}
+      />
+    );
   if (MULTILINE.has(name))
     return (
       <Textarea
         id={id}
         spellCheck={false}
         rows={8}
-        className="font-mono text-[13px] md:text-[13px]"
+        className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
         value={textOf(value)}
         onChange={(event) => set(event.target.value)}
         disabled={disabled}
@@ -603,12 +670,16 @@ function Description({
 }) {
   return (
     <FieldRow id={`${node.name}-description`} label="Description">
-      <TextInput
+      <Textarea
         id={`${node.name}-description`}
+        rows={1}
         value={textOf(node.value.description)}
-        onCommit={(next) => set(next || undefined)}
-        placeholder={node.role === "dataset" ? "What these rows are" : "What this transform does"}
-        className="font-sans text-sm md:text-sm"
+        onChange={(event) => set(event.target.value || undefined)}
+        onBlur={(event) => event.target.value !== event.target.value.trim() && set(event.target.value.trim())}
+        placeholder={
+          node.role === "dataset" ? "What these rows are, as Markdown" : "What this transform does, as Markdown"
+        }
+        className="min-h-9 py-1.5"
         disabled={disabled}
       />
     </FieldRow>
@@ -672,7 +743,12 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   const single = isSingle(node.type);
   const shown = single
     ? []
-    : Object.keys(schema.properties).filter((name) => !HIDDEN.has(name) && !(name === "function" && inline));
+    : Object.keys(schema.properties).filter(
+        (name) =>
+          !HIDDEN.has(name) &&
+          !(name === "function" && inline) &&
+          !(name === "early_stopping" && node.value[name] === undefined && !isBoosted(node)),
+      );
   const field = (name: string) => {
     const inner = resolved(schema.properties?.[name] ?? {}, definitions);
     const found = own(name);
@@ -702,7 +778,9 @@ function TransformForm({ node, errors, disabled, children }: Props) {
   };
   const training = TRAINING.has(node.type);
   const place = (name: string) => (TRAIN_ORDER.includes(name) ? TRAIN_ORDER.indexOf(name) : TRAIN_ORDER.length);
-  const more = training
+  // A model without a target has so few settings that none has to be folded.
+  const folded = training && !UNLABELED.has(node.type);
+  const more = folded
     ? TRAIN_MORE.filter(
         (name) =>
           shown.includes(name) &&
@@ -710,7 +788,7 @@ function TransformForm({ node, errors, disabled, children }: Props) {
       )
     : [];
   const main = training
-    ? shown.filter((name) => !TRAIN_MORE.includes(name)).toSorted((a, b) => place(a) - place(b))
+    ? shown.filter((name) => !folded || !TRAIN_MORE.includes(name)).toSorted((a, b) => place(a) - place(b))
     : shown;
   const first = training ? [] : main.filter((name) => required.has(name));
   const rest = training ? main : main.filter((name) => !required.has(name));
@@ -817,7 +895,27 @@ function TransformForm({ node, errors, disabled, children }: Props) {
 }
 
 /** The fields that say where an external dataset lives. Removing the connection removes them all. */
-const PLACE = ["connection", "path", "table", "query", "format", "options", "refresh", "mode", "keys"];
+const PLACE = [
+  "connection",
+  "dataset",
+  "path",
+  "table",
+  "query",
+  "request",
+  "format",
+  "file_column",
+  "options",
+  "refresh",
+  "mode",
+  "keys",
+];
+
+/** What the link to another kind of place says. */
+const MOVES: Record<PlaceKind, string> = {
+  path: "Use a file instead",
+  table: "Use a database table instead",
+  request: "Ask a web service instead",
+};
 
 /**
  * The form of a dataset: what it is, and where it lives. In the store it needs nothing more.
@@ -833,7 +931,16 @@ function DatasetForm({ node, errors, disabled }: Props) {
     edit((files) => nodeSet(files, node.name, [name], value), `${node.name}.${name}`);
   const own = (name: string) => errors.filter((item) => item.field === name || item.field.startsWith(`${name}.`));
   const written = node.writer !== undefined;
-  const database = node.value.table !== undefined || node.value.query !== undefined;
+  const kind = placeKind(node.value);
+  const typeOf = useConnectionType();
+  /** Another kind of place, unless the type of the connection says that this one is right. */
+  const others = (["path", "table", "request"] as const).filter(
+    (item) =>
+      item !== kind && placeKindOf(typeOf(textOf(node.value.connection))) !== kind && !(written && item === "request"),
+  );
+  const format = kind === "table" ? undefined : formatOption(node.value, written);
+  const options = (node.value.options ?? {}) as Value;
+  const optionSet = (next: Value) => set("options")(Object.keys(next).length ? next : undefined);
   const control = (name: string, label = labelOf(name), required = false) => {
     const inner = resolved(schema[name] ?? {}, definitions);
     const found = own(name);
@@ -855,25 +962,32 @@ function DatasetForm({ node, errors, disabled }: Props) {
     );
   };
   /** A snapshot is kept unless the node says otherwise. A file that is only read is scanned where it is. */
-  const stored = node.value.stored ?? (written || database);
+  const kept = written || kind !== "path";
+  const stored = node.value.stored ?? kept;
   return (
     <FieldGroup className="gap-5">
       <Description node={node} set={set("description")} disabled={disabled} />
+      <LabelFields node={node} set={set} own={own} disabled={disabled} />
       <FieldRow
         label="Where it lives"
         hint={
           written
             ? `${node.writer?.name} writes it. In a connection it is written there once its checks have passed`
-            : "No transform writes it, so it is read from a connection, or its rows stand in the flow"
+            : "No transform writes it, so it is read from somewhere, or its rows stand in the flow"
         }
         errors={own("")}
       >
         <Choice
-          value={node.typed ? "flow" : node.external ? "connection" : "store"}
+          value={node.typed ? "flow" : node.foreign ? "project" : node.external ? "connection" : "store"}
           options={[
             ...(written ? [{ value: "store", label: "In the store, as a snapshot" }] : []),
             { value: "connection", label: "In a connection" },
-            ...(written ? [] : [{ value: "flow", label: "In the flow, typed in" }]),
+            ...(written
+              ? []
+              : [
+                  { value: "project", label: "In another project" },
+                  { value: "flow", label: "In the flow, typed in" },
+                ]),
           ]}
           onChange={(next) =>
             edit((files) => {
@@ -882,6 +996,7 @@ function DatasetForm({ node, errors, disabled }: Props) {
                 files,
               );
               if (next === "store") return away;
+              if (next === "project") return nodeSet(away, node.name, ["dataset"], "");
               if (next === "flow")
                 return nodeSet(away, node.name, ["values"], { types: { column_1: "String" }, rows: [] });
               return nodeSet(nodeSet(away, node.name, ["connection"], "project"), node.name, ["path"], "");
@@ -900,35 +1015,83 @@ function DatasetForm({ node, errors, disabled }: Props) {
           />
         </FieldRow>
       )}
-      {node.external && (
+      {node.foreign && <ForeignField node={node} set={set} own={own} disabled={disabled} />}
+      {node.external && !node.foreign && (
         <>
           {control("connection", "Connection", true)}
-          {database ? control("table", "Table", !node.value.query) : control("path", "Path", true)}
-          {database && !written && node.value.query !== undefined && control("query")}
-          {!disabled && (
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              className="h-auto justify-start p-0 text-muted-foreground"
-              onClick={() =>
-                edit((files) => {
-                  const away = database ? ["table", "query", "refresh"] : ["path", "format"];
-                  const cleared = away.reduce((result, name) => nodeSet(result, node.name, [name], undefined), files);
-                  return nodeSet(cleared, node.name, [database ? "path" : "table"], "");
+          {kind === "table" && control("table", "Table", !node.value.query)}
+          {kind === "table" && !written && node.value.query !== undefined && control("query")}
+          {kind === "path" && control("path", "Path", true)}
+          {kind === "request" && (
+            <RequestField key={node.name} node={node} errors={errors} definitions={definitions} disabled={disabled} />
+          )}
+          {!disabled &&
+            others.map((item) => (
+              <Button
+                key={item}
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto justify-start p-0 text-muted-foreground"
+                onClick={() => edit((files) => placeMove(files, node.name, kind, item))}
+              >
+                {MOVES[item]}
+              </Button>
+            ))}
+          {kind !== "table" && control("format")}
+          {format && (
+            <FieldRow id={`${node.name}-${format.name}`} label={format.label} hint={format.hint}>
+              {format.choices ? (
+                <Choice
+                  id={`${node.name}-${format.name}`}
+                  value={textOf(options[format.name], format.choices.unset)}
+                  options={format.choices.options}
+                  onChange={(next) => {
+                    const { [format.name]: _, ...rest } = options;
+                    optionSet(next === format.choices?.unset ? rest : { ...options, [format.name]: next });
+                  }}
+                  disabled={disabled}
+                />
+              ) : (
+                <TextInput
+                  id={`${node.name}-${format.name}`}
+                  value={textOf(options[format.name])}
+                  onCommit={(next) => {
+                    const { [format.name]: _, ...rest } = options;
+                    optionSet(next === "" ? rest : { ...options, [format.name]: next });
+                  }}
+                  disabled={disabled}
+                />
+              )}
+            </FieldRow>
+          )}
+          {kind === "path" &&
+            !written &&
+            (isSeveral(textOf(node.value.path)) || node.value.file_column !== undefined) &&
+            control("file_column", "Column with the file")}
+          {written ? control("mode", "When it is written") : kind !== "path" && control("refresh", "Read again")}
+          {written && node.value.mode === "merge" && control("keys", "Key columns", true)}
+          <FieldRow label="Other options" hint={schema.options?.description} errors={own("options")}>
+            <MappingField
+              node={node}
+              name="options"
+              schema={schema.options ?? {}}
+              value={Object.fromEntries(Object.entries(options).filter(([name]) => name !== format?.name))}
+              set={(next) =>
+                optionSet({
+                  ...(format && format.name in options ? { [format.name]: options[format.name] } : {}),
+                  ...(next as Value | undefined),
                 })
               }
-            >
-              {database ? "Use a file instead" : "Use a database table instead"}
-            </Button>
-          )}
-          {!database && control("format")}
-          {written ? control("mode", "When it is written") : database && control("refresh", "Read again")}
-          {written && node.value.mode === "merge" && control("keys", "Key columns", true)}
-          {control("options")}
+              columns={columns}
+              disabled={disabled}
+              invalid={false}
+              id={`${node.name}-options`}
+            />
+          </FieldRow>
         </>
       )}
-      {(!written || (LAZY.has(node.type) && !node.external)) && (
+      {(!written || (isLazy(node.type) && !node.external)) && (
         <FieldRow
           label="Keep a snapshot"
           hint={written ? "Off keeps no rows: what reads it reads through it" : "Off reads it where it is, each time"}
@@ -936,10 +1099,13 @@ function DatasetForm({ node, errors, disabled }: Props) {
         >
           <Switch
             checked={Boolean(stored)}
-            onCheckedChange={(on) => set("stored")(on === (written || database) ? undefined : on)}
+            onCheckedChange={(on) => set("stored")(on === kept ? undefined : on)}
             disabled={disabled ?? false}
           />
         </FieldRow>
+      )}
+      {node.kind === "table" && (stored || Boolean(node.value.shared)) && (
+        <SharedField node={node} set={set} own={own} disabled={disabled} />
       )}
       <Group node={node} set={set("group")} errors={own("group")} disabled={disabled} />
     </FieldGroup>

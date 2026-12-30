@@ -10,9 +10,9 @@ from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.engine.schemas import Subject, schema_of
+from datenstrecke.flows.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import code_get, graph_get
-from datenstrecke.flows.services import check_run, plan_create, preview_start, profile_run, task_run
+from datenstrecke.flows.services import check_run, flow_tests_run, plan_create, preview_start, profile_run
 from datenstrecke.projects.models import MAIN, branch_of
 from datenstrecke.projects.selectors.files import code_is_new
 from datenstrecke.projects.selectors.projects import definition_get, project_get
@@ -21,6 +21,8 @@ ARROW = "application/vnd.apache.arrow.stream"
 
 
 class GraphGetApi(BaseApi):
+    """The datasets and transforms of a branch or commit, with the problems that show without looking at data."""
+
     scope = Scope.FLOW_READ
 
     class FilterSerializer(serializers.Serializer):
@@ -38,6 +40,10 @@ class GraphGetApi(BaseApi):
                 ),
                 "kind": serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation"),
                 "description": serializers.CharField(allow_blank=True),
+                "owner": serializers.CharField(allow_blank=True, help_text="Of a dataset: who answers for it"),
+                "tags": serializers.ListField(child=serializers.CharField()),
+                "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
+                "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
                 "group": serializers.CharField(allow_null=True),
                 "needs": serializers.ListField(
                     child=serializers.CharField(),
@@ -119,7 +125,13 @@ class CheckRunApi(BaseApi):
         serializer.is_valid(raise_exception=True)
 
         overrides, found = serializer.validated_data["overrides"], project_get(slug=project)
-        # A check runs the code of python transforms, so trying code out takes the same scope as saving it.
+        # A check asks the connections of the project, so what nobody has saved yet takes the scope for saving it.
+        editor = scope_granted(
+            user=request.user, scope=Scope.FLOW_WRITE, project=project, environment="", token=request.auth
+        )
+        if overrides and not editor:
+            self.permission_denied(request, message=f"Missing scope {Scope.FLOW_WRITE}")
+        # It runs the code of python transforms as well, which has a scope of its own.
         granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )
@@ -165,6 +177,9 @@ class PlanCreateApi(BaseApi):
                 "settled": serializers.BooleanField(),
                 "pool": serializers.CharField(),
                 "usual_duration": serializers.FloatField(allow_null=True),
+                "found_in": serializers.CharField(
+                    allow_blank=True, help_text="The environment that has the snapshot which is reused"
+                ),
             },
         )
 
@@ -226,6 +241,12 @@ class PreviewCreateApi(BaseApi):
 
         values, found = serializer.validated_data, project_get(slug=project)
         self.kwargs["node"], overrides = values["node"], values.pop("overrides")
+        # What nobody has saved yet takes the scope for saving it, because it can ask the connections for anything.
+        editor = scope_granted(
+            user=request.user, scope=Scope.FLOW_WRITE, project=project, environment="", token=request.auth
+        )
+        if overrides and not editor:
+            self.permission_denied(request, message=f"Missing scope {Scope.FLOW_WRITE}")
         granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )
@@ -304,6 +325,12 @@ class ProfileRunApi(BaseApi):
 
         values, found = serializer.validated_data, project_get(slug=project)
         self.kwargs["node"], overrides = values["node"], values.pop("overrides")
+        # What nobody has saved yet takes the scope for saving it, because it can ask the connections for anything.
+        editor = scope_granted(
+            user=request.user, scope=Scope.FLOW_WRITE, project=project, environment="", token=request.auth
+        )
+        if overrides and not editor:
+            self.permission_denied(request, message=f"Missing scope {Scope.FLOW_WRITE}")
         granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )
@@ -403,6 +430,16 @@ class TestRunApi(BaseApi):
     __test__ = False
     scope = Scope.FLOW_RUN
 
+    class FilterSerializer(serializers.Serializer):
+        ref = serializers.CharField(
+            default="", allow_blank=True, help_text="Branch or commit. That of env when omitted"
+        )
+
+    class InputSerializer(serializers.Serializer):
+        """Unsaved text of flows, of the manifest and of files in `tests/`, by path."""
+
+        overrides = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
+
     class OutputSerializer(serializers.Serializer):
         tests = inline_serializer(
             many=True,
@@ -417,7 +454,21 @@ class TestRunApi(BaseApi):
         )
 
     def post(self, request: Request, project: str) -> Response:
-        result = task_run(project=project_get(slug=project), environment=self.env, task="test")
+        filters_serializer = self.FilterSerializer(data=request.query_params)
+        filters_serializer.is_valid(raise_exception=True)
+
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        ref, overrides = filters_serializer.validated_data["ref"], serializer.validated_data["overrides"]
+        found = project_get(slug=project)
+        # A test runs the code of its transform, so trying code out takes the same scope as saving it.
+        granted = scope_granted(
+            user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
+        )
+        if not granted and code_is_new(project=found, refs=[ref or branch_of(self.env)], files=overrides):
+            self.permission_denied(request, message=f"Missing scope {Scope.CODE_WRITE}")
+        result = flow_tests_run(project=found, environment=self.env, ref=ref, overrides=overrides)
         data = self.OutputSerializer(result).data
         return Response(data)
 
@@ -447,3 +498,7 @@ class ConnectionSchemaGetApi(BaseSchemaApi):
 
 class CheckSchemaGetApi(BaseSchemaApi):
     subject = "check"
+
+
+class ReportSchemaGetApi(BaseSchemaApi):
+    subject = "report"

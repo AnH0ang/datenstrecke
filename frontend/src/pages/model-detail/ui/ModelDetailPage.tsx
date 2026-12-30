@@ -5,6 +5,7 @@ import { BrainCircuitIcon, ExternalLinkIcon, WorkflowIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { AgeBadge, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { useInstanceAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
@@ -13,19 +14,30 @@ import {
   type ModelGetOutput,
   modelGetOptions,
   modelPointerMoveMutation,
+  nodeGetOptions,
   nodeListQueryKey,
   type Version,
 } from "@/shared/api";
 import { Confirm, EmptyState, Loaded, Name, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
-import { count, metric, moment } from "@/shared/lib/format";
+import { count, metric, moment, plural } from "@/shared/lib/format";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { DeprecatedNote, LabelsCard } from "@/widgets/dataset-labels";
 import type { RowValues } from "@/widgets/evaluation-report";
 
+import { figuresOf, FOUND, hasTab, purposeOf, tabOf, validationHint } from "../model/found";
+import { AnomaliesTab } from "./AnomaliesTab";
 import { CardTab } from "./CardTab";
+import { ClustersTab } from "./ClustersTab";
+import { CompareModels } from "./CompareModels";
 import { CompareTab } from "./CompareTab";
+import { DriftTab } from "./DriftTab";
 import { EvaluationTab } from "./EvaluationTab";
+import { FileScoreCard } from "./FileScoreCard";
+import { ForecastTab } from "./ForecastTab";
+import { QualityTab } from "./QualityTab";
+import { TogetherCard } from "./TogetherCard";
 import { TrainingCode } from "./TrainingCode";
 import { TrainingTab } from "./TrainingTab";
 import { TreesTab } from "./TreesTab";
@@ -66,12 +78,13 @@ function Detail({ node, versions, card }: DetailProps) {
   const { project, env, path, query } = useEnvironment();
   const instance = useInstanceAllowed();
   const client = useQueryClient();
+  const state = useQuery(nodeGetOptions({ path: { project, node }, query })).data?.state;
   const current = versions.find((version) => version.environments.includes(env));
   const [picked, setPicked] = useState<string | null>(null);
   const [compared, setCompared] = useState<string[]>([]);
   const [moving, setMoving] = useState<Version | null>(null);
   const [reading, setReading] = useState(false);
-  const [tab, setTab] = useState("versions");
+  const [chosen, setTab] = useState<string | null>(null);
   /** The row that the what-if form starts with. Without one it is a usual row. */
   const [start, setStart] = useState<RowValues | null>(null);
   const shown = versions.find((version) => version.snapshot.fingerprint === picked) ?? current ?? versions[0];
@@ -92,6 +105,10 @@ function Detail({ node, versions, card }: DetailProps) {
   });
   if (!shown) return null;
   const main = Object.keys(shown.metrics)[0] ?? "";
+  /** The name of the tab with what a model without a target found, or how its series go on. */
+  const found = FOUND[shown.task];
+  const tab = tabOf(chosen, shown.task);
+  const has = (name: string) => hasTab(name, shown.task);
   const forward = (version: Version) => !current || Number(version.version) > Number(current.version);
   const evaluation = shown.evaluations[0];
   const picks = versions.filter((version) => compared.includes(version.snapshot.fingerprint));
@@ -108,17 +125,30 @@ function Detail({ node, versions, card }: DetailProps) {
       <PageHeader
         title={<span className="font-mono">{node}</span>}
         badges={
-          current ? (
-            <StatusBadge tone="success">{`${env}: version ${current.version}`}</StatusBadge>
-          ) : (
-            <StatusBadge tone="neutral">{`No version in ${env}`}</StatusBadge>
-          )
+          <>
+            {current ? (
+              <StatusBadge tone="success">{`${env}: version ${current.version}`}</StatusBadge>
+            ) : (
+              <StatusBadge tone="neutral">{`No version in ${env}`}</StatusBadge>
+            )}
+            <TrustBadge trust={state?.trust ?? ""} />
+            {state && <AgeBadge state={state} />}
+          </>
         }
         description={
-          <>
-            Predicts <Name>{shown.target}</Name> from {count(shown.features.length)} features.{" "}
-            {shown.task === "classification" ? "A classifier." : "A regressor."}
-          </>
+          !shown.target ? (
+            purposeOf(shown)
+          ) : shown.task === "forecasting" ? (
+            <>
+              Forecasts <Name>{shown.target}</Name> from its past
+              {shown.features.length > 1 && ` and ${plural(shown.features.length - 1, "other column")}`}.
+            </>
+          ) : (
+            <>
+              Predicts <Name>{shown.target}</Name> from {count(shown.features.length)} features.{" "}
+              {shown.task === "classification" ? "A classifier." : "A regressor."}
+            </>
+          )
         }
         actions={
           <>
@@ -138,16 +168,23 @@ function Detail({ node, versions, card }: DetailProps) {
           </>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {state && <DeprecatedNote state={state} />}
+      <div data-guide="model-figures" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          [
-            `${main}, validation`,
-            metric(shown.metrics[main]),
-            `Version ${shown.version}, on rows it did not learn from`,
-          ],
-          evaluation
-            ? [`${main}, ${evaluation.node}`, metric(evaluation.metrics[main]), "On the held-out rows of the flow"]
-            : ["Evaluation", "–", "Add an evaluate transform to measure it"],
+          ...(!shown.target
+            ? figuresOf(shown)
+            : [
+                [`${main}, validation`, metric(shown.metrics[main]), validationHint(main, shown)],
+                evaluation
+                  ? [
+                      `${main}, ${evaluation.node}`,
+                      metric(evaluation.metrics[main]),
+                      evaluation.recorded
+                        ? "On predictions from before the truth was known"
+                        : "On the held-out rows of the flow",
+                    ]
+                  : ["Evaluation", "–", "Add an evaluate transform to measure it"],
+              ]),
           [
             "Checks",
             shown.checks.length
@@ -169,18 +206,35 @@ function Detail({ node, versions, card }: DetailProps) {
         ))}
       </div>
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
-        <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden">
+        <TabsList
+          data-guide="model-tabs"
+          variant="line"
+          className="max-w-full justify-start overflow-x-auto overflow-y-hidden"
+        >
+          {found && <TabsTrigger value="found">{found}</TabsTrigger>}
           <TabsTrigger value="versions">Versions</TabsTrigger>
-          <TabsTrigger value="training">Training</TabsTrigger>
-          <TabsTrigger value="evaluation">Evaluation</TabsTrigger>
-          <TabsTrigger value="explanations">Explanations</TabsTrigger>
-          <TabsTrigger value="what-if">What if</TabsTrigger>
+          {has("training") && <TabsTrigger value="training">Training</TabsTrigger>}
+          {has("evaluation") && <TabsTrigger value="evaluation">Evaluation</TabsTrigger>}
+          {has("explanations") && <TabsTrigger value="explanations">Explanations</TabsTrigger>}
+          {has("what-if") && <TabsTrigger value="what-if">What if</TabsTrigger>}
           {shown.trees > 0 && <TabsTrigger value="trees">Trees</TabsTrigger>}
           <TabsTrigger value="compare">
             Compare {picks.length > 1 && <span className="text-xs text-muted-foreground">{picks.length}</span>}
           </TabsTrigger>
+          {/* Without a target, nothing says later whether the model was right. */}
+          {has("quality") && <TabsTrigger value="quality">Quality</TabsTrigger>}
+          {has("drift") && <TabsTrigger value="drift">Drift</TabsTrigger>}
           <TabsTrigger value="card">Card</TabsTrigger>
         </TabsList>
+        <TabsContent value="found">
+          {shown.task === "forecasting" ? (
+            <ForecastTab key={shown.snapshot.fingerprint} node={node} version={shown} />
+          ) : shown.task === "clustering" ? (
+            <ClustersTab key={shown.snapshot.fingerprint} node={node} version={shown} />
+          ) : (
+            <AnomaliesTab key={shown.snapshot.fingerprint} node={node} version={shown} onTry={trying} />
+          )}
+        </TabsContent>
         <TabsContent value="versions">
           <VersionsTab
             node={node}
@@ -200,24 +254,34 @@ function Detail({ node, versions, card }: DetailProps) {
         <TabsContent value="evaluation">
           <EvaluationTab key={shown.snapshot.fingerprint} node={node} version={shown} part="measured" onTry={trying} />
         </TabsContent>
-        <TabsContent value="explanations">
+        <TabsContent value="explanations" className="space-y-4">
           <EvaluationTab key={shown.snapshot.fingerprint} node={node} version={shown} part="explained" onTry={trying} />
+          <TogetherCard key={`${shown.snapshot.fingerprint} pair`} node={node} version={shown} />
         </TabsContent>
-        <TabsContent value="what-if">
+        <TabsContent value="what-if" className="space-y-6">
           <WhatIfTab
             key={`${shown.snapshot.fingerprint} ${JSON.stringify(start)}`}
             node={node}
             version={shown}
             start={start}
           />
+          <FileScoreCard key={shown.snapshot.fingerprint} node={node} version={shown} />
         </TabsContent>
         <TabsContent value="trees">
           <TreesTab key={shown.snapshot.fingerprint} node={node} version={shown} />
         </TabsContent>
-        <TabsContent value="compare">
-          <CompareTab versions={picks} />
+        <TabsContent value="compare" className="space-y-6">
+          {(picks.length > 1 || !shown.evaluations.length) && <CompareTab versions={picks} />}
+          <CompareModels key={shown.snapshot.fingerprint} node={node} version={shown} versions={picks} />
         </TabsContent>
-        <TabsContent value="card">
+        <TabsContent value="quality">
+          <QualityTab node={node} main={main} />
+        </TabsContent>
+        <TabsContent value="drift">
+          <DriftTab node={node} />
+        </TabsContent>
+        <TabsContent value="card" className="space-y-6">
+          {state && <LabelsCard state={state} />}
           <CardTab node={node} version={shown} card={card} />
         </TabsContent>
       </Tabs>

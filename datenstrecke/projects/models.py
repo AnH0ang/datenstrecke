@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
     from datenstrecke.assistant.models import Conversation, LanguageModel
     from datenstrecke.connections.models import Channel, Connection
-    from datenstrecke.runs.models import CheckResult, Pointer, Run, Snapshot, TriggerState
+    from datenstrecke.runs.models import Alert, CheckResult, Pointer, Run, Snapshot, TriggerState, TriggerWebhook
 
 MAIN = "main"
 PROD = "prod"
@@ -23,6 +23,8 @@ class Project(BaseModel):
     """A git repository. The unit of collaboration and access."""
 
     # Reverse relations, which Django adds at run time.
+    alerts: "RelatedManager[Alert]"
+    branch_approvals: "RelatedManager[BranchApproval]"
     channels: "RelatedManager[Channel]"
     check_results: "RelatedManager[CheckResult]"
     connections: "RelatedManager[Connection]"
@@ -32,6 +34,7 @@ class Project(BaseModel):
     runs: "RelatedManager[Run]"
     snapshots: "RelatedManager[Snapshot]"
     trigger_states: "RelatedManager[TriggerState]"
+    trigger_webhooks: "RelatedManager[TriggerWebhook]"
 
     slug = models.CharField(
         max_length=64,
@@ -49,6 +52,8 @@ class Project(BaseModel):
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    demo = models.BooleanField(default=False)
+    """Whether a newcomer looks around in it. Each person has one at most."""
 
     def __str__(self) -> str:
         return self.slug
@@ -82,6 +87,23 @@ class MergeRequest(BaseModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["project", "branch"], condition=models.Q(status="open"), name="merge_request_one_open"
+            )
+        ]
+
+
+class BranchApproval(BaseModel):
+    """Somebody has looked at a branch and wants it published. That counts for one commit: a newer one needs another."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="branch_approvals")
+    branch = models.CharField(max_length=128)
+    commit = models.CharField(max_length=40)
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    comment = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "branch", "commit", "reviewer"], name="branch_approval_one_per_reviewer"
             )
         ]
 

@@ -1,0 +1,118 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { useEnvironment } from "@/entities/environment";
+import {
+  errorText,
+  triggerListOptions,
+  type TriggerListOutputTriggers,
+  triggerWebhookCreateMutation,
+  triggerWebhookDeleteMutation,
+} from "@/shared/api";
+import { ActionButton, Ago, Confirm, CopyField, Name } from "@/shared/kit";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+
+type Props = { trigger: TriggerListOutputTriggers | undefined; blocked: string | undefined; onClose: () => void };
+
+/** Makes the address that starts a trigger, shows it once, and takes it back. */
+export const WebhookDialog = ({ trigger, ...props }: Props) => (
+  <Dialog open={trigger !== undefined} onOpenChange={(open) => !open && props.onClose()}>
+    <DialogContent className="sm:max-w-140">{trigger && <Address trigger={trigger} {...props} />}</DialogContent>
+  </Dialog>
+);
+
+function Address({ trigger, blocked, onClose }: Props & { trigger: TriggerListOutputTriggers }) {
+  const { path } = useEnvironment();
+  const client = useQueryClient();
+  const [leaving, setLeaving] = useState(false);
+  const options = {
+    onSuccess: () => void client.invalidateQueries({ queryKey: triggerListOptions({ path }).queryKey }),
+    onError: (error: unknown) => toast.error(errorText(error)),
+  };
+  const make = useMutation({ ...triggerWebhookCreateMutation(), ...options });
+  const remove = useMutation({
+    ...triggerWebhookDeleteMutation(),
+    ...options,
+    onSuccess: () => {
+      options.onSuccess();
+      toast.success("The address no longer works");
+      onClose();
+    },
+  });
+  const target = { path: { ...path, name: trigger.name } };
+  const known = trigger.webhook_address;
+  const pending = make.isPending || remove.isPending;
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>
+          Address of <Name>{trigger.name}</Name>
+        </DialogTitle>
+        <DialogDescription>
+          A POST request to it starts this trigger, without a token. Whoever has the address can also choose the
+          parameters of the project for that run, and nothing else.
+        </DialogDescription>
+      </DialogHeader>
+      {make.data ? (
+        <div className="space-y-4">
+          <Alert>
+            <AlertTitle>Copy it now</AlertTitle>
+            <AlertDescription>It cannot be shown again. If you lose it, make a new one.</AlertDescription>
+          </Alert>
+          <CopyField id="webhook-address" label="Address" text={make.data.url} />
+          <CopyField id="webhook-example" label="Example" text={exampleOf(make.data.url, trigger.params)} />
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {known ? (
+            <>
+              {known.created_by} made one <Ago at={known.created_at} />.{" "}
+              {known.used_at ? (
+                <>
+                  The last call came <Ago at={known.used_at} />.
+                </>
+              ) : (
+                "Nobody has called it yet."
+              )}{" "}
+              A new address takes its place at once.
+            </>
+          ) : (
+            "It has no address yet."
+          )}
+        </p>
+      )}
+      <DialogFooter>
+        {make.data ? (
+          <Button onClick={onClose}>Done</Button>
+        ) : (
+          <>
+            {known && (
+              <ActionButton variant="destructive" blocked={blocked} disabled={pending} onClick={() => setLeaving(true)}>
+                Take it back
+              </ActionButton>
+            )}
+            <ActionButton blocked={blocked} disabled={pending} onClick={() => make.mutate(target)}>
+              {known ? "Make a new address" : "Make an address"}
+            </ActionButton>
+          </>
+        )}
+      </DialogFooter>
+      <Confirm
+        open={leaving}
+        onOpenChange={setLeaving}
+        title={`Take back the address of ${trigger.name}?`}
+        description="It stops working at once, and whoever calls it gets an error. The same address cannot come back, only a new one."
+        action="Take it back"
+        destructive
+        onConfirm={() => remove.mutate(target)}
+      />
+    </>
+  );
+}
+
+/** For a shell, where a quote inside the quotes needs an escape. */
+const exampleOf = (url: string, params: Record<string, string>) =>
+  `curl --request POST --header "Content-Type: application/json" --data '${JSON.stringify({ params }).replaceAll("'", "'\\''")}' "${url}"`;

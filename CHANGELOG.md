@@ -1,5 +1,88 @@
 # Changelog
 
+## [0.6.0](https://github.com/AnH0ang/datenstrecke/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* Let newcomers start by themselves, with a demo project and a guide ([#129](https://github.com/AnH0ang/datenstrecke/issues/129)) ([7342bc9](https://github.com/AnH0ang/datenstrecke/commit/7342bc9944e53a58cec35ec9019e36dd348d53ab))
+
+## [0.5.0](https://github.com/AnH0ang/datenstrecke/compare/v0.4.0...v0.5.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* The modules of `datenstrecke.engine` have new paths, such as `datenstrecke.transforms`, `datenstrecke.ops`, `datenstrecke.checks` and `datenstrecke.connections.types`. A plugin has to import from there, and so does a forecast notebook that was exported before.
+
+### Features
+
+* Add an example project that forecasts the sales of a bakery ([#107](https://github.com/AnH0ang/datenstrecke/issues/107)) ([25ec02c](https://github.com/AnH0ang/datenstrecke/commit/25ec02c5492ec86a47e504ce75ec05fc4ba16d09))
+* Invite people, and look after accounts and runs of a team ([#123](https://github.com/AnH0ang/datenstrecke/issues/123)) ([50933f4](https://github.com/AnH0ang/datenstrecke/commit/50933f4550bc08a43ebdd1ddaa84c7b81a2068a0))
+* Let people check what the assistant says and does ([#121](https://github.com/AnH0ang/datenstrecke/issues/121)) ([591a863](https://github.com/AnH0ang/datenstrecke/commit/591a86311bf6530d093cf7ed3556be38572d8c0b))
+* Make reports something that people use ([#124](https://github.com/AnH0ang/datenstrecke/issues/124)) ([aef1627](https://github.com/AnH0ang/datenstrecke/commit/aef1627ce0a1094f057c509b9a0d6dcddcd41db2))
+* Prove a change before people rely on it ([#120](https://github.com/AnH0ang/datenstrecke/issues/120)) ([9cf7717](https://github.com/AnH0ang/datenstrecke/commit/9cf77179b2f844ff281c2a98f02d4ed3149e9134))
+* Read from more places, and share data and connections between projects ([#125](https://github.com/AnH0ang/datenstrecke/issues/125)) ([a8448a7](https://github.com/AnH0ang/datenstrecke/commit/a8448a7cbab68acee36ae31af9752dd00310a8d9))
+* Start the Studio with one command, and help newcomers ([#113](https://github.com/AnH0ang/datenstrecke/issues/113)) ([4784db0](https://github.com/AnH0ang/datenstrecke/commit/4784db08b98fc04244fedd564f2d72ad65fef564))
+* Take friction out of everyday work in the Studio ([#122](https://github.com/AnH0ang/datenstrecke/issues/122)) ([43ddb66](https://github.com/AnH0ang/datenstrecke/commit/43ddb6661fa57cf10465cd709fd71a15efb26607))
+
+
+### Bug Fixes
+
+* Close gaps in who can open an account and give roles ([#119](https://github.com/AnH0ang/datenstrecke/issues/119)) ([a54a674](https://github.com/AnH0ang/datenstrecke/commit/a54a6740bb1edd5eec2eda746766ac75c0cd30cd))
+* End every run, warn before edits are lost, and close a gap in reviews ([#117](https://github.com/AnH0ang/datenstrecke/issues/117)) ([266691a](https://github.com/AnH0ang/datenstrecke/commit/266691aa01d4b2bcb6e20de936e4240513eb8db4))
+* Keep the plan of a build inside of its project ([#118](https://github.com/AnH0ang/datenstrecke/issues/118)) ([c6c9a9f](https://github.com/AnH0ang/datenstrecke/commit/c6c9a9fc0161cfaf1f44852db343f28fc1275d2b))
+* Let the workers start again ([#114](https://github.com/AnH0ang/datenstrecke/issues/114)) ([562a284](https://github.com/AnH0ang/datenstrecke/commit/562a2843d93a9dcf3ab82ee13220f19c56293f2a))
+
+
+### Code Refactoring
+
+* Split the engine over the apps ([#112](https://github.com/AnH0ang/datenstrecke/issues/112)) ([84f665f](https://github.com/AnH0ang/datenstrecke/commit/84f665f26585186bc25e1ce84aebbab4728b4bcb))
+
+## [0.4.0](https://github.com/AnH0ang/datenstrecke/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* Add a Helm chart for Kubernetes ([#71](https://github.com/AnH0ang/datenstrecke/issues/71)) ([747a2bf](https://github.com/AnH0ang/datenstrecke/commit/747a2bfa1b0aa33e84babf64a574986eb95a0296))
+* Add reports, more kinds of charts and downloads of query results ([#92](https://github.com/AnH0ang/datenstrecke/issues/92)) ([f839815](https://github.com/AnH0ang/datenstrecke/commit/f839815bfc4766b2d31b925dc637d98a0e327dc9))
+* Add reports, more kinds of charts and downloads of query results ([#92](https://github.com/AnH0ang/datenstrecke/issues/92)) ([f839815](https://github.com/AnH0ang/datenstrecke/commit/f839815bfc4766b2d31b925dc637d98a0e327dc9))
+* Add steps for time, addresses and lists, and joins and filters with more conditions ([#94](https://github.com/AnH0ang/datenstrecke/issues/94)) ([bc46e04](https://github.com/AnH0ang/datenstrecke/commit/bc46e0436f16e89a338311297119785a7d3086ed))
+* Add steps for time, addresses and lists, and joins and filters with more conditions ([#94](https://github.com/AnH0ang/datenstrecke/issues/94)) ([bc46e04](https://github.com/AnH0ang/datenstrecke/commit/bc46e0436f16e89a338311297119785a7d3086ed))
+* Change packages in the Studio, use plugins there, search in code, and copy projects ([a9059fc](https://github.com/AnH0ang/datenstrecke/commit/a9059fc2c725572e838698819dd047648e3325e9))
+* Check statistics, tolerances, keys and what is usual ([#86](https://github.com/AnH0ang/datenstrecke/issues/86)) ([4f2b073](https://github.com/AnH0ang/datenstrecke/commit/4f2b073399c5589c1051d3704ee1cfc29e999f10))
+* Check statistics, tolerances, keys and what is usual ([#86](https://github.com/AnH0ang/datenstrecke/issues/86)) ([4f2b073](https://github.com/AnH0ang/datenstrecke/commit/4f2b073399c5589c1051d3704ee1cfc29e999f10))
+* Compare snapshots, open older ones, and follow a column ([#91](https://github.com/AnH0ang/datenstrecke/issues/91)) ([088288d](https://github.com/AnH0ang/datenstrecke/commit/088288d792ecfd94318b43d679c9c7258215b93d))
+* Compare snapshots, open older ones, and follow a column ([#91](https://github.com/AnH0ang/datenstrecke/issues/91)) ([088288d](https://github.com/AnH0ang/datenstrecke/commit/088288d792ecfd94318b43d679c9c7258215b93d))
+* **engine:** Read web services and SFTP servers, and merge into database tables ([#90](https://github.com/AnH0ang/datenstrecke/issues/90)) ([15f0777](https://github.com/AnH0ang/datenstrecke/commit/15f07776ddf21588a9ecc1311754a811246caa6f))
+* Find clusters and anomalies without a target ([#98](https://github.com/AnH0ang/datenstrecke/issues/98)) ([d130b6d](https://github.com/AnH0ang/datenstrecke/commit/d130b6d41956e2f8abe37737c45cdfc8910efebe))
+* Find clusters and anomalies without a target ([#98](https://github.com/AnH0ang/datenstrecke/issues/98)) ([d130b6d](https://github.com/AnH0ang/datenstrecke/commit/d130b6d41956e2f8abe37737c45cdfc8910efebe))
+* Forecast series over time ([#103](https://github.com/AnH0ang/datenstrecke/issues/103)) ([7f6aea7](https://github.com/AnH0ang/datenstrecke/commit/7f6aea7be9706eb859fc258a512f5078b1ece83e))
+* Install and update a server from one downloaded Compose file ([#69](https://github.com/AnH0ang/datenstrecke/issues/69)) ([7c1edf6](https://github.com/AnH0ang/datenstrecke/commit/7c1edf65082da113be1515704cbaab8852ef3659))
+* Label datasets, ask for a second person, search all projects, and serve metrics ([#97](https://github.com/AnH0ang/datenstrecke/issues/97)) ([c47a457](https://github.com/AnH0ang/datenstrecke/commit/c47a457233e0fe1ac09a7dd99ada4e66d7c9d1c3))
+* Label datasets, ask for a second person, search all projects, and serve metrics ([#97](https://github.com/AnH0ang/datenstrecke/issues/97)) ([c47a457](https://github.com/AnH0ang/datenstrecke/commit/c47a457233e0fe1ac09a7dd99ada4e66d7c9d1c3))
+* Let everybody choose how the Studio looks ([#84](https://github.com/AnH0ang/datenstrecke/issues/84)) ([0d94732](https://github.com/AnH0ang/datenstrecke/commit/0d94732a73a11377cad31730bf9883f4bac0cd1c))
+* Let people sign in with Google, GitHub and GitLab ([#65](https://github.com/AnH0ang/datenstrecke/issues/65)) ([9206c6c](https://github.com/AnH0ang/datenstrecke/commit/9206c6c8c2c039ec2f44d4d18c48e162831c8024))
+* Let the assistant explain failed runs, keep several chats and write descriptions ([#95](https://github.com/AnH0ang/datenstrecke/issues/95)) ([14ded17](https://github.com/AnH0ang/datenstrecke/commit/14ded17a51e8ba27ed0f6f097613d70028f77555))
+* Let the assistant explain failed runs, keep several chats and write descriptions ([#95](https://github.com/AnH0ang/datenstrecke/issues/95)) ([14ded17](https://github.com/AnH0ang/datenstrecke/commit/14ded17a51e8ba27ed0f6f097613d70028f77555))
+* Prepare each feature by its own settings ([#87](https://github.com/AnH0ang/datenstrecke/issues/87)) ([d503d04](https://github.com/AnH0ang/datenstrecke/commit/d503d04f5a465787e28a3e1df72a175c5c2c2080))
+* Prepare each feature by its own settings ([#87](https://github.com/AnH0ang/datenstrecke/issues/87)) ([d503d04](https://github.com/AnH0ang/datenstrecke/commit/d503d04f5a465787e28a3e1df72a175c5c2c2080))
+* Start builds on an event, and tell each problem once ([#88](https://github.com/AnH0ang/datenstrecke/issues/88)) ([37fda5e](https://github.com/AnH0ang/datenstrecke/commit/37fda5e9c974fa5e07b0fca84bc0e77ef8831682))
+* Start builds on an event, and tell each problem once ([#88](https://github.com/AnH0ang/datenstrecke/issues/88)) ([37fda5e](https://github.com/AnH0ang/datenstrecke/commit/37fda5e9c974fa5e07b0fca84bc0e77ef8831682))
+* Watch models for drift and quality, and compare them on the same rows ([#99](https://github.com/AnH0ang/datenstrecke/issues/99)) ([ec9149e](https://github.com/AnH0ang/datenstrecke/commit/ec9149e5913edd06c110dca82c3de1a377109701))
+* Watch models for drift and quality, and compare them on the same rows ([#99](https://github.com/AnH0ang/datenstrecke/issues/99)) ([ec9149e](https://github.com/AnH0ang/datenstrecke/commit/ec9149e5913edd06c110dca82c3de1a377109701))
+
+
+### Bug Fixes
+
+* **engine:** Let init lock a new project, and install from PyPI in the docs ([#68](https://github.com/AnH0ang/datenstrecke/issues/68)) ([735e60d](https://github.com/AnH0ang/datenstrecke/commit/735e60dd46bc4641582df44de00d3cc55b28d3c7))
+* Keep the checks and approvals of a forced build apart, and correct older defects ([#101](https://github.com/AnH0ang/datenstrecke/issues/101)) ([da4433d](https://github.com/AnH0ang/datenstrecke/commit/da4433d2b45a5a3afc0e2f212e2b81fa6e4fa1f0))
+* Make the controls of the Studio look alike ([#83](https://github.com/AnH0ang/datenstrecke/issues/83)) ([3b8f19e](https://github.com/AnH0ang/datenstrecke/commit/3b8f19ea0b5f7bf3f10d86895919d15ff1317f5d))
+* Send every notification, and use the date and mail server that were set ([#85](https://github.com/AnH0ang/datenstrecke/issues/85)) ([33e3d5f](https://github.com/AnH0ang/datenstrecke/commit/33e3d5fd08688443c9c412857abf59f3fab09d5b))
+* **server:** Give uv only the variables that it needs ([a9059fc](https://github.com/AnH0ang/datenstrecke/commit/a9059fc2c725572e838698819dd047648e3325e9))
+* Show the graph of a project with a transpose step ([#93](https://github.com/AnH0ang/datenstrecke/issues/93)) ([a409297](https://github.com/AnH0ang/datenstrecke/commit/a409297c32c6067d26c647c14fb004c9a0c5d9d7))
+* Show the graph of a project with a transpose step ([#93](https://github.com/AnH0ang/datenstrecke/issues/93)) ([a409297](https://github.com/AnH0ang/datenstrecke/commit/a409297c32c6067d26c647c14fb004c9a0c5d9d7))
+* Six small bugs in the canvas, the plan for prod and deleted projects ([#104](https://github.com/AnH0ang/datenstrecke/issues/104)) ([b879380](https://github.com/AnH0ang/datenstrecke/commit/b87938026140527daa87ea12bf5cedfdda0a5f43))
+
 ## [0.3.0](https://github.com/AnH0ang/datenstrecke/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 

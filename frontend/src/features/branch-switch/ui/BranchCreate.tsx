@@ -26,9 +26,9 @@ export function BranchCreate({ open, onOpenChange, start = "main", suggestion = 
     onSuccess: async ({ name: created }) => {
       await client.invalidateQueries({ queryKey: branchListQueryKey({ path }) });
       onOpenChange(false);
-      toast.success(`Switched to the new branch ${created}`);
+      toast.success(`${created} is created`);
       if (onCreated) onCreated(created);
-      else await navigate({ to: ".", params: { project }, search: (search: object) => ({ ...search, env: created }) });
+      else void navigate({ to: ".", params: { project }, search: (search: object) => ({ ...search, env: created }) });
     },
   });
   const form = useAppForm({

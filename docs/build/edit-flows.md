@@ -62,7 +62,7 @@ To choose the place yourself, drag a line from the plus into empty space. The pl
 The Studio puts the new transform near that place and keeps it clear of the other nodes. When the canvas shows groups, or all flows at once, the Studio chooses the place.
 
 The picker starts with the tab **Suggested**, which holds the transforms that are likeliest to come next, the best first. The order depends on the dataset: a part of a split that's meant for training suggests `train`, and any other part suggests `evaluate`. The more your project grows, the more its own habits count. A hint such as **6× after a table** says how often the project has done the same.
-The other tabs hold the rest: **Steps and code**, **Rows**, **Combine**, **Reshape**, **Models**, and **Connections**.
+The other tabs hold the rest: **Steps and code**, **Rows**, **Combine**, **Reshape**, **Models**, and **Connections**. Transforms that a [plugin](plugins.md) adds are under **From packages**.
 You can also type what you want to do. For example, `duplicates` finds `unique`, and `polygon` finds `join_area`.
 
 To add a dataset, or a transform that reads nothing yet, click **Add** on the toolbar. It opens the same picker with **dataset** as one more choice. If a dataset is selected, a new transform reads it.
@@ -101,7 +101,7 @@ The rows are kept in the flow file, so they have a history and are published wit
 
     | Node | The inspector shows |
     | --- | --- |
-    | A dataset | **Settings**, with the description, where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. **Checks**. See [Check your data](checks.md). |
+    | A dataset | **Settings**, with the description, the [owner, tags, and label](../operate/datasets.md#say-who-answers-for-a-dataset), where it lives, and whether it keeps a snapshot. **Schema**, with a description for each column. The [assistant](assistant.md#write-missing-descriptions) can propose them. **Checks**. See [Check your data](checks.md). |
     | A transform | **Form**, with its inputs and outputs first, and then the settings of its type. For a transform of rows, such as `query`, `join`, or `sql`, **Code** shows it as Polars code. A `python` transform opens with its **Code**, which you [edit in place](python-steps.md#write-the-code-in-the-studio). |
 
     Both also have a **YAML** tab with the entry of the node in its file.
@@ -169,11 +169,55 @@ No build runs a disabled transform, also not when it's named as a target. The ca
 
 To enable it again, press <kbd>D</kbd> once more. Disabling is saved in the flow file as `enabled: false`, so it's published with the branch.
 
+## Search on the canvas
+
+To find nodes, press <kbd>/</kbd> or click the search field of the toolbar, and type a part of what you look for. The search looks at everything that a node holds:
+
+- Its name, its type, its description, and its columns
+- The steps of a `query` transform with their expressions, the SQL of a `sql` transform, and every other setting
+- The checks of a dataset
+- The Python code of a transform, also when it stands in a file of the project
+
+What doesn't fit fades. A bar above the toolbar says how many hits there are:
+
+- **To step through the hits**, press <kbd>Enter</kbd>, or <kbd>Shift+Enter</kbd> to go back. The canvas moves to each hit and selects it, also when it was hidden or collapsed. The bar says where in the node the text is, such as **in step 2, Add columns**.
+- **To see only nodes in some state**, click **Failed**, **Stale**, **Disabled**, or **Warnings**. Each says how many there are. This also works without a text. A transform and the datasets that it writes count as one.
+- **To end the search**, press <kbd>Esc</kbd> in the search field, or close the bar.
+
+If you look at one flow, the bar also says how many hits are in the others. Click the number of stale steps in the top left corner of the canvas to find them.
+
+The address of the page holds the search, so you can send it to a teammate.
+
+## Group nodes
+
+A group is a frame around datasets and transforms that belong together. It changes nothing in the data, and nothing is built again.
+
+1. Select the nodes. To select several, hold <kbd>Shift</kbd> and drag a box around them.
+1. Press <kbd>Cmd+G</kbd>, or click **Group** in their menu.
+1. Enter a name, and then click **Group**.
+
+A group can hold other groups. To put one into another, name both with a slash between them: `sales/cleaning` is the group `cleaning` in the group `sales`. In the flow file, this path stands in the field `group` of each node:
+
+```yaml title="flows/main.yaml"
+transforms:
+  drop_duplicates:
+    type: unique
+    group: sales/cleaning
+```
+
+The menu in the frame of a group acts on everything in it, at every level:
+
+- **Build**, **Build with everything after**, and **Disable** take all nodes of the group.
+- **Rename or move** gives the group another name, or another path to move it into another group.
+- **Ungroup** takes only this frame away. Its nodes and the groups in it go into the group around it.
+
+If a group holds nothing but one other group, the two share a frame.
+
 ## Show less of a large flow
 
 Everything in this section affects only what your browser shows.
 
-- **To collapse a group**, click the arrow in its frame. The group becomes one card, which shows the worst state of its members. To expand it, click the card. **Collapse all groups** is in the **More** menu of the toolbar.
+- **To collapse a group**, click the arrow in its frame. The group becomes one card, which hides everything in it, also other groups, and shows the worst state of its members. To expand it, click the card. **Collapse all groups** is in the **More** menu of the toolbar.
 - **To hide everything before or after a node**, select it and press <kbd>[</kbd> or <kbd>]</kbd>, or use its menu. A number at the corner of the node says how many nodes are hidden there. To bring them back, click the number.
 
 ![The canvas with a note beside the dataset features_binned, a hatched disabled transform, and a number for the nodes that are hidden after features_binned](../images/canvas-views.png)
@@ -216,6 +260,7 @@ To edit any file of the project, including Python files and tests, click **Files
 ## Save your edits
 
 Edits stay in your browser until you save them. A build doesn't include unsaved edits.
+You can visit other pages of the project in between. Before you switch to another branch or project, or close the tab, the Studio asks whether to discard them.
 
 1. Click **Save**.
 1. In the **Message** field, enter what changes, and why.
@@ -225,11 +270,22 @@ Edits stay in your browser until you save them. A build doesn't include unsaved 
 
 The Studio writes one commit with the changed files to your branch. `prod` doesn't change before you [publish the branch](../operate/publish.md).
 
-If somebody saved a newer version of a file while you edited it, the dialog offers **Merge it into my edit**. If both sides changed the same lines, resolve the marked places in the YAML view, and then save again.
+### When somebody else saves the same branch
+
+Without unsaved edits, the canvas shows the newer version within half a minute.
+
+With unsaved edits, your version stays, and a bar above the canvas says who saved and when:
+
+- **See the change** shows what is different, file by file, and the messages of the commits.
+- **Take it into my edit** puts your edits on top of the newer version. Nothing is saved yet, so you can look at the result first.
+
+If you save without taking it, files that only one of you changed are no problem. For a file that both changed, the **Save** dialog offers **Merge it into my edit**.
+
+In both cases, changes to different lines are merged. If both sides changed the same lines, resolve the marked places in the YAML view, and then save. **Undo** never goes back behind the newer version, so nobody's work is lost by accident.
 
 ## Work faster with the keyboard
 
-To find a page, a node, or an action, press <kbd>Cmd+K</kbd>. The command bar opens.
+To find a page, a node, or an action, press <kbd>Cmd+K</kbd>. The command bar opens. It also finds the [datasets of other projects](../operate/datasets.md#search-all-projects).
 
 ![The command bar with the actions for the selected node, most of them with a keyboard shortcut](../images/command-bar.png)
 
@@ -248,7 +304,7 @@ While the canvas has the focus, the following single keys work:
 | <kbd>Cmd+V</kbd> | Add copied cells as a table, or copied nodes |
 | <kbd>F</kbd> | Fit the graph to the window |
 | <kbd>Y</kbd> | Show or hide the YAML |
-| <kbd>/</kbd> | Search on the canvas by name, column, or type |
+| <kbd>/</kbd> | [Search on the canvas](#search-on-the-canvas) |
 | Arrow keys | Move the selection to what a node comes from, to what comes from it, or to a neighbor |
 | <kbd>Esc</kbd> | Clear the selection |
 

@@ -38,7 +38,7 @@ export function DataSelect({
     .filter((node) => node.role === "dataset" && !except.includes(node.name) && (!kind || node.kind === kind))
     .map((node) => ({
       value: node.name,
-      hint: node.writer ? `from ${node.writer.name}` : textOf(node.value.connection, node.kind),
+      hint: node.writer ? `from ${node.writer.name}` : textOf(node.value.connection ?? node.value.dataset, node.kind),
       icon: <NodeIcon type={node.kind} className="size-3.5 opacity-60" />,
     }));
   return <Combobox value={value} onChange={onChange} options={options} placeholder={placeholder} {...common} />;
@@ -171,20 +171,20 @@ export function ColumnsSelect({
               <CommandList>
                 <CommandEmpty>No {noun} left</CommandEmpty>
                 <CommandGroup>
-                  {left.length > 1 && !search && (
+                  {left.length > 1 && !search && noun !== "tag" && (
                     <CommandItem onSelect={() => onChange([...value, ...left.map((column) => column.name)])}>
                       Add all {left.length}
                     </CommandItem>
                   )}
                   {left.map((column) => (
                     <CommandItem key={column.name} value={column.name} onSelect={() => toggle(column.name)}>
-                      <span className="truncate font-mono text-[13px]">{column.name}</span>
+                      <span className="truncate font-mono text-[0.8125rem]">{column.name}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{column.type}</span>
                     </CommandItem>
                   ))}
                   {search && !known.has(search) && (
                     <CommandItem value={search} onSelect={() => toggle(search)}>
-                      Use <span className="font-mono text-[13px]">{search}</span>
+                      Use <span className="font-mono text-[0.8125rem]">{search}</span>
                     </CommandItem>
                   )}
                 </CommandGroup>
@@ -221,7 +221,7 @@ export function TextInput({
     <Input
       {...rest}
       aria-invalid={invalid}
-      className={cn("font-mono text-[13px] md:text-[13px]", className)}
+      className={cn("font-mono text-[0.8125rem] md:text-[0.8125rem]", className)}
       value={draft ?? value}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}

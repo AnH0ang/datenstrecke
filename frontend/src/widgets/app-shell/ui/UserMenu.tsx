@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, UserIcon } from "lucide-react";
+import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon, UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useSession } from "@/entities/session";
 import { errorText, sessionDeleteMutation } from "@/shared/api";
-import { setTheme, type Theme, useTheme } from "@/shared/lib/theme";
+import { type Appearance, setAppearance, useAppearance } from "@/shared/lib/appearance";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import {
   DropdownMenu,
@@ -28,7 +28,7 @@ const initials = (name: string) =>
 
 export function UserMenu() {
   const { data } = useSession();
-  const { theme } = useTheme();
+  const mode = useAppearance((state) => state.mode);
   const client = useQueryClient();
   const signOut = useMutation({
     ...sessionDeleteMutation(),
@@ -63,9 +63,17 @@ export function UserMenu() {
               <UserIcon /> Account and tokens
             </Link>
           </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/appearance">
+              <PaletteIcon /> Appearance
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Theme</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Mode</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={mode}
+            onValueChange={(value) => setAppearance({ mode: value as Appearance["mode"] })}
+          >
             <DropdownMenuRadioItem value="system">
               <MonitorIcon /> System
             </DropdownMenuRadioItem>

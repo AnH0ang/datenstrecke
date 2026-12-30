@@ -1,13 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ClockIcon, FolderKanbanIcon, LayoutGridIcon, ListIcon, PlusIcon, SearchIcon, StarIcon } from "lucide-react";
-import { useState } from "react";
+import {
+  ClockIcon,
+  CopyPlusIcon,
+  FolderKanbanIcon,
+  LayoutGridIcon,
+  ListIcon,
+  PlusIcon,
+  SearchIcon,
+  StarIcon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { RunBadge } from "@/entities/run";
-import { useInstanceAllowed } from "@/entities/session";
+import { useInstanceAllowed, useSession } from "@/entities/session";
+import { ProjectCopy } from "@/features/project-copy";
 import { projectListOptions, type ProjectRow } from "@/shared/api";
-import { ActionButton, Ago, EmptyState, IconButton, Loaded, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
+import {
+  ActionButton,
+  Ago,
+  EmptyState,
+  IconButton,
+  Loaded,
+  MarkdownLine,
+  Page,
+  PageHeader,
+  popAt,
+  StatusBadge,
+} from "@/shared/kit";
 import { plural } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
@@ -15,12 +36,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-import { NewProject } from "./NewProject";
+import { NewProject, type Way } from "./NewProject";
+import { Welcome } from "./Welcome";
 
 const Health = ({ project }: { project: ProjectRow }) => {
   const { last_run: run, failing_checks: failing, waiting } = project.health;
   return (
     <div className="flex flex-wrap gap-1.5">
+      {project.demo && <StatusBadge tone="info">Demo</StatusBadge>}
       {run ? (
         <RunBadge status={run.status} waiting={waiting > 0} />
       ) : (
@@ -47,14 +70,29 @@ const LastRun = ({ project }: { project: ProjectRow }) =>
 export function ProjectListPage() {
   const projects = useQuery({ ...projectListOptions(), refetchInterval: 15_000 });
   const allowed = useInstanceAllowed();
-  const [creating, setCreating] = useState(false);
+  const { data: session } = useSession();
+  // The guide leads here with the dialog open.
+  const { new: asked = false } = useSearch({ from: "/_app/" });
+  const navigate = useNavigate({ from: "/" });
+  const [way, setWay] = useState<Way | null>(asked ? "empty" : null);
+  const [start, setStart] = useState<Way>(way ?? "git");
+  const open = (from: Way) => {
+    setStart(from);
+    setWay(from);
+  };
+  useEffect(() => {
+    if (!asked) return;
+    open("empty");
+    void navigate({ search: {}, replace: true });
+  }, [asked, navigate]);
+  const [copying, setCopying] = useState<ProjectRow | null>(null);
   const [search, setSearch] = useState("");
   const [view, setView] = useStored<"grid" | "list">("projects-view", "grid");
   const [stars, setStars] = useStored<string[]>("projects-starred", []);
   const star = (slug: string) =>
     setStars(stars.includes(slug) ? stars.filter((item) => item !== slug) : [...stars, slug]);
   const create = (
-    <ActionButton blocked={allowed("project:create")} onClick={() => setCreating(true)}>
+    <ActionButton blocked={allowed("project:create")} onClick={() => open("git")}>
       <PlusIcon /> New project
     </ActionButton>
   );
@@ -70,6 +108,30 @@ export function ProjectListPage() {
       <StarIcon className={cn(stars.includes(slug) ? "fill-main" : "text-muted-foreground")} />
     </IconButton>
   );
+  const Copy = ({ project, className }: { project: ProjectRow; className?: string }) => (
+    <IconButton
+      label={`Copy ${project.slug}`}
+      blocked={allowed("project:create")}
+      className={cn("relative z-10 text-muted-foreground", className)}
+      onClick={(event) => {
+        event.preventDefault();
+        setCopying(project);
+      }}
+    >
+      <CopyPlusIcon />
+    </IconButton>
+  );
+  const dialog = (
+    <NewProject key={start} start={start} open={way !== null} onOpenChange={(stays) => !stays && setWay(null)} />
+  );
+  if (projects.data?.projects.length === 0 && !allowed("project:create")) {
+    return (
+      <>
+        <Welcome onNew={open} />
+        {dialog}
+      </>
+    );
+  }
   return (
     <Page>
       <PageHeader
@@ -79,17 +141,11 @@ export function ProjectListPage() {
       />
       <Loaded query={projects}>
         {({ projects: all }) => {
-          if (!all.length && allowed("project:create")) {
-            return (
-              <EmptyState icon={FolderKanbanIcon} title="No access yet">
-                Ask an administrator to add you to a project.
-              </EmptyState>
-            );
-          }
           if (!all.length) {
             return (
-              <EmptyState icon={FolderKanbanIcon} title="No projects yet" action={create}>
-                Start with the churn example. It trains a model on demo data, and every part of it can be changed.
+              <EmptyState icon={FolderKanbanIcon} title="No access yet">
+                Ask an administrator to add {session?.user?.email || "you"} to a project, or to give you the role
+                project-creator. This page then shows what you can open.
               </EmptyState>
             );
           }
@@ -147,7 +203,7 @@ export function ProjectListPage() {
                         <div className="flex items-center justify-between gap-2">
                           <CardTitle className="truncate font-mono text-base">
                             <Link
-                              to="/projects/$project"
+                              to="/projects/$project/overview"
                               params={{ project: project.slug }}
                               search={{}}
                               className="after:absolute after:inset-0"
@@ -156,10 +212,13 @@ export function ProjectListPage() {
                             </Link>
                           </CardTitle>
                           {/* As tall as the title, with the star itself at the edge of the text below. */}
-                          <Star slug={project.slug} className="-my-1 -mr-2" />
+                          <span className="-my-1 -mr-2 flex shrink-0">
+                            <Copy project={project} />
+                            <Star slug={project.slug} />
+                          </span>
                         </div>
                         <CardDescription className="line-clamp-2 min-h-10">
-                          {project.description || "No description"}
+                          <MarkdownLine text={project.description || "No description"} />
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4 px-5 py-4">
@@ -182,7 +241,7 @@ export function ProjectListPage() {
                         <TableHead>Project</TableHead>
                         <TableHead>prod</TableHead>
                         <TableHead>Last run</TableHead>
-                        <TableHead className="w-12" />
+                        <TableHead className="w-20" />
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -190,14 +249,16 @@ export function ProjectListPage() {
                         <TableRow key={project.slug} className="h-14">
                           <TableCell className="max-w-md">
                             <Link
-                              to="/projects/$project"
+                              to="/projects/$project/overview"
                               params={{ project: project.slug }}
                               search={{}}
-                              className="font-mono text-[13px] font-bold hover:underline"
+                              className="font-mono text-[0.8125rem] font-bold hover:underline"
                             >
                               {project.slug}
                             </Link>
-                            <div className="truncate text-xs text-muted-foreground">{project.description}</div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              <MarkdownLine text={project.description} />
+                            </div>
                           </TableCell>
                           <TableCell>
                             <Health project={project} />
@@ -205,7 +266,8 @@ export function ProjectListPage() {
                           <TableCell className="text-muted-foreground">
                             <LastRun project={project} />
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="text-right whitespace-nowrap">
+                            <Copy project={project} />
                             <Star slug={project.slug} />
                           </TableCell>
                         </TableRow>
@@ -218,7 +280,8 @@ export function ProjectListPage() {
           );
         }}
       </Loaded>
-      <NewProject open={creating} onOpenChange={setCreating} />
+      {dialog}
+      <ProjectCopy source={copying} onClose={() => setCopying(null)} />
     </Page>
   );
 }

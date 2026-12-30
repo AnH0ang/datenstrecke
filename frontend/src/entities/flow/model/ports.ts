@@ -1,4 +1,8 @@
-/** The ports of every transform type. The engine holds the same table in `datenstrecke/engine/transforms`. */
+/**
+ * The ports of every transform type. The engine holds the same table in `datenstrecke/transforms`, and sends the
+ * ports of the types that are not here.
+ */
+import { pluginOf } from "./plugins";
 import { codeRead } from "./python";
 
 export type Kind = "table" | "model" | "evaluation";
@@ -29,6 +33,12 @@ const training: Signature = {
   more: null,
 };
 
+/**
+ * A model that learns without a target has nothing to be measured by, and one that forecasts is measured by the end of
+ * its own series. Neither takes rows for that.
+ */
+const alone: Signature = { inputs: { [DATA]: table }, outputs: { model: "model" }, more: null };
+
 const SIGNATURES: Record<string, Signature> = {
   query: { inputs: { [DATA]: table }, outputs: rows, more: { kind: "table", required: false } },
   sql: { inputs: {}, outputs: rows, more: { kind: "table", required: false } },
@@ -36,7 +46,15 @@ const SIGNATURES: Record<string, Signature> = {
   train: training,
   train_auto: training,
   train_python: training,
+  train_clusters: alone,
+  train_anomalies: alone,
+  train_forecast: alone,
   predict: { inputs: { model, [DATA]: table }, outputs: rows, more: null },
+  forecast: {
+    inputs: { model, [DATA]: table, future: { kind: "table", required: false } },
+    outputs: rows,
+    more: null,
+  },
   evaluate: { inputs: { model, [DATA]: table }, outputs: { evaluation: "evaluation" }, more: null },
   sync: { inputs: { [DATA]: table }, outputs: rows, more: null },
 };
@@ -64,8 +82,14 @@ export const SINGLES: Record<string, { ports: Signature; spare?: Record<string, 
   join_near: { ports: two },
   join_area: { ports: two },
   concat: { ports: { ...one, more: { kind: "table", required: false } } },
+  compare_rows: { ports: two },
+  resample: { ports: one },
 };
 export const isSingle = (type: string) => type in SINGLES;
+
+const LAZY = new Set(["query", "sql", "python", "split", "predict", "sync", ...Object.keys(SINGLES)]);
+/** Whether a transform is only a plan. Its rows show without a build, and what it writes can go without a snapshot. */
+export const isLazy = (type: string) => LAZY.has(type) || Boolean(pluginOf(type)?.lazy);
 
 const UNKNOWN: Signature = { inputs: {}, outputs: null, more: { kind: null, required: false } };
 
@@ -118,5 +142,5 @@ export function signatureOf(type: string, value: Record<string, unknown>, functi
       more: own ? { kind: null, required: false } : null,
     };
   }
-  return SIGNATURES[type] ?? UNKNOWN;
+  return SIGNATURES[type] ?? pluginOf(type)?.ports ?? UNKNOWN;
 }

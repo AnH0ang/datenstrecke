@@ -1,9 +1,9 @@
 from typing import Any
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.plan import Plan
 from datenstrecke.integrations import temporal
 from datenstrecke.runs.models import NodeExecution, Pool, Run
+from datenstrecke.runs.plan import Plan
 
 
 def pool_list() -> list[dict[str, Any]]:

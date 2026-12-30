@@ -1,0 +1,60 @@
+{{- $name := include "datenstrecke.fullname" . -}}
+{{- range $pool, $worker := .Values.workers }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}-worker-{{ $pool }}
+  labels:
+    {{- include "datenstrecke.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+    pool: {{ $pool }}
+spec:
+  replicas: {{ $worker.replicas }}
+  serviceName: {{ $name }}-worker
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "datenstrecke.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: worker
+      pool: {{ $pool }}
+  template:
+    metadata:
+      labels:
+        {{- include "datenstrecke.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: worker
+        pool: {{ $pool }}
+    spec:
+      {{- include "datenstrecke.pod" (dict "root" $ "user" 1000 "scheduling" $worker) | nindent 6 }}
+      {{- include "datenstrecke.affinity" $ | nindent 6 }}
+      serviceAccountName: {{ include "datenstrecke.serviceAccountName" $ }}
+      # A worker hands over what it is doing for 30 seconds.
+      terminationGracePeriodSeconds: 40
+      initContainers:
+        {{- include "datenstrecke.migrated" $ | nindent 8 }}
+      containers:
+        - name: worker
+          {{- include "datenstrecke.server" $ | nindent 10 }}
+          command: [python, manage.py, worker, --pool, {{ $pool | quote }}]
+          {{- with $worker.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/datenstrecke
+            - name: cache
+              mountPath: /var/cache/uv
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ $name }}
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Delete
+    whenScaled: Delete
+  volumeClaimTemplates:
+    - metadata:
+        name: cache
+      spec:
+        {{- include "datenstrecke.claim" $.Values.cache | nindent 8 }}
+{{- end }}

@@ -20,6 +20,8 @@ type Props = {
   node: string;
   /** What the rows belong to, such as the fingerprint of the snapshot. Another one reads them again. */
   version: string;
+  /** The fingerprint of an older snapshot, whose rows are shown in the place of the current ones. */
+  snapshot?: string;
   columns: { name: string; type: string }[];
   filters: Filter[];
   onFilters: (filters: Filter[]) => void;
@@ -28,7 +30,7 @@ type Props = {
 };
 
 /** Every row of a dataset, page by page. Filters and the order count for all of them. */
-export function RowsPane({ node, version, columns, filters, onFilters, actions, className }: Props) {
+export function RowsPane({ node, version, snapshot = "", columns, filters, onFilters, actions, className }: Props) {
   const { path, query, allowed } = useEnvironment();
   const [sort, setSort] = useState<Sort | null>(null);
   const [page, setPage] = useState({ of: "", offset: 0 });
@@ -40,7 +42,14 @@ export function RowsPane({ node, version, columns, filters, onFilters, actions, 
   const { data, error, isFetching } = useQuery({
     queryKey: ["rows", path.project, query.env, node, version, filters, sort, offset],
     queryFn: async ({ signal }) => {
-      const body = { filters, sort: sort?.column ?? "", descending: sort?.down ?? false, offset, rows: PAGE };
+      const body = {
+        filters,
+        sort: sort?.column ?? "",
+        descending: sort?.down ?? false,
+        offset,
+        rows: PAGE,
+        snapshot,
+      };
       const answer = await rowList({
         path: { ...path, node },
         query,
@@ -98,6 +107,7 @@ export function RowsPane({ node, version, columns, filters, onFilters, actions, 
         <DataTable
           grid={data.grid}
           sorting={{ sort, onSort: setSort }}
+          offset={data.about.offset}
           className={cn("min-h-0 flex-1", isFetching && "opacity-60")}
         />
       ) : (

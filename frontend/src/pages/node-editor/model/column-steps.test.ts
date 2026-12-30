@@ -31,5 +31,7 @@ test("a column offers what fits its type", () => {
   expect(titles("String")).toContain("Parse dates");
   expect(titles("Float64")).toContain("Sort into bins");
   expect(titles("Date")).toContain("Take its parts");
+  expect(titles("Datetime(time_unit='us', time_zone=None)")).toContain("Move it");
+  expect(titles("List(String)")).toContain("Take from the lists");
   expect(titles("Boolean")).not.toContain("Round");
 });

@@ -30,9 +30,11 @@ import {
   valueParse,
   valueShow,
 } from "./inputs";
+import { JoinConditions } from "./JoinConditions";
 import { MapForm } from "./MapForm";
 import { OrderInput } from "./OrderInput";
 import { OutputSwitch } from "./OutputSwitch";
+import { ResampleForm } from "./ResampleForm";
 import { SchemaForm } from "./SchemaForm";
 import { ValuesInput } from "./ValueInput";
 import { WindowForm } from "./WindowForm";
@@ -60,6 +62,19 @@ type Props = {
 };
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+/** Where the value for a null comes from. The first ones take it from other rows, which can be the ones of a group. */
+const FILLS = [
+  { value: "forward", label: "the value before" },
+  { value: "backward", label: "the value after" },
+  { value: "mean", label: "the mean" },
+  { value: "median", label: "the median" },
+  { value: "mode", label: "the most frequent value" },
+  { value: "min", label: "the smallest value" },
+  { value: "max", label: "the largest value" },
+  { value: "zero", label: "0" },
+  { value: "one", label: "1" },
+];
+const ALONE = new Set(["", "zero", "one"]);
 const mapping = (value: unknown): [string, unknown][] => Object.entries((value as Value | null) ?? {});
 
 /** The form of one step. Every change is an edit of its YAML. */
@@ -154,6 +169,7 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
     case: () => <CaseForm inner={inner} patch={patch} errors={errors} />,
     map_values: () => <MapForm inner={inner} patch={patch} errors={errors} />,
     window: () => <WindowForm inner={inner} patch={patch} errors={errors} />,
+    resample: () => <ResampleForm inner={inner} patch={patch} errors={errors} />,
     extract: () => <ExtractForm inner={inner} patch={patch} errors={errors} />,
     with_columns: () =>
       expressions(mapping(value), (entries) => set(toMapping(entries)), "Add column", "COALESCE(amount, 0)"),
@@ -277,15 +293,12 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
           <div className="flex gap-2">
             <Choice
               value={inner.strategy ? textOf(inner.strategy) : "value"}
-              options={[
-                { value: "value", label: "a value" },
-                ...["forward", "backward", "min", "max", "mean", "zero", "one"].map((name) => ({
-                  value: name,
-                  label: name,
-                })),
-              ]}
+              options={[{ value: "value", label: "a value" }, ...FILLS]}
               onChange={(next) =>
-                patch(next === "value" ? { strategy: undefined, value: 0 } : { strategy: next, value: undefined })
+                patch({
+                  ...(next === "value" ? { strategy: undefined, value: 0 } : { strategy: next, value: undefined }),
+                  ...(next === "value" || ALONE.has(next) ? { by: undefined } : {}),
+                })
               }
               {...shared}
             />
@@ -298,6 +311,16 @@ function OpFields({ op, onChange, errors }: Pick<Props, "op" | "onChange" | "err
             )}
           </div>
         </FieldRow>
+        {!ALONE.has(textOf(inner.strategy)) && (
+          <FieldRow label="Within each" hint="The value comes from rows of the same group. Empty looks at all rows">
+            <ColumnsSelect
+              value={list(inner.by)}
+              onChange={(by) => patch({ by: by.length ? by : undefined })}
+              columns={columns}
+              {...shared}
+            />
+          </FieldRow>
+        )}
       </>
     ),
     limit: () => (
@@ -477,6 +500,9 @@ type JoinProps = {
   disabled?: boolean | undefined;
 };
 
+/** The kinds of join that know more conditions than equal keys. */
+const MATCHED = new Set(["inner", "left", "semi", "anti"]);
+
 /** Suggests key columns whose names and types match on both sides. */
 function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: JoinProps) {
   const { single } = useStep();
@@ -558,6 +584,19 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
           )}
         </FieldRow>
       )}
+      {(MATCHED.has(how) || Array.isArray(inner.where)) && (
+        <FieldRow label="More conditions" hint="What must be true besides equal keys, such as a time within a period">
+          <div className="@container">
+            <JoinConditions
+              value={inner.where}
+              onChange={(where) => patch({ where: where.length ? where : undefined })}
+              columns={columns}
+              other={other}
+              disabled={disabled}
+            />
+          </div>
+        </FieldRow>
+      )}
       <FieldRow id={`${id}-how`} label="Rows to keep">
         <Choice
           id={`${id}-how`}
@@ -574,7 +613,9 @@ function JoinForm({ inner, patch, columns, other, errors, wiring, disabled }: Jo
           onChange={(next) =>
             patch({
               how: next,
-              ...(next === "cross" ? { on: undefined, unmatched: undefined, unmatched_with: undefined } : {}),
+              ...(next === "cross"
+                ? { on: undefined, where: undefined, unmatched: undefined, unmatched_with: undefined }
+                : {}),
             })
           }
           disabled={disabled}

@@ -1,8 +1,15 @@
-import { ChartColumnIcon, ChevronLeftIcon, ChevronRightIcon, ListFilterIcon, WaypointsIcon } from "lucide-react";
+import {
+  ChartColumnIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  GitForkIcon,
+  ListFilterIcon,
+  WaypointsIcon,
+} from "lucide-react";
 
-import { columnKind, type Filter } from "@/entities/dataset";
+import { columnKind, type Filter, typeShort } from "@/entities/dataset";
 import type { Column } from "@/shared/api";
-import { IconButton } from "@/shared/kit";
+import { IconButton, MarkdownLine } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -22,10 +29,22 @@ type Props = {
   /** Shows the rows that fit. */
   onFilter: (filter: Filter) => void;
   onRelations: (column: Column) => void;
+  /** Shows where the column comes from. An older snapshot has no way to follow. */
+  onLineage?: ((column: Column) => void) | undefined;
 };
 
 /** Everything that is known about one column. The arrows go on to the next one. */
-export function ColumnSheet({ columns, open, onOpen, described, total, onChart, onFilter, onRelations }: Props) {
+export function ColumnSheet({
+  columns,
+  open,
+  onOpen,
+  described,
+  total,
+  onChart,
+  onFilter,
+  onRelations,
+  onLineage,
+}: Props) {
   const at = columns.findIndex((column) => column.name === open);
   const column = columns[at];
   return (
@@ -40,14 +59,16 @@ export function ColumnSheet({ columns, open, onOpen, described, total, onChart, 
       >
         {column && (
           <>
-            <SheetHeader className="border-b pr-24">
+            <SheetHeader className="pr-24">
               <SheetTitle className="flex items-center gap-2">
                 <span className="truncate font-mono">{column.name}</span>
                 <Badge variant="outline" className="font-normal">
-                  {column.type.split("(")[0]}
+                  {typeShort(column.type)}
                 </Badge>
               </SheetTitle>
-              <SheetDescription>{described[column.name] ?? `Column ${at + 1} of ${columns.length}`}</SheetDescription>
+              <SheetDescription>
+                <MarkdownLine text={described[column.name] ?? `Column ${at + 1} of ${columns.length}`} />
+              </SheetDescription>
               <div className="absolute top-3 right-12 flex">
                 <IconButton
                   label="Previous column"
@@ -65,7 +86,7 @@ export function ColumnSheet({ columns, open, onOpen, described, total, onChart, 
                 </IconButton>
               </div>
             </SheetHeader>
-            <div className="space-y-6 p-4">
+            <div className="space-y-6 p-5">
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => onChart(column)}>
                   <ChartColumnIcon /> Chart
@@ -80,6 +101,11 @@ export function ColumnSheet({ columns, open, onOpen, described, total, onChart, 
                 {columnKind(column.type) !== "nested" && (
                   <Button size="sm" variant="outline" onClick={() => onRelations(column)}>
                     <WaypointsIcon /> Correlations
+                  </Button>
+                )}
+                {onLineage && (
+                  <Button size="sm" variant="outline" onClick={() => onLineage(column)}>
+                    <GitForkIcon /> Lineage
                   </Button>
                 )}
               </div>
@@ -131,7 +157,7 @@ const Figures = ({ title, items }: { title: string; items: Item[] }) => (
       {items.map(([name, value, hint]) => (
         <div key={name} className="flex items-baseline gap-3 border-b border-border/20 py-1.5">
           <dt className="text-muted-foreground">{name}</dt>
-          <dd className="ml-auto truncate font-mono text-[13px] tabular-nums">{value}</dd>
+          <dd className="ml-auto truncate font-mono text-[0.8125rem] tabular-nums">{value}</dd>
           {hint && <dd className="w-14 text-right text-xs text-muted-foreground tabular-nums">{hint}</dd>}
         </div>
       ))}
@@ -164,7 +190,7 @@ function Shape({ column, total, onFilter }: ShapeProps) {
                   className="absolute inset-y-0 left-0 rounded-sm bg-chart-2/25"
                   style={{ width: `${(bin.count / Math.max(total, 1)) * 100}%` }}
                 />
-                <span className="relative truncate font-mono text-[13px]">{bin.label || "(empty text)"}</span>
+                <span className="relative truncate font-mono text-[0.8125rem]">{bin.label || "(empty text)"}</span>
                 <span className="relative ml-auto tabular-nums">{count(bin.count)}</span>
                 <span className="relative w-14 text-right text-xs text-muted-foreground tabular-nums">
                   {share(bin.count, total)}

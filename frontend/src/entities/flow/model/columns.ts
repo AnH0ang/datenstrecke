@@ -40,6 +40,7 @@ const RULES: Record<string, Rule> = {
   cast: { keys: "name", values: "other" },
   accepted_values: { keys: "name", values: "other" },
   schema: { keys: "name", values: "other" },
+  bounds: { keys: "name" },
   columns: { text: "name", keys: "name", values: "other" },
   types: { keys: "name", values: "other" },
   variable_name: { text: "new" },
@@ -50,21 +51,26 @@ const RULES: Record<string, Rule> = {
   // A value is a text, or an expression in a mapping.
   then: { text: "other" },
   otherwise: { text: "other" },
+  // How a join compares, and what the steps of time and the items of a list become.
+  ...Object.fromEntries(["is", "every", "fill", "take", "separator"].map((name) => [name, OTHER])),
   expression: { text: "sql" },
   into: { text: "new" },
   count: { text: "new" },
   add: { keys: "new" },
+  file_column: { text: "new" },
   code: { text: "code" },
   params: { text: "name", keys: "other", values: "name" },
   monotonic: { keys: "name", values: "other" },
+  prepare: { keys: "name", values: "other" },
   ...Object.fromEntries(
     (
       "type description comment color group inputs outputs rebuild enabled pool timeout retries " +
-      "function estimator metric metrics seed task tune rows " +
+      "function estimator algorithm metric metrics seed task tune rows " +
       "preset algorithms ensemble balance calibrate interval " +
+      "horizon gap holidays missing season lags windows blend backtests history " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
-      "severity approval row_count against max_psi max_age " +
-      "connection path table format options refresh mode stored " +
+      "severity approval row_count against measure max_psi max_age dataset owner tags trust instead " +
+      "connection path table request format options refresh mode stored " +
       "name rest unmatched unmatched_with method factor action edges equal quantiles labels decimals min max " +
       "find match ignore_case trim single_spaces accents case empty pattern salt first last character formats " +
       "parts prefix unit within threshold fields fraction"
@@ -74,12 +80,14 @@ const RULES: Record<string, Rule> = {
   ),
 };
 
-/** Fields that mean something else in one op than in the others. */
+/** Fields that mean something else in one op or check than in the others. */
 const IN_OP: Record<string, Record<string, Rule>> = {
   across: { columns: {} },
   clean_text: { columns: {} },
   clip: { columns: {} },
   date_diff: { from: { text: "sql" }, to: { text: "sql" } },
+  // Its values are columns of the other dataset, which a rename in this one does not reach.
+  exists_in: { columns: { keys: "name", values: "new" } },
   fill_null: { columns: {} },
   hash: { columns: {} },
   map_values: { to: OTHER },
@@ -87,12 +95,14 @@ const IN_OP: Record<string, Record<string, Rule>> = {
   outliers: { columns: {} },
   parse_dates: { columns: {}, to: OTHER },
   replace: { columns: {}, to: OTHER },
+  resample: { values: { keys: "name" } },
   round: { columns: {} },
   scale: { columns: {} },
   sort: { order: { text: "sql" } },
   split_column: { by: OTHER },
   top: { order: { text: "sql" } },
   transpose: { columns: OTHER },
+  url_parts: { params: OTHER },
   window: { order: { text: "sql" } },
 };
 /** Fields of a join that name columns of the other table. `by` has to be there on both sides. */
@@ -164,7 +174,8 @@ export function editsIn(node: FlowNode, value: unknown, path: Path, look: Look):
     return undefined;
   };
   const fields = (item: Value, inner: Path) => {
-    const there = THERE[opOf(node, inner)];
+    // The conditions of a join compare a column here with one there.
+    const there = inner.at(-2) === "where" ? ["to"] : THERE[opOf(node, inner)];
     for (const [key, entry] of Object.entries(item)) {
       if (there && look.side && there.includes(key) !== (look.side === "there")) continue;
       walk(entry, ruleOf(node, key, inner), [...inner, key]);
@@ -176,9 +187,13 @@ export function editsIn(node: FlowNode, value: unknown, path: Path, look: Look):
   return found;
 }
 
-/** The op whose fields stand under a path. */
+/** The op or the check whose fields stand under a path. */
 const opOf = (node: FlowNode, inner: Path): string =>
-  inner[0] === "ops" && inner.length === 3 ? String(inner[2]) : !inner.length && isSingle(node.type) ? node.type : "";
+  (inner[0] === "ops" || inner[0] === "checks") && inner.length === 3
+    ? String(inner[2])
+    : !inner.length && isSingle(node.type)
+      ? node.type
+      : "";
 
 function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
   const own = IN_OP[opOf(node, inner)]?.[key];
@@ -187,6 +202,10 @@ function ruleOf(node: FlowNode, key: string, inner: Path): Rule {
     // The query of a dataset runs in its database, which knows nothing of a new name.
     if (key === "query") return node.type === "sql" && node.role === "transform" ? { text: "sql" } : OTHER;
     if (key === "params" && node.type !== "python") return OTHER;
+    // How many columns a model learns from. In a query, `select` is an op.
+    if (key === "select") return OTHER;
+    // What clusters are called. A transpose has a column there.
+    if (key === "names" && node.type === "train_clusters") return OTHER;
     if (key === "values") return {};
   }
   // Inside a pivot, `values` is a column. Inside a schema check it is no field at all.

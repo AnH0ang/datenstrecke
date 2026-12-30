@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { KeyboardIcon, PlugIcon, PlusIcon } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 
-import { type FlowNode, NodeTile, useFlowGraph } from "@/entities/flow";
+import { type FlowNode, NodeTile, useFlowGraph, usePlugins } from "@/entities/flow";
 import { ActionButton } from "@/shared/kit";
 import { Command, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
@@ -51,7 +51,8 @@ export function AddPicker({
   const [text, setText] = useState("");
   const [tab, setTab] = useState(0);
   const graph = useFlowGraph();
-  const choices = additionsAfter(everything ? undefined : source);
+  const plugins = usePlugins();
+  const choices = additionsAfter(everything ? undefined : source, plugins);
   const suggested = suggestionsFor(source, choices, graph);
   const reasons = new Map(suggested.map((item) => [item.choice, item.reason]));
   const tabs =
@@ -109,7 +110,7 @@ export function AddPicker({
             <Tile choice={choice} />
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-3">
-                <span className="font-mono text-[13px] font-bold">{choice}</span>
+                <span className="font-mono text-[0.8125rem] font-bold">{choice}</span>
                 {!typed && tab === 0 && reasons.get(choice) && (
                   <span
                     className="truncate text-xs text-muted-foreground"

@@ -2,7 +2,7 @@ from pathlib import PurePosixPath
 
 from django.conf import settings
 
-from datenstrecke.engine.store import Store
+from datenstrecke.snapshots.store import Store
 
 
 def store_open(slug: str) -> Store:
@@ -11,6 +11,11 @@ def store_open(slug: str) -> Store:
 
 def preview_path(store: Store, name: str) -> str:
     return f"{store.root}/.server/previews/{name}.arrow"
+
+
+def upload_path(store: Store, name: str) -> str:
+    """Where a file waits until a worker has read it."""
+    return f"{store.root}/.server/uploads/{name}"
 
 
 def log_folder(store: Store, run: str, node: str) -> str:

@@ -9,12 +9,13 @@ import {
   modelCounterfactualListMutation,
   type ModelCounterfactualListOutput,
   modelScoreMutation,
+  modelTrainingGetOptions,
   type ModelScoreOutput,
   type Version,
 } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Combobox, IconButton, Name } from "@/shared/kit";
-import { metric } from "@/shared/lib/format";
+import { brief, metric } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -24,21 +25,31 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/shared/ui/spinner";
 import { percent, Reasons, reportRead, type RowValues, short } from "@/widgets/evaluation-report";
 
-import { type Input, isBoolean, isNumeric, rowOf, type Values, valuesOf } from "../model/values";
+import {
+  type Input,
+  isBoolean,
+  isDay,
+  isMoment,
+  isNumeric,
+  rowOf,
+  rowUsual,
+  type Values,
+  valuesOf,
+} from "../model/values";
 
 type ControlProps = { id: string; input: Input; value: string; onChange: (value: string) => void };
 
-/** The control that fits the column: a number, one of the known texts, or yes and no. */
+/** The control that fits the column: a number, a date, one of the known texts, or yes and no. */
 function Control({ id, input, value, onChange }: ControlProps) {
   if (isBoolean(input)) {
     return (
       <Select value={value || "empty"} onValueChange={(next) => onChange(next === "empty" ? "" : next)}>
-        <SelectTrigger id={id} className="w-full font-mono text-[13px]">
+        <SelectTrigger id={id} className="w-full font-mono text-[0.8125rem]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {["true", "false", "empty"].map((item) => (
-            <SelectItem key={item} value={item} className="font-mono text-[13px]">
+            <SelectItem key={item} value={item} className="font-mono text-[0.8125rem]">
               {item}
             </SelectItem>
           ))}
@@ -61,8 +72,9 @@ function Control({ id, input, value, onChange }: ControlProps) {
   return (
     <TextBox
       id={id}
+      type={isDay(input) ? "date" : isMoment(input) ? "datetime-local" : "text"}
       inputMode={isNumeric(input) ? "decimal" : "text"}
-      className="font-mono text-[13px] md:text-[13px]"
+      className="font-mono text-[0.8125rem] md:text-[0.8125rem]"
       placeholder="empty"
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -70,20 +82,43 @@ function Control({ id, input, value, onChange }: ControlProps) {
   );
 }
 
-function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: boolean }) {
+type PredictionProps = {
+  answer: ModelScoreOutput;
+  task: string;
+  /** Of a model that finds anomalies: the score from which on a row is one. */
+  limit?: number | undefined;
+};
+
+function Prediction({ answer, task, limit }: PredictionProps) {
+  const chance = isShare(task);
   const [first] = answer.outputs;
   const said = textOf(answer.prediction);
   // With several classes, the probability of the one that is predicted counts.
   const output = answer.outputs.find((item) => item.outcome === said) ?? first;
   const show = (value: number) => (chance ? percent(value, 1) : short(value));
+  // An algorithm that only names a cluster is never more or less sure of it.
+  const graded =
+    chance && !(task === "clustering" && answer.outputs.every((item) => item.value === 0 || item.value === 1));
   return (
     <div className="space-y-5">
       <div className="on-bright rounded-lg border bg-main p-4">
         <div className="text-sm">The model says</div>
         <div className="truncate font-mono text-3xl font-extrabold tracking-tight">
-          {typeof answer.prediction === "number" && !chance ? metric(answer.prediction) : said}
+          {task === "anomalies"
+            ? answer.prediction === true
+              ? "An anomaly"
+              : "Nothing odd"
+            : typeof answer.prediction === "number" && !chance
+              ? metric(answer.prediction)
+              : said}
         </div>
-        {chance && output && (
+        {task === "anomalies" && output && (
+          <div className="mt-1 text-xs">
+            Its score is {show(output.value)}
+            {limit !== undefined && `. Above ${show(limit)}, a row is an anomaly`}
+          </div>
+        )}
+        {graded && (
           <div className="mt-2 space-y-1">
             {answer.outputs.map((item) => (
               <div
@@ -104,14 +139,20 @@ function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: bool
         <div className="space-y-2">
           <h4 className="text-sm font-bold">Why</h4>
           <p className="text-xs text-muted-foreground">
-            {chance ? (
+            {task === "clustering" ? (
+              <>
+                <Name>{output.outcome}</Name> gets {show(output.usual)} of the usual rows. These values move that to{" "}
+                {show(output.value)}, in percentage points.
+              </>
+            ) : chance ? (
               <>
                 <Name>{output.outcome}</Name> has a probability of {show(output.usual)} on average. These values move it
                 to {show(output.value)}, in percentage points.
               </>
             ) : (
               <>
-                The average prediction is {show(output.usual)}. These values move it to {show(output.value)}.
+                The average {task === "anomalies" ? "score" : "prediction"} is {show(output.usual)}. These values move
+                it to {show(output.value)}.
               </>
             )}
           </p>
@@ -126,23 +167,26 @@ function Prediction({ answer, chance }: { answer: ModelScoreOutput; chance: bool
   );
 }
 
+/** Whether the outputs are shares of a whole: the probabilities of classes, or how sure a row is of each cluster. */
+const isShare = (task: string) => task === "classification" || task === "clustering";
+
 type Found = ModelCounterfactualListOutput["found"][number];
 
 /** One way to another result: what would have to be different. */
-const Way = ({ found, chance, onTry }: { found: Found; chance: boolean; onTry: () => void }) => (
+const Way = ({ found, chance, noun, onTry }: { found: Found; chance: boolean; noun: string; onTry: () => void }) => (
   <li className="flex items-center gap-3 rounded-md border bg-secondary-background p-3">
     <ul className="min-w-0 flex-1 space-y-1">
       {found.changes.map((change) => (
         <li key={change.feature} className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
           <span className="font-bold">{change.feature}</span>
-          <span className="text-muted-foreground line-through">{textOf(change.before, "empty")}</span>
+          <span className="text-muted-foreground line-through">{brief(textOf(change.before, "empty"))}</span>
           <ArrowRightIcon className="size-3" aria-label="to" />
-          <span>{textOf(change.after, "empty")}</span>
+          <span>{brief(textOf(change.after, "empty"))}</span>
         </li>
       ))}
     </ul>
     <span className="shrink-0 text-right text-xs">
-      <span className="block font-mono text-muted-foreground">{found.outcome || "prediction"}</span>
+      <span className="block font-mono text-muted-foreground">{found.outcome || noun}</span>
       <span className="font-bold tabular-nums">{chance ? percent(found.value, 1) : short(found.value)}</span>
     </span>
     <Button type="button" size="xs" variant="outline" onClick={onTry}>
@@ -157,11 +201,21 @@ type Props = { node: string; version: Version; start: RowValues | null };
 export function WhatIfTab({ node, version, start }: Props) {
   const { project, query, allowed } = useEnvironment();
   const { inputs } = version;
-  const chance = version.task === "classification";
+  const { task } = version;
+  const chance = isShare(task);
   const [fixed, setFixed] = useState<string[]>([]);
-  const [wish, setWish] = useState("");
-  const [bound, setBound] = useState<"min" | "max">("min");
+  const [wish, setWish] = useState<string | null>(null);
+  // Of an odd row somebody asks what would make it a usual one.
+  const [bound, setBound] = useState<"min" | "max">(task === "anomalies" ? "max" : "min");
   const path = { project, node, fingerprint: version.snapshot.fingerprint };
+  const training = useQuery({
+    ...modelTrainingGetOptions({
+      path: { project, node },
+      query: { ...query, fingerprint: version.snapshot.fingerprint },
+    }),
+    enabled: task === "anomalies",
+  });
+  const limit = training.data?.anomalies?.limit;
   const evaluation = version.evaluations[0];
   const measured = useQuery({
     ...evaluationGetOptions({
@@ -175,39 +229,44 @@ export function WhatIfTab({ node, version, start }: Props) {
   const threshold = reportRead(measured.data?.report).threshold;
   const score = useMutation(modelScoreMutation());
   const ways = useMutation(modelCounterfactualListMutation());
-  const ask = (values: Values) => {
+  // The form shows fewer digits than its values have.
+  const [exact, setExact] = useState(() => start ?? rowUsual(inputs));
+  const ask = (values: Values, row = exact) => {
     ways.reset();
-    score.mutate({ path, query, body: { row: rowOf(inputs, values), threshold } });
+    score.mutate({ path, query, body: { row: rowOf(inputs, values, row), threshold } });
   };
   const form = useAppForm({
-    defaultValues: valuesOf(inputs, start ?? undefined),
+    defaultValues: valuesOf(inputs, start ?? rowUsual(inputs)),
     onSubmit: ({ value }) => ask(value),
   });
   const said = textOf(score.data?.prediction);
   // The other class of two is what somebody asks for, so it is offered first.
   const others = version.classes.filter((name) => name.toLowerCase() !== said.toLowerCase());
-  const wanted = chance ? (others.includes(wish) ? wish : (others[0] ?? "")) : wish;
+  const wanted = chance ? (others.find((name) => name === wish) ?? others[0] ?? "") : (wish ?? textOf(limit));
   const search = () =>
     ways.mutate({
       path,
       query,
       body: {
-        row: rowOf(inputs, form.state.values),
+        row: rowOf(inputs, form.state.values, exact),
         threshold,
         fixed,
         ...(chance ? { outcome: wanted } : { [bound]: Number(wanted) }),
       },
     });
   const fill = (changes: Found["changes"]) => {
+    const row = { ...exact, ...Object.fromEntries(changes.map((item) => [item.feature, item.after])) };
+    const shown = valuesOf(inputs, row);
     const next = {
       ...form.state.values,
-      ...Object.fromEntries(changes.map((item) => [item.feature, textOf(item.after)])),
+      ...Object.fromEntries(changes.map(({ feature }) => [feature, shown[feature] ?? ""])),
     };
+    setExact(row);
     form.reset(next, { keepDefaultValues: true });
-    ask(next);
+    ask(next, row);
   };
   return (
-    <Form form={form} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <Form form={form} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
       <Card className="gap-5 py-5">
         <CardHeader className="px-5">
           <CardTitle>What if…</CardTitle>
@@ -219,7 +278,7 @@ export function WhatIfTab({ node, version, start }: Props) {
               ` The threshold is ${short(threshold)}, as in ${evaluation?.node}.`}
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 px-5 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 px-5 sm:grid-cols-2">
           {inputs.map((input) => {
             const id = `what-if-${input.name}`;
             const held = fixed.includes(input.name);
@@ -227,7 +286,7 @@ export function WhatIfTab({ node, version, start }: Props) {
               <form.Field key={input.name} name={input.name}>
                 {(field) => (
                   <Field>
-                    <FieldLabel htmlFor={id} className="font-mono text-[13px]">
+                    <FieldLabel htmlFor={id} className="font-mono text-[0.8125rem]">
                       {input.name}
                     </FieldLabel>
                     <div className="flex items-center gap-1">
@@ -258,7 +317,14 @@ export function WhatIfTab({ node, version, start }: Props) {
           <Button type="submit" disabled={score.isPending}>
             {score.isPending ? <Spinner /> : <FlaskConicalIcon />} Predict
           </Button>
-          <Button type="button" variant="ghost" onClick={() => form.reset()}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setExact(start ?? rowUsual(inputs));
+              form.reset();
+            }}
+          >
             <RotateCcwIcon /> Start over
           </Button>
         </CardFooter>
@@ -274,7 +340,7 @@ export function WhatIfTab({ node, version, start }: Props) {
                 {errorText(score.error)}
               </p>
             ) : score.data ? (
-              <Prediction answer={score.data} chance={chance} />
+              <Prediction answer={score.data} task={task} limit={limit} />
             ) : (
               <p className="text-sm text-muted-foreground">
                 {score.isPending
@@ -294,12 +360,15 @@ export function WhatIfTab({ node, version, start }: Props) {
               <div className="flex items-center gap-2">
                 {chance ? (
                   <Select value={wanted} onValueChange={setWish}>
-                    <SelectTrigger aria-label="Wanted class" className="w-full font-mono text-[13px]">
+                    <SelectTrigger
+                      aria-label={task === "clustering" ? "Wanted cluster" : "Wanted class"}
+                      className="w-full font-mono text-[0.8125rem]"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {others.map((name) => (
-                        <SelectItem key={name} value={name} className="font-mono text-[13px]">
+                        <SelectItem key={name} value={name} className="font-mono text-[0.8125rem]">
                           {name}
                         </SelectItem>
                       ))}
@@ -319,7 +388,7 @@ export function WhatIfTab({ node, version, start }: Props) {
                     <TextBox
                       inputMode="decimal"
                       aria-label="Wanted value"
-                      value={wish}
+                      value={wanted}
                       onChange={(event) => setWish(event.target.value)}
                     />
                   </>
@@ -343,7 +412,13 @@ export function WhatIfTab({ node, version, start }: Props) {
                 (ways.data.found.length ? (
                   <ul className="space-y-2">
                     {ways.data.found.map((found, index) => (
-                      <Way key={index} found={found} chance={chance} onTry={() => fill(found.changes)} />
+                      <Way
+                        key={index}
+                        found={found}
+                        chance={chance}
+                        noun={task === "anomalies" ? "score" : "prediction"}
+                        onTry={() => fill(found.changes)}
+                      />
                     ))}
                   </ul>
                 ) : (

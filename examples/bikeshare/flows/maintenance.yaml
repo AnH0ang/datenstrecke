@@ -21,8 +21,8 @@ datasets:
     checks:
       - unique: [bike_id]
       # Trips follow the season, so only what should not change is compared with the training data.
-      - drift: {against: breakdown_model, max_psi: 0.2, columns: [model, drive_faults, other_faults]}
-        severity: warn
+      - drift: {against: breakdown_model, max_psi: 1, warn: 0.2, columns: [model, drive_faults,
+                other_faults]}
 
   work_orders:
     description: New rows for a table of the fleet database. In `prod`, a person approves them

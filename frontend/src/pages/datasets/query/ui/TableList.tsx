@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRightIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { typeShort } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { NodeIcon, useCheck } from "@/entities/flow";
 import { nodeListOptions } from "@/shared/api";
@@ -65,7 +66,7 @@ export function TableList({ sources: { data, error }, onInsert }: Props) {
               </CollapsibleTrigger>
               <button
                 type="button"
-                className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left font-mono text-[13px]"
+                className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-left font-mono text-[0.8125rem]"
                 title={`Insert ${name}`}
                 onClick={() => onInsert(name)}
               >
@@ -84,8 +85,8 @@ export function TableList({ sources: { data, error }, onInsert }: Props) {
                       onClick={() => onInsert(column.name)}
                     >
                       <span className="truncate font-mono text-xs">{column.name}</span>
-                      <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
-                        {column.type.split("(")[0]}
+                      <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground">
+                        {typeShort(column.type)}
                       </span>
                     </button>
                   </li>

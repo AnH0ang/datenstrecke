@@ -8,12 +8,14 @@ import {
   MoreHorizontalIcon,
   PanelRightCloseIcon,
   PencilIcon,
+  SparklesIcon,
   SquarePenIcon,
   WorkflowIcon,
 } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 import { parseDocument } from "yaml";
 
+import { typeShort } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import {
   columnRename,
@@ -23,6 +25,7 @@ import {
   flowName,
   type FlowNode,
   isSingle,
+  isTestable,
   NodeTile,
   nodeSet,
   useFlowDocument,
@@ -31,7 +34,8 @@ import {
 } from "@/entities/flow";
 import { CheckList } from "@/entities/run";
 import { type CheckRunOutput, codeGet, errorText, type NodeState } from "@/shared/api";
-import { EmptyState, IconButton, StatusBadge } from "@/shared/kit";
+import { ActionButton, EmptyState, IconButton, MarkdownLine, StatusBadge } from "@/shared/kit";
+import { plural } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -41,6 +45,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Textarea } from "@/shared/ui/textarea";
 import { CodeEditor, SourceEditor } from "@/widgets/code-editor";
+import { missingIn, namesIn } from "@/widgets/assistant";
 import { CheckEditor, NodeForm, opSummary, opTitle, useVariables } from "@/widgets/node-form";
 
 import type { statusOf } from "../model/cards";
@@ -61,6 +66,8 @@ type Props = {
   onRename: () => void;
   /** Rename a column of the dataset, and everything after it that names the column. */
   onColumnRename: (column: string) => void;
+  /** Asks the assistant for descriptions or drafts, with the words of the question. Left out for who has no assistant. */
+  onDescribe: ((question: string) => void) | undefined;
   menu: ReactNode;
 };
 
@@ -97,7 +104,7 @@ const Shell = ({
   onClose: (() => void) | undefined;
   children: ReactNode;
 }) => (
-  <aside className="flex h-full min-w-0 flex-col bg-card" aria-label="Inspector">
+  <aside className="flex h-full min-w-0 flex-col bg-card" aria-label="Inspector" data-guide="inspector">
     <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
       {icon}
       <div className="flex min-w-0 flex-1 items-center gap-2">{title}</div>
@@ -112,11 +119,57 @@ const Shell = ({
   </aside>
 );
 
-function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
+/** What has no description yet, and the way to let the assistant propose some. */
+function Undescribed({
+  graph,
+  names,
+  check,
+  locked,
+  question,
+  onDescribe,
+}: Pick<Props, "graph" | "check" | "locked" | "onDescribe"> & { names: string[]; question: string }) {
+  const missing = missingIn(graph, check?.schemas ?? {}, names);
+  const nodes = missing.filter((item) => item.own).length;
+  const columns = missing.reduce((sum, item) => sum + item.columns.length, 0);
+  if (!missing.length || !check || !onDescribe) return null;
+  const parts = [...(nodes ? [plural(nodes, "node")] : []), ...(columns ? [plural(columns, "column")] : [])];
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-muted-foreground">
+        {parts.join(" and ")} {nodes + columns === 1 ? "has" : "have"} no description.
+      </span>
+      <ActionButton size="sm" variant="secondary" blocked={locked} onClick={() => onDescribe(question)}>
+        <SparklesIcon /> Describe
+      </ActionButton>
+    </div>
+  );
+}
+
+/** The way to let the assistant draft something for the node, which a person then takes or leaves out. */
+const Drafting = ({
+  text,
+  action,
+  question,
+  locked,
+  onDescribe,
+}: Pick<Props, "locked" | "onDescribe"> & { text: string; action: string; question: string }) =>
+  onDescribe && (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="text-muted-foreground">{text}</span>
+      <ActionButton size="sm" variant="secondary" blocked={locked} onClick={() => onDescribe(question)}>
+        <SparklesIcon /> {action}
+      </ActionButton>
+    </div>
+  );
+
+function FlowInspector({ graph, flow, locked, check, onClose, onDescribe }: Props) {
   const { files, edit } = useFlowDocument();
   const file = flow || (graph.flows.length === 1 ? graph.flows[0]?.file : undefined);
   const about = graph.flows.find((item) => item.file === file);
-  const errors = check?.diagnostics.filter((item) => item.severity === "error") ?? [];
+  // A broken report stops no build.
+  const found = check?.diagnostics.filter((item) => !item.file.startsWith("reports/")) ?? [];
+  const errors = found.filter((item) => item.severity === "error").length;
+  const warnings = found.length - errors;
   return (
     <Shell
       icon={<WorkflowIcon className="size-4 text-muted-foreground" />}
@@ -142,21 +195,33 @@ function FlowInspector({ graph, flow, locked, check, onClose }: Props) {
                 <Link
                   to="."
                   search={(before: object) => ({ ...before, flow: item.file })}
-                  className="font-mono text-[13px] font-bold hover:underline"
+                  className="font-mono text-[0.8125rem] font-bold hover:underline"
                 >
                   {flowName(item.file)}
                 </Link>
-                <p className="text-muted-foreground">{item.description || "No description"}</p>
+                <p className="text-muted-foreground">
+                  <MarkdownLine text={item.description || "No description"} />
+                </p>
               </li>
             ))}
           </ul>
         )}
+        <Undescribed
+          graph={graph}
+          names={namesIn(graph, file ?? "")}
+          check={check}
+          locked={locked}
+          question={`Describe the datasets, transforms and columns${about ? ` of ${flowName(about.file)}` : ""} that have no description.`}
+          onDescribe={onDescribe}
+        />
         <p className="text-muted-foreground">
-          {errors.length
-            ? `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix before a build.`
-            : check
-              ? "The check found no problem."
-              : "Checking…"}{" "}
+          {errors
+            ? `${plural(errors, "problem")} to fix before a build.`
+            : warnings
+              ? `The check has ${plural(warnings, "warning")}, which ${warnings === 1 ? "stops" : "stop"} no build.`
+              : check
+                ? "The check found no problem."
+                : "Checking…"}{" "}
           Select a dataset to see its schema and its checks, or a transform to see what it reads and writes.
         </p>
       </div>
@@ -275,7 +340,8 @@ function SchemaTab({
   check,
   locked,
   onColumnRename,
-}: Pick<Props, "graph" | "check" | "locked" | "onColumnRename"> & { node: FlowNode }) {
+  onDescribe,
+}: Pick<Props, "graph" | "check" | "locked" | "onColumnRename" | "onDescribe"> & { node: FlowNode }) {
   const edit = useFlowDocument((state) => state.edit);
   const columns = Object.entries(check?.schemas[node.name] ?? {});
   const described = (node.value.columns ?? {}) as Record<string, string>;
@@ -291,12 +357,20 @@ function SchemaTab({
     );
   }
   return (
-    <div className="px-4 py-3">
+    <div className="space-y-3 px-4 py-3 text-sm">
+      <Undescribed
+        graph={graph}
+        names={[node.name]}
+        check={check}
+        locked={locked}
+        question={`Describe \`${node.name}\` and its columns, as far as they have no description.`}
+        onDescribe={onDescribe}
+      />
       <table className="w-full text-sm">
         <tbody>
           {columns.map(([name, type]) => (
-            <tr key={name} className="group/column border-b last:border-b-0">
-              <td className="py-1.5 pr-3 font-mono text-[13px]">
+            <tr key={name} className="group/column border-b border-border/20 last:border-b-0">
+              <td className="py-1.5 pr-3 font-mono text-[0.8125rem]">
                 {renames ? (
                   <button
                     type="button"
@@ -311,7 +385,9 @@ function SchemaTab({
                   name
                 )}
               </td>
-              <td className="pr-3 text-xs whitespace-nowrap text-muted-foreground">{type}</td>
+              <td className="pr-3 text-xs whitespace-nowrap text-muted-foreground" title={type}>
+                {typeShort(type)}
+              </td>
               <td className="w-1/2">
                 <input
                   className="w-full truncate bg-transparent text-xs outline-none placeholder:text-muted-foreground/60 focus-visible:underline"
@@ -349,6 +425,7 @@ function NodeInspector({
   onClose,
   onRename,
   onColumnRename,
+  onDescribe,
   menu,
 }: Props & { node: FlowNode }) {
   const { project, env } = useEnvironment();
@@ -375,7 +452,7 @@ function NodeInspector({
       title={
         <button
           type="button"
-          className="truncate font-mono text-[13px] font-bold enabled:hover:underline"
+          className="truncate font-mono text-[0.8125rem] font-bold enabled:hover:underline"
           onClick={onRename}
           disabled={Boolean(locked)}
           title={locked ? "" : "Rename"}
@@ -461,14 +538,33 @@ function NodeInspector({
                   </Button>
                 )}
               </NodeForm>
+              {onDescribe && isTestable(node) && (
+                <div className="mt-6 border-t pt-4">
+                  <Drafting
+                    text="A flow test says when this transform gives other rows than it should."
+                    action="Draft flow tests"
+                    question={`Draft flow tests for \`${node.name}\`.`}
+                    locked={locked}
+                    onDescribe={onDescribe}
+                  />
+                </div>
+              )}
             </div>
           </ScrollArea>
         </TabsContent>
         <TabsContent value="schema" className="min-h-0 overflow-auto">
-          <SchemaTab node={node} graph={graph} check={check} locked={locked} onColumnRename={onColumnRename} />
+          <SchemaTab
+            node={node}
+            graph={graph}
+            check={check}
+            locked={locked}
+            onColumnRename={onColumnRename}
+            onDescribe={onDescribe}
+          />
         </TabsContent>
         <TabsContent value="checks" className="min-h-0 space-y-6 overflow-auto p-4">
           <CheckEditor
+            node={node.name}
             checks={checks}
             kind={node.kind}
             columns={own}
@@ -482,6 +578,15 @@ function NodeInspector({
               )
             }
           />
+          {state?.snapshot && node.kind === "table" && (
+            <Drafting
+              text="The assistant can choose checks that fit the rows, and say what each is for."
+              action="Draft checks"
+              question={`Draft checks for \`${node.name}\`.`}
+              locked={locked}
+              onDescribe={onDescribe}
+            />
+          )}
           {(state?.checks.length ?? 0) > 0 && (
             <div className="space-y-3 border-t pt-4">
               <h3 className="text-sm font-bold">Last results</h3>

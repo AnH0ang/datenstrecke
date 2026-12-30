@@ -4,7 +4,8 @@ import { textOf } from "@/shared/lib/text";
 
 import { type Functions, type Kind, type Port, signatureOf } from "./ports";
 
-export type TransformType =
+/** The transform types that the Studio has an icon and words for. */
+export type BuiltIn =
   | "query"
   | "sql"
   | "python"
@@ -12,7 +13,11 @@ export type TransformType =
   | "train"
   | "train_auto"
   | "train_python"
+  | "train_clusters"
+  | "train_anomalies"
+  | "train_forecast"
   | "predict"
+  | "forecast"
   | "evaluate"
   | "sync"
   | "filter"
@@ -31,7 +36,11 @@ export type TransformType =
   | "join_fuzzy"
   | "join_near"
   | "join_area"
-  | "concat";
+  | "concat"
+  | "compare_rows"
+  | "resample";
+/** One of these, or the name of a type that a plugin adds. */
+export type TransformType = BuiltIn | (string & {});
 export type Role = "dataset" | "transform";
 export type Files = Record<string, string>;
 export type Value = Record<string, unknown>;
@@ -59,8 +68,10 @@ export type FlowNode = {
   declared: boolean;
   /** Of a dataset: the transform that writes it and the port it comes from. */
   writer?: { name: string; port: string };
-  /** Of a dataset: whether it lives in a connection. */
+  /** Of a dataset: whether it lives in a connection, or in another project. */
   external: boolean;
+  /** Of a dataset: whether it is one that another project shares. */
+  foreign: boolean;
   /** Of a dataset: whether its rows stand in the flow, because somebody typed them in. */
   typed: boolean;
   /** Of a transform: whether a build runs it. */
@@ -89,7 +100,9 @@ export type FlowGraph = {
 export const NOTE_COLORS = ["yellow", "blue", "green", "pink"] as const;
 export type NoteColor = (typeof NOTE_COLORS)[number];
 export const MANIFEST = "datenstrecke.yaml";
-export const TRANSFORM_TYPES: TransformType[] = [
+/** Rules of the project for the assistant and other agents. The server reads this one file and no other. */
+export const AGENTS = "AGENTS.md";
+export const TRANSFORM_TYPES: BuiltIn[] = [
   "query",
   "filter",
   "sort",
@@ -108,13 +121,19 @@ export const TRANSFORM_TYPES: TransformType[] = [
   "join_near",
   "join_area",
   "concat",
+  "compare_rows",
+  "resample",
   "sql",
   "python",
   "split",
   "train",
   "train_auto",
   "train_python",
+  "train_clusters",
+  "train_anomalies",
+  "train_forecast",
   "predict",
+  "forecast",
   "evaluate",
   "sync",
 ];
@@ -152,6 +171,10 @@ export const SHARED = new Set(["enabled", "comment", "color", "group"]);
 /** The key that says what an op does. */
 export const opKey = (op: Value) => Object.keys(op).find((key) => !SHARED.has(key)) ?? "";
 
+/** The key that says what a check asserts. */
+export const checkKey = (check: Value) =>
+  Object.keys(check).find((key) => !["severity", "tolerance"].includes(key)) ?? "";
+
 /** The ports that the settings of a transform name, with the place where each is written. */
 export function mentionsOf(value: Value): { port: string; path: (string | number)[] }[] {
   if (!Array.isArray(value.ops)) return [];
@@ -168,15 +191,20 @@ export function mentionsOf(value: Value): { port: string; path: (string | number
   });
 }
 
-/** The datasets that the checks of a dataset compare with. A rename follows them. */
+/** The datasets that a dataset names: what its checks compare with, and what to use instead of it. A rename follows. */
 export function namingsOf(value: Value): { data: string; path: (string | number)[] }[] {
-  if (!Array.isArray(value.checks)) return [];
-  return value.checks.flatMap((check: unknown, index) => {
-    const against = isObject(check) && isObject(check.drift) ? check.drift.against : undefined;
-    return typeof against === "string" && against !== "previous"
-      ? [{ data: against, path: ["checks", index, "drift", "against"] }]
+  const instead = typeof value.instead === "string" ? [{ data: value.instead, path: ["instead"] }] : [];
+  if (!Array.isArray(value.checks)) return instead;
+  const compared = value.checks.flatMap((check: unknown, index) => {
+    if (!isObject(check)) return [];
+    const { drift, exists_in: found } = check;
+    if (isObject(drift) && typeof drift.against === "string" && drift.against !== "previous")
+      return [{ data: drift.against, path: ["checks", index, "drift", "against"] }];
+    return isObject(found) && typeof found.dataset === "string"
+      ? [{ data: found.dataset, path: ["checks", index, "exists_in", "dataset"] }]
       : [];
   });
+  return [...instead, ...compared];
 }
 
 export const isFlow = (path: string) => path.startsWith("flows/") && /\.ya?ml$/.test(path);
@@ -226,6 +254,7 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
         value: inner,
         declared: true,
         external: false,
+        foreign: false,
         typed: false,
         enabled: inner.enabled !== false,
         inputs: slots(names(inner.inputs), signature.inputs, signature.more),
@@ -279,7 +308,8 @@ export function graphDerive(files: Files, valid: Files = {}, functions: Function
       value,
       declared,
       ...(writer ? { writer: { name: writer.name, port: writer.port } } : {}),
-      external: typeof value.connection === "string" && value.connection !== "",
+      external: (typeof value.connection === "string" && value.connection !== "") || value.dataset !== undefined,
+      foreign: value.dataset !== undefined,
       typed: isObject(value.values),
       enabled: true,
       inputs: [],

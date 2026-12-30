@@ -30,7 +30,7 @@ In the Studio, click the plus on the training dataset, choose **train_auto** und
 | `ensemble` | Whether the best three also compete together. |
 | `tune` | `trials` and `timeout` of the search, instead of the ones of the preset. |
 
-All other fields are the same as for a [`train` transform](train.md), such as `validation`, `metric`, `balance`, `monotonic`, and `interval`.
+All other fields are the same as for a [`train` transform](train.md), such as `prepare`, `validation`, `metric`, `balance`, `monotonic`, and `interval`. Each algorithm gets the [features prepared](features.md) in the way that suits it.
 
 ## Choose a preset
 

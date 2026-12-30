@@ -10,19 +10,25 @@ import {
   BreadcrumbSeparator,
 } from "@/shared/ui/breadcrumb";
 
-import { INSTANCE, PROJECT, SETTINGS } from "./navigation";
+import { INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
 
 type Crumb = { title: string; to?: string; mono?: boolean };
 
 /** Where the page sits, read from its address. */
 function useCrumbs(): Crumb[] {
   const { pathname } = useLocation();
-  const params = useParams({ strict: false }) as { project?: string; node?: string; run?: string; session?: string };
+  const params = useParams({ strict: false }) as {
+    project?: string;
+    node?: string;
+    run?: string;
+    session?: string;
+    report?: string;
+  };
   const { project = "" } = params;
-  const entries = [...PROJECT, ...SETTINGS, ...INSTANCE].flatMap((group) => group.entries);
+  const entries = [...PROJECT, ...SETTINGS, ...INSTANCE, ...PERSONAL].flatMap((group) => group.entries);
   if (!project) {
     const entry = entries.find((item) => item.to === (pathname.replace(/\/$/, "") || "/"));
-    return [{ title: entry?.title ?? (pathname === "/account" ? "Account" : "datenstrecke") }];
+    return [{ title: entry?.title ?? "datenstrecke" }];
   }
   const parts = pathname.split("/").filter(Boolean).slice(2);
   const [area = "", rest = ""] = parts;
@@ -37,7 +43,7 @@ function useCrumbs(): Crumb[] {
     return [{ title: "Settings", to: "/projects/$project/settings/general" }, { title: entry?.title ?? "" }];
   }
   const entry = entries.find((item) => item.to === `/projects/$project/${area}`);
-  const detail = params.node ?? params.run?.slice(-6) ?? (params.session ? "Session" : undefined);
+  const detail = params.node ?? params.report ?? params.run?.slice(-6) ?? (params.session ? "Session" : undefined);
   return detail
     ? [
         { title: entry?.title ?? area, to: entry?.to ?? "" },
@@ -61,7 +67,8 @@ export function Breadcrumbs() {
         {crumbs.map((crumb, index) => (
           <Fragment key={crumb.title}>
             {index > 0 && <BreadcrumbSeparator />}
-            <BreadcrumbItem className="min-w-0">
+            {/* Only the last one gives way. The others would run into the arrow behind them. */}
+            <BreadcrumbItem className={crumb.to ? "shrink-0" : "min-w-0"}>
               {crumb.to ? (
                 <BreadcrumbLink asChild>
                   <Link to={crumb.to as "/"} params={{ project } as never}>
@@ -69,7 +76,7 @@ export function Breadcrumbs() {
                   </Link>
                 </BreadcrumbLink>
               ) : (
-                <BreadcrumbPage className={crumb.mono ? "truncate font-mono text-[13px]" : "truncate font-bold"}>
+                <BreadcrumbPage className={crumb.mono ? "truncate font-mono text-[0.8125rem]" : "truncate font-bold"}>
                   {crumb.title}
                 </BreadcrumbPage>
               )}

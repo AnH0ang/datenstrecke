@@ -1,8 +1,7 @@
 import { create } from "zustand";
 
 import type { Files } from "./graph";
-
-type Base = Record<string, { hash: string | null; content: string }>;
+import { type Base, filesNewer, filesRebase, type Newest } from "./rebase";
 
 type FlowDocument = {
   /** Project and branch that the document belongs to. */
@@ -20,6 +19,8 @@ type FlowDocument = {
   redo: () => void;
   discard: () => void;
   saved: (commit: string, files: { path: string; hash: string | null; content: string | null }[]) => void;
+  /** Put the edit on a newer version of the branch. `merged` has the files that both sides changed. */
+  rebase: (commit: string, newest: Newest, merged: Files) => void;
 };
 
 const BURST = 1000;
@@ -86,6 +87,23 @@ export const useFlowDocument = create<FlowDocument>((set) => ({
         }
       }
       return { commit, base, files };
+    }),
+  rebase: (commit, newest, merged) =>
+    set(({ base, files, past, future }) => {
+      const newer = filesNewer(base, newest);
+      // Undo must not bring back an older text of what somebody else has changed, so such a step is left out.
+      const steps = (states: Files[]) =>
+        states
+          .filter((state) => newer.every(({ path, before }) => state[path] === before))
+          .map((state) => filesRebase(base, state, newest, {}));
+      return {
+        commit,
+        base: Object.fromEntries(newest.map(({ path, hash, content }) => [path, { hash, content }])),
+        files: filesRebase(base, files, newest, merged),
+        past: steps(past),
+        future: steps(future),
+        lastEdit: { tag: "", at: 0 },
+      };
     }),
 }));
 

@@ -86,13 +86,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> => !plain(va
 
 export const keyOf = (pair: Pair) => String(isScalar(pair.key) ? pair.key.value : pair.key);
 
+/** Clusters are named by their number, which stands there without quotes. */
+const keyCreate = (key: string, path: Path) => (path.at(-1) === "names" && /^\d+$/.test(key) ? Number(key) : key);
+
 /** A new value. A short list or mapping of plain values reads best on one line. */
 export function valueCreate(document: Document, value: unknown, path: Path): unknown {
   const node = document.createNode(value);
   const key = String(path.at(-1) ?? "");
-  // A typed table: its columns on one line, and a line for each row.
-  if (key === "values" && isMap(node) && isRecord(value))
+  if (isMap(node)) for (const pair of node.items) pair.key = document.createNode(keyCreate(keyOf(pair), path));
+  // A typed table: its columns on one line, and a line for each row. A trigger or a rule: a line for each field.
+  const listed = path[0] === "triggers" || path[0] === "notify";
+  if ((key === "values" || listed) && isMap(node) && isRecord(value))
     for (const pair of node.items) pair.value = valueCreate(document, value[keyOf(pair)], [...path, keyOf(pair)]);
+  if (listed && isSeq(node) && Array.isArray(value) && !value.every(plain))
+    node.items = value.map((item, index) => valueCreate(document, item, [...path, index]));
   const short = JSON.stringify(value)?.length < 80;
   if (isSeq(node) && Array.isArray(value) && value.length && value.every(plain) && short && key !== "sort")
     node.flow = true;
@@ -125,7 +132,7 @@ export function valueMerge(document: Document, before: unknown, value: unknown, 
       .filter(([, inner]) => inner !== undefined)
       .map(([key, inner]) => {
         const pair = pairs.get(key);
-        if (!pair) return document.createPair(key, valueCreate(document, inner, [...path, key]));
+        if (!pair) return document.createPair(keyCreate(key, path), valueCreate(document, inner, [...path, key]));
         pair.value = valueMerge(document, pair.value, inner, [...path, key]);
         return pair;
       });

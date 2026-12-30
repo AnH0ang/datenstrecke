@@ -1,8 +1,11 @@
+from contextlib import nullcontext
+
 import pytest
 
 from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.services import binding_set, role_set
-from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
+from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.tests.factories import ProjectFactory
 from datenstrecke.users.services import service_account_create
@@ -20,6 +23,50 @@ def test_a_caller_grants_only_what_the_caller_holds(shop):
         binding_set(role=admin, project=shop, environments="all", actor=lead, user=lead)
     with pytest.raises(ApplicationError):
         binding_set(role=viewer, project=shop, environments="all", actor=lead, user=lead)
+
+
+def test_a_pattern_counts_where_its_scopes_do(shop):
+    """`dataset:*` on branches is no reason to give it for `prod`."""
+    lead = UserFactory()
+    role = RoleFactory(scopes=["dataset:*", "member:*"])
+    BindingFactory(user=lead, role=role, project=shop, environments="dev")
+    values = {"project": shop, "actor": lead, "user": UserFactory()}
+    for environments in ("prod", "all"):
+        with pytest.raises(ApplicationError, match=r"You do not hold dataset:\*"):
+            binding_set(role=role, environments=environments, **values)
+    assert binding_set(role=role, environments="dev", **values)
+    # These scopes are the same everywhere.
+    assert binding_set(role=RoleFactory(scopes=["member:*"]), environments="prod", **values)
+
+
+def test_a_pattern_is_more_than_its_scopes(shop):
+    """It also takes in the ones that a later version adds."""
+    lead = UserFactory()
+    BindingFactory(user=lead, project=shop, role_name="admin")
+    with pytest.raises(ApplicationError, match=r"You do not hold dataset:\*"):
+        binding_set(
+            role=RoleFactory(scopes=["dataset:*"]), project=shop, environments="all", actor=lead, user=UserFactory()
+        )
+
+
+@pytest.mark.parametrize(
+    ("scopes", "role", "error"),
+    [
+        (["member:write"], ["flow:read"], "flow:read"),
+        (["member:write", "flow:read"], ["flow:*"], r"flow:\*"),
+        (["member:write", "flow:*"], ["flow:*", "flow:run"], None),
+    ],
+)
+def test_a_token_gives_no_more_than_it_holds(shop, owner, scopes, role, error):
+    token, _ = token_create(owner=owner, project=shop, name="ci", scopes=scopes, days=5)
+    values = {"environments": "all", "actor": owner, "token": token, "user": UserFactory()}
+    outcome = pytest.raises(ApplicationError, match=f"You do not hold {error}") if error else nullcontext()
+    with outcome:
+        binding_set(role=RoleFactory(scopes=role), project=shop, **values)
+    # It counts in its own project only.
+    for elsewhere in (None, ProjectFactory()):
+        with pytest.raises(ApplicationError, match="You do not hold"):
+            binding_set(role=RoleFactory(scopes=scopes), project=elsewhere, **values)
 
 
 def test_a_role_of_the_instance_stays_off_projects(shop, owner):

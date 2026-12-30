@@ -24,6 +24,8 @@ datasets:
       - unique: [report_id]
       - not_null: [received, bike_id]
       - accepted_values: {sent_by: [app, website, phone]}
+      - exists_in: {dataset: bikes, columns: {bike_id: bike_id}}
+        tolerance: {share: 0.3, warn: 0.15}   # some people misread the number of the bike
 
   reports_unknown_bikes:
     description: The number in the message belongs to no bike of the fleet.
@@ -88,9 +90,11 @@ transforms:
     inputs: {data: reports_clean}
     outputs: {data: reports_anonymous}
     ops:
+      - url_parts: {column: page, parts: [host], params: [station, utm_source], prefix: page_}
+      - email_parts: {column: email, prefix: sender_}
       - hash: {columns: [email], salt: bikeshare}
       - mask: {columns: [phone], first: 7, last: 2, character: x}
-      - drop: [reporter]
+      - drop: [reporter, sender_name, page, page_host]
 
   find_station:
     type: join_near
@@ -146,9 +150,11 @@ transforms:
       - distance: {from: [latitude, longitude], to: [50.05, 8.65], unit: km, into: centre_km}
       - select: [report_id, received, sent_by, bike_id, model, in_service_since, trouble, station_id,
           name, name_typed, name_similarity, district, zone, station_km, centre_km, waited_minutes,
-              rating_speed_known, sent_photos]
+              rating_speed_known, sent_photos, sender_domain, page_station, page_utm_source]
       - parse_dates: {columns: [in_service_since], formats: ["%Y-%m-%d"], to: date}
       - date_diff: {from: in_service_since, to: received, unit: month, into: bike_months}
+      - date_diff: {from: received, to: "${run.date}", unit: working_day, into: open_days}
+      - date_shift: {column: received, by: 2, unit: working_day, into: answer_by}
       - date_parts: {column: received, parts: [weekday, weekend, hour], prefix: received_}
       - window:
           by: [bike_id]
@@ -206,9 +212,11 @@ transforms:
 
   pick_urgent:
     type: filter
+    description: What is urgent, and what came in the last seven days and is not unimportant.
     inputs: {data: reports}
     outputs: {data: reports_urgent, rest: reports_later}
-    where: urgency = 'high'
+    where: urgency = 'high' OR (urgency = 'normal' AND CAST(received AS DATE) > ${run.date} -
+      INTERVAL '7 days' AND CAST(received AS DATE) <= ${run.date})
 
   queue_urgent:
     type: sort
@@ -216,6 +224,24 @@ transforms:
     inputs: {data: reports_urgent}
     outputs: {data: reports_queue}
     order: [waited_minutes DESC, received]
+
+  compare_newest:
+    type: compare_rows
+    description: The newest reports that are urgent as well. Whole rows are compared.
+    inputs: {data: reports_newest, other: reports_urgent}
+    outputs: {data: reports_newest_urgent}
+    keep: both
+
+  find_tickets:
+    type: join
+    description: Tickets of the same bike that were opened at most three days before or after the
+      report.
+    inputs: {data: reports, other: tickets}
+    outputs: {data: reports_with_ticket, unmatched: reports_without_ticket}
+    on: [bike_id]
+    where:
+      - {column: received, is: within, to: opened_at, tolerance: 3d}
+    how: inner
 
   draw_reports:
     type: query

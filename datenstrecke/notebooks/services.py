@@ -5,6 +5,7 @@ import socket
 import subprocess
 import time
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
@@ -17,14 +18,14 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import scope_granted
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.payload import PAYLOAD
 from datenstrecke.integrations import temporal
-from datenstrecke.integrations.runtime import environment_ensure, last_line, process_environment, process_kill
+from datenstrecke.integrations.runtime import environment_open, last_line, process_environment, process_kill
 from datenstrecke.notebooks.models import NotebookSession
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, branch_of
 from datenstrecke.projects.selectors.projects import environment_commit
 from datenstrecke.projects.services.commits import FileWrite, commit_create, path_check
+from datenstrecke.runs.payload import PAYLOAD
 from datenstrecke.runs.selectors.payloads import payload_get
 from datenstrecke.users.models import User
 
@@ -68,12 +69,18 @@ def notebook_create(*, project: Project, branch: str, name: str, dataset: str, a
 @transaction.atomic
 def notebook_session_start(*, project: Project, environment: str, path: str, actor: User) -> NotebookSession:
     repositories.file_read(project.slug, branch_of(environment), path)
+    maker = actor.token_maker
     running = NotebookSession.objects.filter(
-        project=project, environment=environment, path=path, owner=actor, status__in=NotebookSession.ACTIVE
+        project=project,
+        environment=environment,
+        path=path,
+        owner=actor,
+        token_maker=maker,
+        status__in=NotebookSession.ACTIVE,
     ).first()
     if running:
         return running
-    session = NotebookSession(project=project, environment=environment, path=path, owner=actor)
+    session = NotebookSession(project=project, environment=environment, path=path, owner=actor, token_maker=maker)
     session.full_clean()
     session.save()
     transaction.on_commit(lambda: notebook_session_launch(session=session))
@@ -119,15 +126,21 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
     session = NotebookSession.objects.select_related("project", "owner").get(id=session_id)
     project = session.project
     folder = settings.ENVIRONMENTS_DIR / "sessions" / str(session.id)
-    try:
-        commit = environment_commit(project=project, environment=session.environment)
-        checkout = repositories.checkout(project.slug, commit)
-        python = environment_ensure(checkout, beat)
-        shutil.copytree(checkout, folder, dirs_exist_ok=True)
-    except ApplicationError as error:
-        notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
-        return "failed"
-    home = folder / ".home"
+    with ExitStack() as held:
+        try:
+            commit = environment_commit(project=project, environment=session.environment)
+            checkout = repositories.checkout(project.slug, commit)
+            python = held.enter_context(environment_open(checkout, beat))
+            shutil.copytree(checkout, folder, dirs_exist_ok=True)
+        except ApplicationError as error:
+            notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
+            return "failed"
+        return notebook_run(session=session, python=python, folder=folder, commit=commit, beat=beat)
+
+
+def notebook_run(*, session: NotebookSession, python: Path, folder: Path, commit: str, beat: Callable[[], None]) -> str:
+    """Serve the files of a session, and keep what changed once the server has ended."""
+    project, home = session.project, folder / ".home"
     home.mkdir(exist_ok=True)
     payload, _ = payload_get(
         project=project, environment=session.environment, commit=commit, task="session", checkout=str(folder), result=""
@@ -162,7 +175,9 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
             host = os.environ.get("DATENSTRECKE_WORKER_HOST") or socket.gethostname()
             data = {"status": NotebookSession.Status.RUNNING, "address": f"{host}:{port}"}
             model_update(instance=session, fields=["status", "address"], data=data)
-            logger.info("notebook session started", session=session_id, project=project.slug, address=session.address)
+            logger.info(
+                "notebook session started", session=str(session.id), project=project.slug, address=session.address
+            )
             while process.poll() is None:
                 beat()
                 NotebookSession.objects.filter(id=session.id).update(seen_at=timezone.now())
@@ -205,6 +220,7 @@ def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> Non
                 path, text = path.replace(".py", f"_{str(session.id)[-6:]}.py"), changed[path]
         files.append(FileWrite(path=path, content=text, base_hash=hashes.get(path)))
     names = ", ".join(Path(file.path).stem for file in files)
+    session.owner.token_maker = session.token_maker
     try:
         saved = commit_create(
             project=project,

@@ -22,6 +22,8 @@ async def client():
         if request.url.path.endswith("/runs"):
             errors = [{"code": "permission_denied", "detail": "Missing scope run:read", "attr": None}]
             return httpx.Response(403, json={"errors": errors})
+        if request.url.path.endswith("/agents-file"):
+            return httpx.Response(200, json={"text": "", "size": 0, "cut": False})
         return httpx.Response(
             200, json={"projects": [{"slug": "churn", "description": "", "health": {}}], "branches": []}
         )

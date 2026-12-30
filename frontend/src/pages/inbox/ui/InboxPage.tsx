@@ -59,7 +59,7 @@ export function InboxPage() {
                       env={item.environment}
                       run={item.run}
                       node={item.node}
-                      blocked={item.can_decide ? undefined : "Missing scope run:approve"}
+                      blocked={item.can_decide ? undefined : item.refusal || "Missing scope run:approve"}
                       description={
                         <>
                           In <Name>{item.project}</Name>, environment <Name>{item.environment}</Name>, since{" "}
@@ -86,7 +86,7 @@ export function InboxPage() {
                       </ItemMedia>
                       <ItemContent>
                         <ItemTitle>
-                          <span className="font-mono text-[13px]">{item.project}</span>
+                          <span className="font-mono text-[0.8125rem]">{item.project}</span>
                           {item.kind === "check" ? "A check failed in prod" : "The last run failed in prod"}
                         </ItemTitle>
                         <ItemDescription>

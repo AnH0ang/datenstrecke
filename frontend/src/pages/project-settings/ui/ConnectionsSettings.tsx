@@ -5,65 +5,45 @@ import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
 import {
-  type BindingView,
   type Connection,
   connectionDeleteMutation,
   connectionListOptions,
-  connectionSchemaGet,
+  connectionSet,
+  connectionTest,
   connectionTestMutation,
   errorText,
+  lentConnectionListOptions,
   uploadCreateMutation,
   uploadDeleteMutation,
   uploadListOptions,
 } from "@/shared/api";
-import {
-  ActionButton,
-  Ago,
-  Confirm,
-  EmptyState,
-  IconButton,
-  Loaded,
-  Name,
-  Page,
-  PageHeader,
-  StatusBadge,
-} from "@/shared/kit";
+import { ActionButton, Confirm, EmptyState, IconButton, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { bytes } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-import { placeOf } from "../model/connection-types";
-import { type ConnectionDraft, ConnectionForm, type Shapes, type Side, UNBOUND } from "./ConnectionForm";
-
-const sideOf = (binding: BindingView | undefined): Side =>
-  binding
-    ? {
-        bound: true,
-        type: binding.type,
-        values: Object.fromEntries(Object.entries(binding.config).map(([key, value]) => [key, String(value)])),
-        secrets: binding.secrets,
-      }
-    : UNBOUND;
+import {
+  BindingCell,
+  bindingOf,
+  type ConnectionDraft,
+  ConnectionForm,
+  FRESH,
+  sideOf,
+  useShapes,
+} from "@/widgets/connection-form";
 
 export function ConnectionsSettings() {
   const { path, allowed } = useEnvironment();
   const client = useQueryClient();
   const options = connectionListOptions({ path });
   const connections = useQuery(options);
-  const { data: shapes } = useQuery({
-    queryKey: ["schema", "connection"],
-    queryFn: async () => {
-      const { data } = await connectionSchemaGet({ throwOnError: true });
-      const defs = Object.values((data as { $defs: Shapes }).$defs);
-      return Object.fromEntries(
-        defs.map((shape) => [String((shape.properties.type as { const?: string }).const), shape]),
-      ) as Shapes;
-    },
-    staleTime: Number.POSITIVE_INFINITY,
+  const shapes = useShapes();
+  const { data: lent } = useQuery({
+    ...lentConnectionListOptions({ path }),
+    enabled: !allowed("connection:read"),
   });
   const [draft, setDraft] = useState<ConnectionDraft | null>(null);
   const [deleting, setDeleting] = useState<Connection | null>(null);
@@ -74,7 +54,10 @@ export function ConnectionsSettings() {
     onSuccess: ({ ok, error, entries }, { path: { name }, body }) => {
       if (ok)
         toast.success(`${name} works in ${body.kind}`, {
-          description: `${entries} ${entries === 1 ? "entry" : "entries"} at its root`,
+          // A web service never has a list of what it holds.
+          description: entries
+            ? `${entries} ${entries === 1 ? "entry" : "entries"} at its root`
+            : "It answers, and has nothing to list",
         });
       else toast.error(`${name} does not work in ${body.kind}`, { description: error });
       void refresh();
@@ -83,25 +66,17 @@ export function ConnectionsSettings() {
   });
   const remove = useMutation({ ...connectionDeleteMutation(), onSuccess: () => void refresh(), onError: failed });
   const blocked = allowed("connection:write");
-  const open = (connection?: Connection) => {
-    setDraft(
-      connection
-        ? {
-            known: true,
-            name: connection.name,
-            description: connection.description,
-            prod: sideOf(connection.bindings.find((item) => item.kind === "prod")),
-            dev: sideOf(connection.bindings.find((item) => item.kind === "dev")),
-          }
-        : {
-            known: false,
-            name: "",
-            description: "",
-            prod: { ...UNBOUND, bound: true },
-            dev: { ...UNBOUND, bound: true },
-          },
-    );
-  };
+  const open = (connection?: Connection) =>
+    setDraft({
+      ...FRESH,
+      known: connection !== undefined,
+      ...(connection && {
+        name: connection.name,
+        description: connection.description,
+        prod: sideOf(connection.bindings, "prod"),
+        dev: sideOf(connection.bindings, "dev"),
+      }),
+    });
   const add = (
     <ActionButton blocked={blocked} onClick={() => open()}>
       <PlusIcon /> Add connection
@@ -132,36 +107,14 @@ export function ConnectionsSettings() {
                   {all.map((connection) => (
                     <TableRow key={connection.name} className="h-14">
                       <TableCell>
-                        <div className="font-mono text-[13px] font-bold">{connection.name}</div>
+                        <div className="font-mono text-[0.8125rem] font-bold">{connection.name}</div>
                         <div className="text-xs text-muted-foreground">{connection.description}</div>
                       </TableCell>
-                      {(["prod", "dev"] as const).map((kind) => {
-                        const binding = connection.bindings.find((item) => item.kind === kind);
-                        return (
-                          <TableCell key={kind}>
-                            {binding ? (
-                              <>
-                                <span className="flex items-center gap-2">
-                                  <Badge variant="outline" className="font-normal">
-                                    {binding.type}
-                                  </Badge>
-                                  <span className="max-w-48 truncate font-mono text-xs">{placeOf(binding.config)}</span>
-                                </span>
-                                {binding.tested_at && (
-                                  <span
-                                    className={`text-xs ${binding.test_error ? "text-destructive-ink" : "text-muted-foreground"}`}
-                                    title={binding.test_error}
-                                  >
-                                    {binding.test_error ? "Test failed" : "Tested"} <Ago at={binding.tested_at} />
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              <StatusBadge tone="neutral">Not bound</StatusBadge>
-                            )}
-                          </TableCell>
-                        );
-                      })}
+                      {(["prod", "dev"] as const).map((kind) => (
+                        <TableCell key={kind}>
+                          <BindingCell binding={connection.bindings.find((item) => item.kind === kind)} />
+                        </TableCell>
+                      ))}
                       <TableCell className="max-w-44 truncate font-mono text-xs" title={connection.used_by.join(", ")}>
                         {connection.used_by.join(", ") || (
                           <span className="font-sans text-muted-foreground">Nothing on main</span>
@@ -209,7 +162,7 @@ export function ConnectionsSettings() {
             </Card>
           ) : (
             <EmptyState icon={PlugIcon} title="No connections yet" action={add}>
-              Connect a bucket, a database or a warehouse. Uploaded files need no connection.
+              Connect a bucket, a database, a warehouse or a web service. Uploaded files need no connection.
             </EmptyState>
           )
         }
@@ -217,7 +170,26 @@ export function ConnectionsSettings() {
       <Uploads />
       <Sheet open={draft !== null} onOpenChange={(next) => !next && setDraft(null)}>
         <SheetContent className="sm:max-w-120">
-          {draft && <ConnectionForm draft={draft} shapes={shapes ?? {}} onClose={() => setDraft(null)} />}
+          {draft && (
+            <ConnectionForm
+              draft={draft}
+              shapes={shapes}
+              lent={lent?.connections ?? []}
+              about="Stored on the server and used at once. Flow files refer to it by name only."
+              onSave={async ({ name, description, prod, dev }) => {
+                const body = { description, prod: bindingOf(prod), dev: bindingOf(dev) };
+                const { data } = await connectionSet({ path: { ...path, name }, body, throwOnError: true });
+                void refresh();
+                return data;
+              }}
+              onTest={async (name, kind) => {
+                const { data } = await connectionTest({ path: { ...path, name }, body: { kind }, throwOnError: true });
+                void refresh();
+                return data;
+              }}
+              onClose={() => setDraft(null)}
+            />
+          )}
         </SheetContent>
       </Sheet>
       <Confirm
@@ -280,10 +252,10 @@ function Uploads() {
       </CardHeader>
       <CardContent className="px-5">
         {data?.files.length ? (
-          <ul className="divide-y text-sm">
+          <ul className="divide-y divide-border/20 text-sm">
             {data.files.map((file) => (
               <li key={file.name} className="flex items-center gap-3 py-1.5">
-                <span className="flex-1 truncate font-mono text-[13px]">{file.name}</span>
+                <span className="flex-1 truncate font-mono text-[0.8125rem]">{file.name}</span>
                 <span className="text-muted-foreground tabular-nums">{bytes(file.size)}</span>
                 <IconButton
                   label={`Delete ${file.name}`}

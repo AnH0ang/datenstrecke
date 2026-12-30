@@ -14,9 +14,11 @@ import {
   mentionsOf,
   namingsOf,
   portFor,
+  type BuiltIn,
   type TransformType,
   type Value,
 } from "./graph";
+import { pluginOf } from "./plugins";
 import { DATA, isSingle, type Kind, outputsNamed } from "./ports";
 import { argumentAdd, codeRead, codeTemplate } from "./python";
 import { keyOf, type Path, textEdit, textWrite, valueCreate, valueMerge } from "./yaml";
@@ -325,7 +327,7 @@ export function nameFree(wanted: string, taken: Iterable<string>): string {
 const allNames = (files: Files) => graphDerive(files).nodes.map((node) => node.name);
 
 /** How a new transform and what it writes are called: a verb in front of the input, a word behind it. */
-const WORDS: Record<TransformType, { verb: string; outputs: Record<string, string> }> = {
+const WORDS: Record<BuiltIn, { verb: string; outputs: Record<string, string> }> = {
   query: { verb: "prepare", outputs: { [DATA]: "prepared" } },
   sql: { verb: "query", outputs: { [DATA]: "queried" } },
   python: { verb: "run", outputs: { [DATA]: "processed" } },
@@ -333,7 +335,11 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
   train: { verb: "train", outputs: { model: "model" } },
   train_auto: { verb: "train", outputs: { model: "model" } },
   train_python: { verb: "train", outputs: { model: "model" } },
+  train_clusters: { verb: "cluster", outputs: { model: "cluster_model" } },
+  train_anomalies: { verb: "inspect", outputs: { model: "anomaly_model" } },
+  train_forecast: { verb: "learn", outputs: { model: "forecast_model" } },
   predict: { verb: "score", outputs: { [DATA]: "scored" } },
+  forecast: { verb: "forecast", outputs: { [DATA]: "forecast" } },
   evaluate: { verb: "evaluate", outputs: { evaluation: "evaluation" } },
   sync: { verb: "copy", outputs: { [DATA]: "copy" } },
   filter: { verb: "filter", outputs: { [DATA]: "filtered" } },
@@ -353,6 +359,8 @@ const WORDS: Record<TransformType, { verb: string; outputs: Record<string, strin
   join_near: { verb: "locate", outputs: { [DATA]: "nearby" } },
   join_area: { verb: "place", outputs: { [DATA]: "placed" } },
   concat: { verb: "append", outputs: { [DATA]: "combined" } },
+  compare_rows: { verb: "compare", outputs: { [DATA]: "compared" } },
+  resample: { verb: "resample", outputs: { [DATA]: "steps" } },
 };
 
 /** The settings a new transform starts with. Empty ones are required and the form points at them. */
@@ -372,6 +380,12 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { target: "", preset: "quick" };
     case "train_python":
       return { target: "", function: "" };
+    case "train_clusters":
+      return { algorithm: "kmeans", clusters: [2, 10] };
+    case "train_anomalies":
+      return { share: 0.01 };
+    case "train_forecast":
+      return { target: "", time: "", horizon: 7, preset: "quick" };
     case "filter":
       return { where: "" };
     case "sort":
@@ -403,9 +417,35 @@ function transformTemplate(type: TransformType, name: string, input?: { port: st
       return { at: ["", ""], area: "" };
     case "concat":
       return { how: "vertical" };
+    case "compare_rows":
+      return { keep: "both" };
+    case "resample":
+      return { column: "", every: "day", values: {} };
     default:
-      return {};
+      return { ...pluginOf(type)?.starts };
   }
+}
+
+/** How a new transform and what it writes are called. The type of a plugin is its own word. */
+function wordsOf(type: TransformType): { verb: string; outputs: Record<string, string> } {
+  const known = WORDS[type as BuiltIn] as (typeof WORDS)[BuiltIn] | undefined;
+  const ports = Object.keys(pluginOf(type)?.ports.outputs ?? { [DATA]: "table" });
+  return (
+    known ?? { verb: type, outputs: Object.fromEntries(ports.map((port) => [port, port === DATA ? "result" : port])) }
+  );
+}
+
+/** The input that a dataset goes to first. */
+function portFirst(type: TransformType, source: FlowNode): string | undefined {
+  const plugin = pluginOf(type);
+  if (!plugin) {
+    const open = type === "sql" || type === "python";
+    const fits = source.kind === "table" || ["predict", "forecast", "evaluate", "python"].includes(type);
+    return fits ? (source.kind === "model" ? "model" : open ? source.name : DATA) : undefined;
+  }
+  const { inputs, more } = plugin.ports;
+  const found = Object.entries(inputs).find(([, port]) => !port.kind || port.kind === source.kind);
+  return found?.[0] ?? (more && (!more.kind || more.kind === source.kind) ? source.name : undefined);
 }
 
 /**
@@ -421,18 +461,15 @@ export function transformCreate(
   const graph = graphDerive(files);
   const source = graph.byName[from]?.role === "dataset" ? graph.byName[from] : undefined;
   const taken = allNames(files);
-  const words = WORDS[type];
+  const words = wordsOf(type);
   const stem = source?.name ?? "";
   const name = nameFree(stem ? `${words.verb}_${stem}` : words.verb, taken);
   const outputs: Record<string, string> = {};
   for (const [port, word] of Object.entries(words.outputs))
     outputs[port] = nameFree(stem ? `${stem}_${word}` : word, [...taken, name, ...Object.values(outputs)]);
-  const open = type === "sql" || type === "python";
-  const port = source?.kind === "model" ? "model" : open ? source?.name : DATA;
-  const fits =
-    source && port && (source.kind === "table" || type === "predict" || type === "evaluate" || type === "python");
-  const inputs = fits ? { [port]: source.name } : {};
-  const input = fits ? { port, kind: source.kind || ("table" as const) } : undefined;
+  const port = source && portFirst(type, source);
+  const inputs = port ? { [port]: source.name } : {};
+  const input = port ? { port, kind: source.kind || ("table" as const) } : undefined;
   const value = { type, inputs, outputs, ...transformTemplate(type, name, input) };
   return { files: transformAdd(files, file, name, value), name };
 }
@@ -503,7 +540,7 @@ export function nodesPaste(files: Files, file: string, text: string): { files: F
   let result = files;
   for (const [name, value] of Object.entries(data)) {
     // A dataset that nothing in the clipboard writes is pasted only when it has rows of its own.
-    if (!(name in names) && !value.connection && !value.values) continue;
+    if (!(name in names) && !value.connection && !value.values && !value.dataset) continue;
     result = datasetAdd(result, file, fresh(name), structuredClone(value));
     if (!Object.values(transforms).some((item) => Object.values((item.outputs ?? {}) as object).includes(name)))
       pasted.push(fresh(name));

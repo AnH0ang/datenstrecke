@@ -25,11 +25,11 @@ export function Histogram({ column, total, className, plain }: Props) {
       role="img"
       aria-label={`Distribution of ${column.name}`}
     >
-      {column.histogram.map((bin) => {
+      {column.histogram.map((bin, index) => {
         const text = `${bin.label}: ${count(bin.count)}`;
         const bar = (
           <span
-            key={bin.label}
+            key={index}
             className="flex h-full flex-1 items-end hover:bg-accent"
             {...(plain ? { title: text } : {})}
           >
@@ -42,7 +42,7 @@ export function Histogram({ column, total, className, plain }: Props) {
         return plain ? (
           bar
         ) : (
-          <Hint key={bin.label} text={text}>
+          <Hint key={index} text={text}>
             {bar}
           </Hint>
         );

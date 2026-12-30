@@ -41,7 +41,7 @@ function TrialTip({ active, payload, main }: { active?: boolean; payload?: { pay
   const trial = payload?.[0]?.payload;
   if (!active || !trial) return null;
   return (
-    <div className="grid gap-1 rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
+    <div className="grid gap-1 rounded-lg border bg-secondary-background px-2.5 py-1.5 text-xs shadow-xs">
       <span className="font-bold">Trial {trial.number}</span>
       {[[main, metric(trial.value)], ...Object.entries(trial.params).map(([name, value]) => [name, short(value)])].map(
         ([name, value]) => (
@@ -98,7 +98,7 @@ export function Search({ training }: { training: Training }) {
           <p className="text-sm text-muted-foreground">
             {plural(all.length, "trial")}
             {candidates.length > 1 && ` for ${plural(candidates.length, "algorithm")}`}. {minimize ? "Less" : "More"}{" "}
-            <span className="font-mono text-[13px]">{main}</span> is better
+            <span className="font-mono text-[0.8125rem]">{main}</span> is better
           </p>
         </div>
         {candidates.length > 1 && (

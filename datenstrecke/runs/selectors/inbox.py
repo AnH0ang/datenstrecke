@@ -5,6 +5,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import project_list_granted, project_list_readable, scope_granted
 from datenstrecke.projects.models import PROD
 from datenstrecke.runs.models import Approval, NodeExecution, Run
+from datenstrecke.runs.selectors.approvals import approval_refusal
 from datenstrecke.users.models import User
 
 
@@ -18,6 +19,12 @@ class InboxItem:
     text: str
     created_at: datetime
     can_decide: bool
+    refusal: str = ""
+    """Why the project wants somebody else to decide."""
+
+    @property
+    def needs_other(self) -> bool:
+        return bool(self.refusal)
 
 
 def inbox_list(*, user: User) -> list[InboxItem]:
@@ -25,11 +32,12 @@ def inbox_list(*, user: User) -> list[InboxItem]:
     items = []
     projects = project_list_readable(user=user)
     waiting = Approval.objects.filter(run__project__in=projects, status=Approval.Status.WAITING)
-    for approval in waiting.select_related("run__project").defer("run__plan"):
+    for approval in waiting.select_related("run__project", "run__created_by").defer("run__plan"):
         run = approval.run
         granted = scope_granted(
             user=user, scope=Scope.RUN_APPROVE, project=run.project.slug, environment=run.environment
         )
+        refusal = approval_refusal(run=run, user=user)
         items.append(
             InboxItem(
                 kind="approval",
@@ -39,7 +47,8 @@ def inbox_list(*, user: User) -> list[InboxItem]:
                 node=approval.node,
                 text=f"{approval.node} waits for an approval",
                 created_at=approval.created_at,
-                can_decide=granted,
+                can_decide=granted and not refusal,
+                refusal=refusal,
             )
         )
     watched = projects & project_list_granted(user=user, scope=Scope.RUN_READ, environment=PROD)

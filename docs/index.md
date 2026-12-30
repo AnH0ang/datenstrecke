@@ -1,6 +1,6 @@
 ---
 title: "Welcome to datenstrecke"
-description: "Build Polars pipelines and machine learning models from files, in the browser or on a laptop."
+description: "The low-code studio for Polars pipelines and machine learning, with every step in git."
 ---
 
 datenstrecke builds data pipelines and machine learning models from files that you keep in git.
@@ -16,15 +16,26 @@ Three ideas carry the rest of this documentation:
 
 ## Get started
 
+A demo of the Studio runs at [demo.datenstrecke.com](https://demo.datenstrecke.com). Anybody can sign up there, and a new account sees a project once somebody gives it a role in it.
+To try everything right away, start with a quickstart:
+
 <div class="grid cards" markdown>
 
 -   :lucide-mouse-pointer-click:{ .lg .middle } **[Quickstart in the Studio](quickstart.md)**
 
-    Start the stack, create the example project, and build your first flow in the browser.
+    Start the Studio with one command, and build your first flow in the browser.
 
 -   :lucide-terminal:{ .lg .middle } **[Quickstart on a laptop](quickstart-cli.md)**
 
     Create a project folder and build it with the command line. No server needed.
+
+-   :lucide-git-compare:{ .lg .middle } **[Coming from KNIME](guides/coming-from-knime.md)**
+
+    Find the counterpart of each node, and run pipelines on a schedule.
+
+-   :lucide-sheet:{ .lg .middle } **[Coming from Excel](guides/coming-from-excel.md)**
+
+    Turn a workbook that you update by hand into a flow.
 
 </div>
 
@@ -76,7 +87,7 @@ Three ideas carry the rest of this documentation:
 
 -   :lucide-server:{ .lg .middle } **[Self-host](self-hosting/docker-compose.md)**
 
-    Run datenstrecke on your own server with Docker Compose.
+    Run datenstrecke on your own server with Docker Compose, or [on Kubernetes](self-hosting/kubernetes.md).
 
 -   :lucide-book-open:{ .lg .middle } **[Reference](reference/transforms.md)**
 

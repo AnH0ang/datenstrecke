@@ -5,9 +5,17 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { changedFiles, fileParse, MANIFEST, NodeTile, useFlowDocument, type Value } from "@/entities/flow";
+import { changedFiles, fileParse, MANIFEST, NodeTile, type Param, paramsOf, useFlowDocument } from "@/entities/flow";
 import { isRead, stepEffect } from "@/entities/run";
-import { errorText, fileGetOptions, planCreate, type PlanStep, runCreateMutation, runListQueryKey } from "@/shared/api";
+import {
+  errorText,
+  fileGetOptions,
+  planCreate,
+  type PlanStep,
+  runCreateMutation,
+  runListQueryKey,
+  runOwnListQueryKey,
+} from "@/shared/api";
 import { useAppForm, useStore } from "@/shared/form";
 import { ActionButton, Code, Loading, Name } from "@/shared/kit";
 import { duration, plural } from "@/shared/lib/format";
@@ -23,8 +31,7 @@ import { Label } from "@/shared/ui/label";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
-/** `targets` are datasets, transforms or flow files. Without any, everything that is stale is built. */
-export type BuildRequest = { targets: string[]; title?: string };
+import { type BuildRequest, valuesFit } from "../model/request";
 
 /** Why the engine keeps a step that only waits to be asked for, in its words. */
 const ON_REQUEST = "rebuilt only on request";
@@ -39,36 +46,43 @@ const summary = (steps: PlanStep[]) => {
   return parts.filter(Boolean).join(", ");
 };
 
-/** Parameters that were left empty keep their value. */
-const filled = (given: Record<string, string>) =>
-  Object.fromEntries(Object.entries(given).filter(([, value]) => value !== ""));
+/** Parameters that were left empty keep their value. One that is gone since the dialog opened has no field any more. */
+const filled = (given: Record<string, string>, params: Record<string, Param>) =>
+  Object.fromEntries(Object.entries(given).filter(([name, value]) => value !== "" && name in params));
 
 /** The plan is always shown before a build. Each line is a step with what it writes, and has a reason. */
 export function BuildDialog({ request, onClose }: { request: BuildRequest | null; onClose: () => void }) {
+  const { path, branch } = useEnvironment();
+  const manifest = useQuery({
+    ...fileGetOptions({ path: { ...path, path: MANIFEST }, query: { ref: branch } }),
+    enabled: request !== null,
+  });
+  const params = useMemo(() => paramsOf(fileParse(manifest.data?.content ?? "").value), [manifest.data]);
+  // The values of an earlier run fill the form at once, and only the manifest says which of them still fit.
+  const ready = manifest.isFetched || !Object.keys(request?.settings?.params ?? {}).length;
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={request !== null && ready} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
-        {request && <Plan request={request} onClose={onClose} />}
+        {request && ready && <Plan request={request} params={params} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void }) {
+type PlanProps = { request: BuildRequest; params: Record<string, Param>; onClose: () => void };
+
+function Plan({ request, params, onClose }: PlanProps) {
   const { path, query, env, branch, project, allowed } = useEnvironment();
   const client = useQueryClient();
   const navigate = useNavigate();
   const { key, base, files } = useFlowDocument();
   const unsaved = key === `${project}@${branch}` && changedFiles(base, files).length > 0;
 
-  const manifest = useQuery(fileGetOptions({ path: { ...path, path: MANIFEST }, query: { ref: branch } }));
-  const params = useMemo(
-    () => Object.entries((fileParse(manifest.data?.content ?? "").value.params ?? {}) as Record<string, Value>),
-    [manifest.data],
-  );
+  const { fitting, left } = valuesFit(params, request.settings?.params);
   const start = useMutation({
     ...runCreateMutation(),
     onSuccess: async (run) => {
+      void client.invalidateQueries({ queryKey: runOwnListQueryKey() });
       await client.invalidateQueries({ queryKey: runListQueryKey({ path, query }) });
       onClose();
       toast.success("The build has started", {
@@ -82,17 +96,22 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
     onError: (error) => toast.error(errorText(error)),
   });
   const form = useAppForm({
-    defaultValues: { force: false, day: "", given: {} as Record<string, string>, include: [] as string[] },
+    defaultValues: {
+      force: request.settings?.force ?? false,
+      day: request.settings?.day ?? "",
+      given: fitting,
+      include: [] as string[],
+    },
     onSubmit: ({ value: { force, day, given, include } }) =>
       start.mutate({
         path,
         query,
-        body: { targets: request.targets, include, force, params: filled(given), run_date: day || null },
+        body: { targets: request.targets, include, force, params: filled(given, params), run_date: day || null },
       }),
   });
   // Every change is planned again at once, before anything is submitted.
   const { force, day, given, include } = useStore(form.store, (state) => state.values);
-  const set = filled(given);
+  const set = filled(given, params);
 
   // Kept steps that are ticked become targets. Without targets, the plan first says what "everything" is.
   const [everything, setEverything] = useState<string[]>([]);
@@ -169,7 +188,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                       <span className="flex items-center gap-2">
                         <NodeTile type={isRead(step) ? "table" : step.type} className="size-6" />
                         <span className="min-w-0">
-                          <span className="block font-mono text-[13px]">{step.node}</span>
+                          <span className="block font-mono text-[0.8125rem]">{step.node}</span>
                           <span className="block text-xs whitespace-normal text-muted-foreground">
                             {stepEffect(step)}
                           </span>
@@ -203,7 +222,7 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
                       form.setFieldValue("include", on ? [...include, node] : include.filter((item) => item !== node))
                     }
                   />
-                  Also run <span className="font-mono text-[13px]">{node}</span>
+                  Also run <span className="font-mono text-[0.8125rem]">{node}</span>
                   <span className="text-muted-foreground">
                     which {outputs.length ? `writes ${outputs.join(", ")} and ` : ""}otherwise runs only on request
                   </span>
@@ -212,7 +231,15 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
             })}
           </div>
         )}
-        <Collapsible className="mt-4">
+        {left.length > 0 && (
+          <Alert className="mt-4">
+            <TriangleAlertIcon />
+            <AlertDescription>
+              The parameters have changed since that run, so these values are left out: {left.join(", ")}
+            </AlertDescription>
+          </Alert>
+        )}
+        <Collapsible className="mt-4" defaultOpen={request.settings !== undefined}>
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
@@ -224,12 +251,12 @@ function Plan({ request, onClose }: { request: BuildRequest; onClose: () => void
           </CollapsibleTrigger>
           <CollapsibleContent>
             <FieldGroup className="gap-4 pt-3 pb-1">
-              {params.map(([name, param]) => (
+              {Object.entries(params).map(([name, param]) => (
                 <form.AppField key={name} name={`given.${name}`}>
                   {(field) => (
                     <field.TextField
                       id={`param-${name}`}
-                      label={<span className="font-mono text-[13px]">{name}</span>}
+                      label={<span className="font-mono text-[0.8125rem]">{name}</span>}
                       description={
                         <>
                           {textOf(param.description)} {plan.data && `Now ${textOf(plan.data.params[name])}.`}

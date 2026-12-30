@@ -22,7 +22,10 @@ export type * from "./generated/types.gen";
 /** Types that several pages share. Each operation has types of its own, so these take the ones of a list. */
 export type {
   BranchListOutputBranches as Branch,
+  CatalogSearchOutputEntries as CatalogEntry,
   CheckListOutputCurrent as CheckResult,
+  CheckListOutputHistory as CheckMeasure,
+  CheckProposalListOutputProposals as CheckProposal,
   CheckRunOutputDiagnostics as Diagnostic,
   ConnectionListOutputConnections as Connection,
   ConnectionListOutputConnectionsBindings as BindingView,
@@ -30,7 +33,12 @@ export type {
   LanguageModelListOutputLanguageModels as LanguageModel,
   MemberListOutputBindings as Binding,
   ModelGetOutputVersions as Version,
+  ModelStrangestListOutputRows as StrangeRow,
   ModelTrainingGetOutput as Training,
+  ModelTrainingGetOutputAnomalies as Anomalies,
+  ModelTrainingGetOutputClusters as Clustering,
+  ModelTrainingGetOutputClustersClusters as Cluster,
+  ModelTrainingGetOutputClustersTraits as Trait,
   ModelTrainingGetOutputLeaderboard as Candidate,
   ModelTrainingGetOutputTrials as Trial,
   NodeGetOutputColumns as Column,
@@ -38,9 +46,11 @@ export type {
   PlanCreateOutputSteps as PlanStep,
   PoolListOutputPools as Pool,
   ProjectListOutputProjects as ProjectRow,
+  RequestTryOutput as Answer,
   RoleListOutputRoles as Role,
   RoleListOutputScopes as Scope,
   RunGetOutputNodes as Execution,
+  SharedConnectionListOutputConnections as SharedConnection,
   TokenListOutputTokens as Token,
 } from "./generated/types.gen";
 export { cursorPages } from "./pages";

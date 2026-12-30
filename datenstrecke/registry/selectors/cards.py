@@ -3,11 +3,20 @@
 from typing import Any
 
 from datenstrecke.core.exceptions import NotFoundError
-from datenstrecke.engine.learning.metrics import metrics_sort
+from datenstrecke.learning.forecasting.timeline import Timeline
+from datenstrecke.learning.metrics import metrics_sort
+from datenstrecke.learning.unlabeled.clustering import Clustering
+from datenstrecke.learning.unlabeled.traits import traits_tell
 from datenstrecke.projects.models import Project
+from datenstrecke.registry.documents.content import Document, Section, Table
 from datenstrecke.registry.models import ModelCard
 from datenstrecke.registry.selectors.versions import Evaluation, Version, evaluation_get, model_version_list
 
+FINDS = {
+    "clustering": "clusters, which are groups of similar rows",
+    "anomalies": "anomalies, which are rows that are unlike the others",
+}
+"""What a model does that learned without a target."""
 FAIRNESS = {
     "demographic_parity": "Gets the outcome as often",
     "equal_opportunity": "Gets the outcome as often when it should",
@@ -22,48 +31,54 @@ def model_card_get(*, project: Project, node: str) -> ModelCard:
     return found or ModelCard(project=project, node=node)
 
 
-def model_card_text(*, project: Project, node: str, fingerprint: str) -> str:
-    """The card of one version as Markdown, to be kept beside a decision or handed to somebody outside."""
+def model_card_document(*, project: Project, node: str, fingerprint: str) -> Document:
+    """The card of one version, to be kept beside a decision or handed to somebody outside."""
     versions = model_version_list(project=project, node=node)
     version = next((item for item in versions if item.snapshot.fingerprint == fingerprint), None)
     if version is None:
         raise NotFoundError
-    card = model_card_get(project=project, node=node)
-    lines = [f"# {node}, version {version.snapshot.manifest['model']['version']}", ""]
-    lines += section("Purpose", [card.purpose or "Nobody has written it down yet."])
-    lines += section("Limitations", [card.limitations or "Nobody has written them down yet."])
-    lines += section("Facts", table(["What", "Value"], facts(project, version, card)))
-    lines += section("Parameters", table(["Name", "Value"], list(version.snapshot.manifest["model"]["params"].items())))
-    lines += section("Metrics", metrics(version))
-    for evaluation in version.evaluations[:1]:
-        lines += evaluation_sections(project, evaluation)
-    lines += section("Warnings", [f"- {warning['message']}" for warning in version.warnings])
-    lines += section(
-        "Checks", [f"- {check.label}: {check.status}. {check.detail}".rstrip() for check in version.checks]
+    card, manifest = model_card_get(project=project, node=node), version.snapshot.manifest
+    evaluation = version.evaluations[0] if version.evaluations else None
+    report: dict[str, Any] = {}
+    if evaluation:
+        found = evaluation_get(project=project, node=evaluation.node, fingerprint=evaluation.fingerprint)
+        report = found.manifest.get("report") or {}
+    # Of more than two classes, each has curves of its own. The first one stands for them.
+    classes = report.get("class_curves") or {}
+    outcome = next(iter(classes), next(iter(report.get("outcomes", [])), ""))
+    return Document(
+        title=f"{node}, version {manifest['model']['version']}",
+        subtitle=f"{project.slug}, trained at {version.snapshot.built_at:%Y-%m-%d %H:%M} UTC",
+        figures=[*(evaluation.metrics if evaluation else version.snapshot.metrics).items()][:4],
+        sections=[
+            Section("Purpose", card.purpose or "Nobody has written it down yet."),
+            Section("Limitations", card.limitations or "Nobody has written them down yet."),
+            Section("Facts", table=Table(["What", "Value"], facts(project, version, card))),
+            Section("Parameters", table=Table(["Name", "Value"], [*map(list, manifest["model"]["params"].items())])),
+            Section("Metrics", table=metrics(version)),
+            Section("Clusters", table=clusters(version)),
+            *evaluation_sections(report),
+            Section("Warnings", points=[warning["message"] for warning in version.warnings]),
+            Section(
+                "Checks", points=[f"{check.label}: {check.status}. {check.detail}".rstrip() for check in version.checks]
+            ),
+            Section("Notes", version.text),
+        ],
+        curves=classes.get(outcome) or report.get("curves") or {},
+        outcome=outcome,
+        source=evaluation.node if evaluation else "",
     )
-    lines += section("Notes", [version.text] if version.text else [])
-    return "\n".join(lines).rstrip() + "\n"
 
 
-def section(title: str, body: list[str]) -> list[str]:
-    """Nothing at all when there is nothing to say."""
-    return [f"## {title}", "", *body, ""] if body else []
-
-
-def table(head: list[str], rows: list[Any]) -> list[str]:
-    def line(cells: Any) -> str:
-        shown = (f"{cell:.4g}" if isinstance(cell, float) else str(cell) for cell in cells)
-        return f"| {' | '.join(cell.replace('|', r'\|').replace('\n', ' ') for cell in shown)} |"
-
-    return [line(head), line(["---"] * len(head)), *map(line, rows)] if rows else []
-
-
-def facts(project: Project, version: Version, card: ModelCard) -> list[tuple[str, str]]:
+def facts(project: Project, version: Version, card: ModelCard) -> list[list[Any]]:
     snapshot, model = version.snapshot, version.snapshot.manifest["model"]
+    timeline = Timeline.model_validate(model["timeline"]) if model.get("timeline") else None
     found = {
         "Project": project.slug,
-        "Predicts": f"{model['target']}, a {model['task']}",
-        "Classes": ", ".join(version.classes),
+        "Predicts": f"{model['target']}, a {model['task']}" if model["target"] and not timeline else "",
+        "Forecasts": f"{model['target']}, {ahead_said(timeline)}" if timeline else "",
+        "Finds": FINDS.get(model["task"], ""),
+        "Classes": ", ".join(version.classes) if model["target"] else "",
         "Made of": ", ".join(version.estimators),
         "Features": ", ".join(model["features"]),
         "Trained on": model["trained_on"],
@@ -74,37 +89,54 @@ def facts(project: Project, version: Version, card: ModelCard) -> list[tuple[str
         "Tags": ", ".join(version.tags),
         "Contact": card.contact,
     }
-    return [(name, value) for name, value in found.items() if value]
+    return [[name, value] for name, value in found.items() if value]
 
 
-def metrics(version: Version) -> list[str]:
-    evaluations = version.evaluations[:3]
+def ahead_said(timeline: Timeline) -> str:
+    """Such as `the next 7 days, for each station_id`."""
+    apart = f", for each {' and '.join(timeline.series)}" if timeline.series else ""
+    return f"the next {timeline.pace.said(timeline.horizon)}{apart}"
+
+
+def metrics(version: Version) -> Table:
+    newest: dict[str, Evaluation] = {}
+    for item in version.evaluations:
+        newest.setdefault(item.node, item)
+    evaluations = [*newest.values()][:3]
     names = dict.fromkeys([*version.snapshot.metrics, *(name for item in evaluations for name in item.metrics)])
     sources = [version.snapshot.metrics, *(item.metrics for item in evaluations)]
     rows = [[name, *(source.get(name, "") for source in sources)] for name in names]
-    return table(["Metric", "Validation", *(item.node for item in evaluations)], rows)
+    own = "Validation" if version.snapshot.manifest["model"]["target"] else "Value"
+    return Table(["Metric", own, *(item.node for item in evaluations)], rows)
 
 
-def evaluation_sections(project: Project, evaluation: Evaluation) -> list[str]:
-    snapshot = evaluation_get(project=project, node=evaluation.node, fingerprint=evaluation.fingerprint)
-    report = snapshot.manifest.get("report") or {}
-    lines = section(
-        "What matters",
-        table(["Feature", f"{report.get('metric')}, worse without it by"], [
-            [item["feature"], item["loss"]] for item in report.get("losses", [])[:10]
-        ]),
-    )  # fmt: skip
+def clusters(version: Version) -> Table | None:
+    if not version.report.get("clusters"):
+        return None
+    found = Clustering.model_validate(version.report["clusters"])
+    rows = [
+        [cluster.name, cluster.rows, cluster.silhouette, "; ".join(traits_tell(found.traits, place))]
+        for place, cluster in enumerate(found.clusters)
+    ]
+    return Table(["Cluster", "Rows", "Silhouette", "What sets it apart"], rows)
+
+
+def evaluation_sections(report: dict[str, Any]) -> list[Section]:
+    """What the newest evaluation found out: what matters, for whom the model works, and how it treats groups."""
+    losses = [(item["feature"], item["loss"]) for item in report.get("losses", [])[:10]]
+    head = ["Feature", f"{report.get('metric')}, worse without it by"]
+    sections = [Section("What matters", table=Table(head, [*map(list, losses)]), bars=losses)]
     for grouping in report.get("groups", []):
         shown = list(metrics_sort(grouping["groups"][0]["metrics"], report["metric"]))[:4]
         rows = [
             [item["value"], item["rows"], *(item["metrics"].get(name, "") for name in shown)]
             for item in grouping["groups"]
         ]
-        lines += section(f"By {grouping['column']}", table([grouping["column"], "Rows", *shown], rows))
+        sections.append(Section(f"By {grouping['column']}", table=Table([grouping["column"], "Rows", *shown], rows)))
     for compared in report.get("fairness", []):
         rows = [[FAIRNESS[name], value] for name, value in compared["measures"].items()]
         title = f"Fairness by {compared['column']}, for the outcome {compared['outcome']}"
-        lines += section(title, table(["The group with the lowest rate, against the highest", "Ratio"], rows))
-    return lines + section(
-        "Warnings of the evaluation", [f"- {item['message']}" for item in report.get("warnings", [])]
-    )
+        table = Table(["The group with the lowest rate, against the highest", "Ratio"], rows)
+        sections.append(Section(title, table=table))
+    warnings = [item["message"] for item in report.get("warnings", [])]
+    return [*sections, Section("Warnings of the evaluation", points=warnings)]

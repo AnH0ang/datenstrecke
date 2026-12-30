@@ -5,14 +5,14 @@ description: "The services of an installation, what each one keeps, and how a bu
 
 An installation has a small number of services with clear roles.
 This page describes them, so that you know what to watch, what to back up, and where to add capacity.
+For the numbers to watch, see [Monitor an installation](metrics.md).
 
 ## Services
 
 ```mermaid
 flowchart LR
   browser[Browser and CLI] --> proxy[Proxy]
-  proxy --> studio[Studio]
-  proxy --> api[API]
+  proxy --> api[API and Studio]
   proxy --> mlflow[MLflow]
   api --> postgres[(PostgreSQL)]
   api --> temporal[Temporal]
@@ -27,9 +27,8 @@ flowchart LR
 
 | Service | Role | Keeps |
 | --- | --- | --- |
-| Proxy | Ends TLS and routes requests to the Studio, the API, MLflow, Temporal, and notebook sessions. Asks the API whether a request to an embedded service is allowed. | TLS certificates |
-| Studio | The web app. | Nothing |
-| API | Answers the Studio and the command line. Reads and writes projects, starts runs, and enforces access. | Nothing itself |
+| Proxy | Ends TLS and routes requests to the API, MLflow, Temporal, and notebook sessions. Asks the API whether a request to an embedded service is allowed. | TLS certificates |
+| API | Serves the Studio, which is the web app, and answers it and the command line. Reads and writes projects, starts runs, and enforces access. | Nothing itself |
 | Workers | Run the steps of builds, previews, checks, and notebook sessions in the Python environment of each project. | A cache of Python environments |
 | Temporal | Orchestrates runs, retries, approvals, and schedules. | Its state, in PostgreSQL |
 | MLflow | Tracks models, their versions, and their metrics. | Its registry in PostgreSQL, and the stored models |
@@ -64,7 +63,11 @@ If a worker stops in the middle of a step, Temporal gives the task to another wo
 
 A worker installs the environment of a project from its `uv.lock` the first time that it needs it, and keeps it in a cache.
 The first task of a project after a change to the lockfile therefore takes longer.
-A worker never resolves versions, so every worker and every laptop runs a transform with the same packages.
+Once a day, it deletes the environments that no branch has any more and that nothing has used for a week. If one is needed again, it's installed again.
+Versions are never resolved for a build, so every worker and every laptop runs a transform with the same packages.
+
+A worker resolves versions only when somebody [changes the packages of a project](../concepts/projects.md#change-packages-in-the-studio) in the Studio. That runs `uv` on a worker of the `interactive` pool, which needs access to the package index, such as `https://pypi.org`.
+`uv` sees only its own settings, which are the variables that start with `UV_`, and those for proxies and certificates. Set them on the workers, for example `UV_DEFAULT_INDEX` for a mirror. The build of a package runs code of that package with the same variables, so don't put a secret there that such code may not see.
 
 ## Pools
 
@@ -74,5 +77,5 @@ To add capacity or to isolate projects, add workers or pools. See [Pools](pools.
 
 ## Related pages
 
-- See [Deploy with Docker Compose](docker-compose.md) for the services as containers.
+- See [Deploy with Docker Compose](docker-compose.md) or [Deploy on Kubernetes](kubernetes.md) for the services as containers.
 - See [Snapshots and builds](../concepts/snapshots.md) for fingerprints and pointers.

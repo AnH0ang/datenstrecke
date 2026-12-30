@@ -1,0 +1,39 @@
+/* The typefaces that can be chosen. A browser downloads the ones that a page uses. */
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/fira-code";
+
+:root,
+[data-font="dm-sans"] {
+  --sans: "DM Sans Variable";
+}
+[data-font="inter"] {
+  --sans: "Inter Variable";
+}
+[data-font="atkinson"] {
+  --sans: "Atkinson Hyperlegible Next Variable";
+}
+[data-font="source-serif"] {
+  --sans: "Source Serif 4 Variable";
+}
+[data-font="system"] {
+  --sans: ui-sans-serif;
+}
+
+:root,
+[data-code-font="geist-mono"] {
+  --mono: "Geist Mono Variable";
+}
+[data-code-font="jetbrains-mono"] {
+  --mono: "JetBrains Mono Variable";
+}
+[data-code-font="fira-code"] {
+  --mono: "Fira Code Variable";
+}
+[data-code-font="system"] {
+  --mono: ui-monospace;
+}

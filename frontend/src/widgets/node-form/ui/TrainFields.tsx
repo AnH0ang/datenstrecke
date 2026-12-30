@@ -1,20 +1,32 @@
 /** The controls of the transforms that fit a model. */
 import { cn } from "cn";
-import { CheckIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Value } from "@/entities/flow";
-import { Combobox } from "@/shared/kit";
+import { Combobox, IconButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Switch } from "@/shared/ui/switch";
 import { Toggle } from "@/shared/ui/toggle";
 
 import { isNumber, isTime } from "../model/context";
-import { type FieldProps, useMeasures, useSteps } from "../model/field";
-import { nodeSchema, optionsOf, useFlowSchema } from "../model/schema";
+import { COMPARING, type FieldProps, useMeasures, useSteps } from "../model/field";
+import { nodeSchema, optionsOf, type SchemaOption, useFlowSchema } from "../model/schema";
+import { ClustersField, NamesField } from "./ClusterFields";
+import { FeaturesTable } from "./FeaturesTable";
+import {
+  BlendField,
+  HolidaysField,
+  NumberField,
+  NumbersField,
+  RangeField,
+  RoleField,
+  TimeField,
+} from "./ForecastFields";
 import { Choice, ColumnSelect, ColumnsSelect, Rows, TextInput, toMapping, valueParse, valueShow } from "./inputs";
 
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
@@ -29,6 +41,7 @@ function useOptions(type: string, field: string) {
 export function useTask(node: FieldProps["node"]): string | undefined {
   const estimators = useOptions("train", "estimator");
   if (node.type === "train") return estimators.find((item) => item.value === node.value.estimator)?.task;
+  if (node.type === "train_forecast") return "regression";
   return textOf(node.value.task, "classification");
 }
 
@@ -47,28 +60,33 @@ function EstimatorField({ value, set, schema, disabled, invalid, id }: FieldProp
   );
 }
 
-function PresetField({ node, value, set, schema, disabled, id }: FieldProps) {
-  const labels = useAlgorithms(node);
+/** A few choices that each need a sentence. `more` is what else there is to say about one. */
+function Cards({
+  value,
+  set,
+  schema,
+  disabled,
+  id,
+  more,
+}: FieldProps & { more?: (option: SchemaOption) => string | undefined }) {
   const chosen = textOf(value ?? schema.default);
   return (
     <RadioGroup value={chosen} onValueChange={set} disabled={disabled ?? false} className="gap-2" id={id}>
-      {optionsOf(schema).map((preset) => (
+      {optionsOf(schema).map((option) => (
         <Label
-          key={preset.value}
-          htmlFor={`${id}-${preset.value}`}
+          key={option.value}
+          htmlFor={`${id}-${option.value}`}
           className={cn(
             "flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal",
-            preset.value === chosen ? "on-main" : "bg-secondary-background hover:bg-accent",
+            option.value === chosen ? "on-main shadow-sm" : "bg-secondary-background hover:bg-accent",
             disabled && "cursor-default",
           )}
         >
-          <RadioGroupItem id={`${id}-${preset.value}`} value={preset.value} className="mt-0.5" />
+          <RadioGroupItem id={`${id}-${option.value}`} value={option.value} className="mt-0.5" />
           <span className="min-w-0 space-y-1.5">
-            <span className="block text-sm font-bold">{preset.label}</span>
-            <span className="block text-xs leading-snug text-muted-foreground">{preset.hint}</span>
-            <span className="block text-xs leading-snug text-muted-foreground">
-              {preset.algorithms?.map((name) => labels[name] ?? name).join(", ")}
-            </span>
+            <span className="block text-sm font-bold">{option.label}</span>
+            <span className="block text-xs leading-snug text-muted-foreground">{option.hint}</span>
+            {more && <span className="block text-xs leading-snug text-muted-foreground">{more(option)}</span>}
           </span>
         </Label>
       ))}
@@ -76,17 +94,24 @@ function PresetField({ node, value, set, schema, disabled, id }: FieldProps) {
   );
 }
 
+function PresetField(props: FieldProps) {
+  const labels = useAlgorithms(props.node);
+  return <Cards {...props} more={(preset) => preset.algorithms?.map((name) => labels[name] ?? name).join(", ")} />;
+}
+
 /** The algorithms for the task of the transform, by name. */
 function useAlgorithms(node: FieldProps["node"]): Record<string, string> {
-  const options = useOptions("train_auto", "algorithms");
+  const options = useOptions(node.type, "algorithms");
   const task = textOf(node.value.task, "classification");
-  return Object.fromEntries(options.filter((item) => item.task === task).map((item) => [item.value, item.label]));
+  // What forecasts has one task, so nothing says which one.
+  const fitting = options.filter((item) => item.task === undefined || item.task === task);
+  return Object.fromEntries(fitting.map((item) => [item.value, item.label]));
 }
 
 /** Without a choice, the ones of the preset are on. The first click makes them a choice. */
 function AlgorithmsField({ node, value, set, disabled }: FieldProps) {
   const labels = useAlgorithms(node);
-  const presets = useOptions("train_auto", "preset");
+  const presets = useOptions(node.type, "preset");
   const usual = presets.find((item) => item.value === textOf(node.value.preset, "quick"))?.algorithms ?? [];
   const own = list(value);
   const on = own.length ? own : usual;
@@ -237,9 +262,9 @@ const range = (values: Value) => {
 function TuneField({ node, value, set, disabled }: FieldProps) {
   const { step } = useSteps(node);
   const estimators = useOptions("train", "estimator");
-  const presets = useOptions("train_auto", "preset");
+  const presets = useOptions(node.type, "preset");
   const inner = value as Value | undefined;
-  const auto = node.type === "train_auto";
+  const auto = COMPARING.has(node.type);
   const known = estimators.find((item) => item.value === node.value.estimator)?.space ?? {};
   const fixed = Object.keys((node.value.params ?? {}) as Value);
   const usual = Object.fromEntries(Object.entries(known).filter(([name]) => !fixed.includes(name)));
@@ -270,7 +295,7 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
     );
   }
   return (
-    <div className="space-y-3 rounded-lg border p-3">
+    <div className="space-y-3 rounded-lg border bg-secondary-background p-3">
       <div className="flex items-center gap-2 text-sm">
         <TextInput
           type="number"
@@ -292,16 +317,13 @@ function TuneField({ node, value, set, disabled }: FieldProps) {
           aria-label="Stop after"
           disabled={disabled}
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          disabled={disabled}
-          onClick={() => set(undefined)}
-        >
-          Remove
-        </Button>
+        {!disabled && (
+          <div className="ml-auto flex">
+            <IconButton label="Remove the search" type="button" onClick={() => set(undefined)}>
+              <Trash2Icon />
+            </IconButton>
+          </div>
+        )}
       </div>
       {!own && !auto && open && (
         <>
@@ -424,14 +446,107 @@ function WeightField({ value, set, columns, disabled, invalid, id }: FieldProps)
   );
 }
 
+/** Clusters are found by distances, which need numbers of the same size. The trees that find odd rows do not. */
+const SCALED: Record<string, boolean> = { train_clusters: true, train_anomalies: false };
+
+/** How the columns become numbers. A single algorithm says whether numbers need the same size. */
+function PrepareField({ node, columns, disabled }: FieldProps) {
+  const estimators = useOptions("train", "estimator");
+  const known = estimators.find((item) => item.value === node.value.estimator);
+  const scaled = node.type === "train" ? (known?.scaled ?? false) : SCALED[node.type];
+  return <FeaturesTable node={node} columns={columns} scaled={scaled} disabled={disabled} />;
+}
+
+const BEST = 20;
+
+/** How many of the prepared columns the model learns from. */
+function SelectField({ value, set, disabled, id }: FieldProps) {
+  const kind = value === undefined ? "all" : value === "useful" ? "useful" : "best";
+  return (
+    <div className="flex items-center gap-2">
+      <Choice
+        id={id}
+        value={kind}
+        options={[
+          { value: "all", label: "Learn from all of them" },
+          { value: "useful", label: "Those that say more than chance" },
+          { value: "best", label: "The best ones" },
+        ]}
+        onChange={(next) => set(next === "all" ? undefined : next === "best" ? BEST : next)}
+        disabled={disabled}
+      />
+      {kind === "best" && (
+        <TextInput
+          type="number"
+          value={valueShow(value)}
+          onCommit={(next) => set(Math.max(Math.round(Number(next)), 1) || BEST)}
+          aria-label="How many"
+          className="w-24 shrink-0"
+          disabled={disabled}
+        />
+      )}
+    </div>
+  );
+}
+
+const PATIENCE = 50;
+
+/** Whether boosted trees find out by themselves how many of them are enough. */
+function StoppingField({ value, set, disabled, id }: FieldProps) {
+  return (
+    <div className="flex h-9 items-center gap-3 text-sm">
+      <Switch
+        id={id}
+        checked={value !== undefined}
+        onCheckedChange={(on) => set(on ? PATIENCE : undefined)}
+        disabled={disabled ?? false}
+      />
+      {value !== undefined && (
+        <>
+          after
+          <TextInput
+            type="number"
+            value={valueShow(value)}
+            onCommit={(next) => set(Math.max(Math.round(Number(next)), 1) || PATIENCE)}
+            aria-label="Trees without a gain"
+            className="w-20"
+            disabled={disabled}
+          />
+          trees without a gain
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What a forecast sees differently. */
+export const FORECAST_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
+  target: (props) => <NumberField {...props} />,
+  time: (props) => <TimeField {...props} />,
+  series: (props) => <RoleField {...props} />,
+  known: (props) => <RoleField {...props} />,
+  observed: (props) => <RoleField {...props} />,
+  holidays: (props) => <HolidaysField {...props} />,
+  lags: (props) => <NumbersField {...props} />,
+  windows: (props) => <NumbersField {...props} />,
+  blend: (props) => <BlendField {...props} />,
+  interval: (props) => <RangeField {...props} />,
+};
+
 export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
   estimator: (props) => <EstimatorField {...props} />,
+  algorithm: (props) => <Cards {...props} />,
+  clusters: (props) => <ClustersField {...props} />,
+  names: (props) => <NamesField {...props} />,
   preset: (props) => <PresetField {...props} />,
   algorithms: (props) => <AlgorithmsField {...props} />,
   metric: (props) => <MetricField {...props} />,
   metrics: (props) => <MetricsField {...props} />,
   validation: (props) => <ValidationField {...props} />,
   tune: (props) => <TuneField {...props} />,
+  prepare: (props) => <PrepareField {...props} />,
+  select: (props) => <SelectField {...props} />,
+  early_stopping: (props) => <StoppingField {...props} />,
   monotonic: (props) => <MonotonicField {...props} />,
   weight: (props) => <WeightField {...props} />,
 };
@@ -439,27 +554,60 @@ export const TRAIN_FIELDS: Record<string, (props: FieldProps) => ReactNode> = {
 /** The order in which people decide about a model. What is not named comes behind it. */
 export const TRAIN_ORDER = [
   "target",
+  "time",
+  "series",
+  "horizon",
+  "every",
+  "known",
+  "observed",
+  "holidays",
   "task",
   "estimator",
+  "algorithm",
+  "clusters",
+  "share",
   "function",
   "preset",
   "algorithms",
   "ensemble",
+  "blend",
   "features",
   "exclude",
+  "prepare",
+  "select",
   "params",
+  "early_stopping",
   "tune",
   "validation",
+  "backtests",
   "metric",
 ];
 /** What few models need. It is folded, and says how much of it is set. */
-export const TRAIN_MORE = ["balance", "weight", "monotonic", "calibrate", "interval", "learning_curve", "seed"];
+export const TRAIN_MORE = [
+  "balance",
+  "weight",
+  "monotonic",
+  "calibrate",
+  "interval",
+  "missing",
+  "aggregate",
+  "gap",
+  "season",
+  "lags",
+  "windows",
+  "learning_curve",
+  "seed",
+];
 /** The settings that only make sense for one task. */
 export const TRAIN_TASK: Record<string, string> = {
   balance: "classification",
   calibrate: "classification",
   interval: "regression",
 };
+
+/** Whether trees are added one after the other, so that they can stop. An algorithm that is compared may do so. */
+export const isBoosted = (node: FieldProps["node"]) =>
+  node.type !== "train" || /^(lightgbm|xgboost|catboost)\./.test(textOf(node.value.estimator));
 
 export const SetCount = ({ count }: { count: number }) =>
   count > 0 ? (

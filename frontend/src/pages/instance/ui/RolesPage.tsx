@@ -59,7 +59,7 @@ export function RolesPage() {
               {all.map((role) => (
                 <Card key={role.id} className="gap-4 py-5">
                   <CardHeader className="px-5">
-                    <CardTitle className="flex items-center gap-2 font-mono text-[15px]">
+                    <CardTitle className="flex items-center gap-2 font-mono text-[0.9375rem]">
                       {role.name}
                       {role.preset && (
                         <Badge variant="secondary" className="font-sans">
@@ -74,11 +74,11 @@ export function RolesPage() {
                     </CardTitle>
                     <CardDescription>{role.description}</CardDescription>
                     {!role.preset && !blocked && (
-                      <CardAction className="space-x-1">
-                        <Button size="sm" variant="ghost" onClick={() => setDraft(role)}>
+                      <CardAction className="flex gap-2">
+                        <Button size="sm" variant="outline" onClick={() => setDraft(role)}>
                           Edit
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDeleting(role)}>
+                        <Button size="sm" variant="outline" onClick={() => setDeleting(role)}>
                           Delete
                         </Button>
                       </CardAction>
@@ -177,7 +177,7 @@ function RoleForm({
                       }
                     />
                     <span>
-                      <span className="block font-mono text-[13px] leading-4">{item.scope}</span>
+                      <span className="block font-mono text-[0.8125rem] leading-4">{item.scope}</span>
                       <span className="text-xs text-muted-foreground">
                         {item.description}
                         {item.per_environment && " · per environment"}

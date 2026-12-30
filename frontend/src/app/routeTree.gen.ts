@@ -10,20 +10,27 @@
 
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as AppRouteImport } from "./routes/_app";
+import { Route as ForgotPasswordRouteImport } from "./routes/forgot-password";
+import { Route as InvitationRouteImport } from "./routes/invitation";
+import { Route as NewPasswordRouteImport } from "./routes/new-password";
 import { Route as SignInRouteImport } from "./routes/sign-in";
 import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as AppIndexRouteImport } from "./routes/_app/index";
 import { Route as AppAccessRouteImport } from "./routes/_app/access";
 import { Route as AppAccountRouteImport } from "./routes/_app/account";
+import { Route as AppAppearanceRouteImport } from "./routes/_app/appearance";
+import { Route as AppConnectionsRouteImport } from "./routes/_app/connections";
 import { Route as AppInboxRouteImport } from "./routes/_app/inbox";
 import { Route as AppPoolsRouteImport } from "./routes/_app/pools";
 import { Route as AppRolesRouteImport } from "./routes/_app/roles";
 import { Route as AppSystemRouteImport } from "./routes/_app/system";
+import { Route as SignUpConfirmRouteImport } from "./routes/sign-up_.confirm";
 import { Route as AppProjectsProjectRouteImport } from "./routes/_app/projects/$project";
 import { Route as AppProjectsProjectIndexRouteImport } from "./routes/_app/projects/$project/index";
 import { Route as AppProjectsProjectChangesRouteImport } from "./routes/_app/projects/$project/changes";
 import { Route as AppProjectsProjectChecksRouteImport } from "./routes/_app/projects/$project/checks";
 import { Route as AppProjectsProjectFilesRouteImport } from "./routes/_app/projects/$project/files";
+import { Route as AppProjectsProjectOverviewRouteImport } from "./routes/_app/projects/$project/overview";
 import { Route as AppProjectsProjectQueryRouteImport } from "./routes/_app/projects/$project/query";
 import { Route as AppProjectsProjectTriggersRouteImport } from "./routes/_app/projects/$project/triggers";
 import { Route as AppProjectsProjectDatasetsIndexRouteImport } from "./routes/_app/projects/$project/datasets.index";
@@ -33,6 +40,8 @@ import { Route as AppProjectsProjectModelsIndexRouteImport } from "./routes/_app
 import { Route as AppProjectsProjectModelsNodeRouteImport } from "./routes/_app/projects/$project/models.$node";
 import { Route as AppProjectsProjectNotebooksIndexRouteImport } from "./routes/_app/projects/$project/notebooks.index";
 import { Route as AppProjectsProjectNotebooksSessionRouteImport } from "./routes/_app/projects/$project/notebooks.$session";
+import { Route as AppProjectsProjectReportsIndexRouteImport } from "./routes/_app/projects/$project/reports.index";
+import { Route as AppProjectsProjectReportsReportRouteImport } from "./routes/_app/projects/$project/reports.$report";
 import { Route as AppProjectsProjectRunsIndexRouteImport } from "./routes/_app/projects/$project/runs.index";
 import { Route as AppProjectsProjectRunsRunRouteImport } from "./routes/_app/projects/$project/runs.$run";
 import { Route as AppProjectsProjectSettingsAssistantRouteImport } from "./routes/_app/projects/$project/settings.assistant";
@@ -47,6 +56,21 @@ import { Route as AppProjectsProjectSettingsPythonRouteImport } from "./routes/_
 
 const AppRoute = AppRouteImport.update({
   id: "/_app",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: "/forgot-password",
+  path: "/forgot-password",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const InvitationRoute = InvitationRouteImport.update({
+  id: "/invitation",
+  path: "/invitation",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const NewPasswordRoute = NewPasswordRouteImport.update({
+  id: "/new-password",
+  path: "/new-password",
   getParentRoute: () => rootRouteImport,
 } as any);
 const SignInRoute = SignInRouteImport.update({
@@ -74,6 +98,16 @@ const AppAccountRoute = AppAccountRouteImport.update({
   path: "/account",
   getParentRoute: () => AppRoute,
 } as any);
+const AppAppearanceRoute = AppAppearanceRouteImport.update({
+  id: "/appearance",
+  path: "/appearance",
+  getParentRoute: () => AppRoute,
+} as any);
+const AppConnectionsRoute = AppConnectionsRouteImport.update({
+  id: "/connections",
+  path: "/connections",
+  getParentRoute: () => AppRoute,
+} as any);
 const AppInboxRoute = AppInboxRouteImport.update({
   id: "/inbox",
   path: "/inbox",
@@ -93,6 +127,11 @@ const AppSystemRoute = AppSystemRouteImport.update({
   id: "/system",
   path: "/system",
   getParentRoute: () => AppRoute,
+} as any);
+const SignUpConfirmRoute = SignUpConfirmRouteImport.update({
+  id: "/sign-up_/confirm",
+  path: "/sign-up/confirm",
+  getParentRoute: () => rootRouteImport,
 } as any);
 const AppProjectsProjectRoute = AppProjectsProjectRouteImport.update({
   id: "/projects/$project",
@@ -121,6 +160,12 @@ const AppProjectsProjectFilesRoute = AppProjectsProjectFilesRouteImport.update({
   path: "/files",
   getParentRoute: () => AppProjectsProjectRoute,
 } as any);
+const AppProjectsProjectOverviewRoute =
+  AppProjectsProjectOverviewRouteImport.update({
+    id: "/overview",
+    path: "/overview",
+    getParentRoute: () => AppProjectsProjectRoute,
+  } as any);
 const AppProjectsProjectQueryRoute = AppProjectsProjectQueryRouteImport.update({
   id: "/query",
   path: "/query",
@@ -172,6 +217,18 @@ const AppProjectsProjectNotebooksSessionRoute =
   AppProjectsProjectNotebooksSessionRouteImport.update({
     id: "/notebooks/$session",
     path: "/notebooks/$session",
+    getParentRoute: () => AppProjectsProjectRoute,
+  } as any);
+const AppProjectsProjectReportsIndexRoute =
+  AppProjectsProjectReportsIndexRouteImport.update({
+    id: "/reports/",
+    path: "/reports/",
+    getParentRoute: () => AppProjectsProjectRoute,
+  } as any);
+const AppProjectsProjectReportsReportRoute =
+  AppProjectsProjectReportsReportRouteImport.update({
+    id: "/reports/$report",
+    path: "/reports/$report",
     getParentRoute: () => AppProjectsProjectRoute,
   } as any);
 const AppProjectsProjectRunsIndexRoute =
@@ -243,18 +300,25 @@ const AppProjectsProjectSettingsPythonRoute =
 
 export interface FileRoutesByFullPath {
   "/": typeof AppIndexRoute;
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/invitation": typeof InvitationRoute;
+  "/new-password": typeof NewPasswordRoute;
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/access": typeof AppAccessRoute;
   "/account": typeof AppAccountRoute;
+  "/appearance": typeof AppAppearanceRoute;
+  "/connections": typeof AppConnectionsRoute;
   "/inbox": typeof AppInboxRoute;
   "/pools": typeof AppPoolsRoute;
   "/roles": typeof AppRolesRoute;
   "/system": typeof AppSystemRoute;
+  "/sign-up/confirm": typeof SignUpConfirmRoute;
   "/projects/$project": typeof AppProjectsProjectRouteWithChildren;
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/projects/$project/files": typeof AppProjectsProjectFilesRoute;
+  "/projects/$project/overview": typeof AppProjectsProjectOverviewRoute;
   "/projects/$project/query": typeof AppProjectsProjectQueryRoute;
   "/projects/$project/triggers": typeof AppProjectsProjectTriggersRoute;
   "/projects/$project/": typeof AppProjectsProjectIndexRoute;
@@ -262,6 +326,7 @@ export interface FileRoutesByFullPath {
   "/projects/$project/edit/$node": typeof AppProjectsProjectEditNodeRoute;
   "/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
+  "/projects/$project/reports/$report": typeof AppProjectsProjectReportsReportRoute;
   "/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
   "/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
@@ -275,21 +340,29 @@ export interface FileRoutesByFullPath {
   "/projects/$project/datasets/": typeof AppProjectsProjectDatasetsIndexRoute;
   "/projects/$project/models/": typeof AppProjectsProjectModelsIndexRoute;
   "/projects/$project/notebooks/": typeof AppProjectsProjectNotebooksIndexRoute;
+  "/projects/$project/reports/": typeof AppProjectsProjectReportsIndexRoute;
   "/projects/$project/runs/": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRoutesByTo {
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/invitation": typeof InvitationRoute;
+  "/new-password": typeof NewPasswordRoute;
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/access": typeof AppAccessRoute;
   "/account": typeof AppAccountRoute;
+  "/appearance": typeof AppAppearanceRoute;
+  "/connections": typeof AppConnectionsRoute;
   "/inbox": typeof AppInboxRoute;
   "/pools": typeof AppPoolsRoute;
   "/roles": typeof AppRolesRoute;
   "/system": typeof AppSystemRoute;
+  "/sign-up/confirm": typeof SignUpConfirmRoute;
   "/": typeof AppIndexRoute;
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/projects/$project/files": typeof AppProjectsProjectFilesRoute;
+  "/projects/$project/overview": typeof AppProjectsProjectOverviewRoute;
   "/projects/$project/query": typeof AppProjectsProjectQueryRoute;
   "/projects/$project/triggers": typeof AppProjectsProjectTriggersRoute;
   "/projects/$project": typeof AppProjectsProjectIndexRoute;
@@ -297,6 +370,7 @@ export interface FileRoutesByTo {
   "/projects/$project/edit/$node": typeof AppProjectsProjectEditNodeRoute;
   "/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
+  "/projects/$project/reports/$report": typeof AppProjectsProjectReportsReportRoute;
   "/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
   "/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
@@ -310,24 +384,32 @@ export interface FileRoutesByTo {
   "/projects/$project/datasets": typeof AppProjectsProjectDatasetsIndexRoute;
   "/projects/$project/models": typeof AppProjectsProjectModelsIndexRoute;
   "/projects/$project/notebooks": typeof AppProjectsProjectNotebooksIndexRoute;
+  "/projects/$project/reports": typeof AppProjectsProjectReportsIndexRoute;
   "/projects/$project/runs": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_app": typeof AppRouteWithChildren;
+  "/forgot-password": typeof ForgotPasswordRoute;
+  "/invitation": typeof InvitationRoute;
+  "/new-password": typeof NewPasswordRoute;
   "/sign-in": typeof SignInRoute;
   "/sign-up": typeof SignUpRoute;
   "/_app/access": typeof AppAccessRoute;
   "/_app/account": typeof AppAccountRoute;
+  "/_app/appearance": typeof AppAppearanceRoute;
+  "/_app/connections": typeof AppConnectionsRoute;
   "/_app/inbox": typeof AppInboxRoute;
   "/_app/pools": typeof AppPoolsRoute;
   "/_app/roles": typeof AppRolesRoute;
   "/_app/system": typeof AppSystemRoute;
+  "/sign-up_/confirm": typeof SignUpConfirmRoute;
   "/_app/": typeof AppIndexRoute;
   "/_app/projects/$project": typeof AppProjectsProjectRouteWithChildren;
   "/_app/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/_app/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/_app/projects/$project/files": typeof AppProjectsProjectFilesRoute;
+  "/_app/projects/$project/overview": typeof AppProjectsProjectOverviewRoute;
   "/_app/projects/$project/query": typeof AppProjectsProjectQueryRoute;
   "/_app/projects/$project/triggers": typeof AppProjectsProjectTriggersRoute;
   "/_app/projects/$project/": typeof AppProjectsProjectIndexRoute;
@@ -335,6 +417,7 @@ export interface FileRoutesById {
   "/_app/projects/$project/edit/$node": typeof AppProjectsProjectEditNodeRoute;
   "/_app/projects/$project/models/$node": typeof AppProjectsProjectModelsNodeRoute;
   "/_app/projects/$project/notebooks/$session": typeof AppProjectsProjectNotebooksSessionRoute;
+  "/_app/projects/$project/reports/$report": typeof AppProjectsProjectReportsReportRoute;
   "/_app/projects/$project/runs/$run": typeof AppProjectsProjectRunsRunRoute;
   "/_app/projects/$project/settings/assistant": typeof AppProjectsProjectSettingsAssistantRoute;
   "/_app/projects/$project/settings/audit": typeof AppProjectsProjectSettingsAuditRoute;
@@ -348,24 +431,32 @@ export interface FileRoutesById {
   "/_app/projects/$project/datasets/": typeof AppProjectsProjectDatasetsIndexRoute;
   "/_app/projects/$project/models/": typeof AppProjectsProjectModelsIndexRoute;
   "/_app/projects/$project/notebooks/": typeof AppProjectsProjectNotebooksIndexRoute;
+  "/_app/projects/$project/reports/": typeof AppProjectsProjectReportsIndexRoute;
   "/_app/projects/$project/runs/": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | "/"
+    | "/forgot-password"
+    | "/invitation"
+    | "/new-password"
     | "/sign-in"
     | "/sign-up"
     | "/access"
     | "/account"
+    | "/appearance"
+    | "/connections"
     | "/inbox"
     | "/pools"
     | "/roles"
     | "/system"
+    | "/sign-up/confirm"
     | "/projects/$project"
     | "/projects/$project/changes"
     | "/projects/$project/checks"
     | "/projects/$project/files"
+    | "/projects/$project/overview"
     | "/projects/$project/query"
     | "/projects/$project/triggers"
     | "/projects/$project/"
@@ -373,6 +464,7 @@ export interface FileRouteTypes {
     | "/projects/$project/edit/$node"
     | "/projects/$project/models/$node"
     | "/projects/$project/notebooks/$session"
+    | "/projects/$project/reports/$report"
     | "/projects/$project/runs/$run"
     | "/projects/$project/settings/assistant"
     | "/projects/$project/settings/audit"
@@ -386,21 +478,29 @@ export interface FileRouteTypes {
     | "/projects/$project/datasets/"
     | "/projects/$project/models/"
     | "/projects/$project/notebooks/"
+    | "/projects/$project/reports/"
     | "/projects/$project/runs/";
   fileRoutesByTo: FileRoutesByTo;
   to:
+    | "/forgot-password"
+    | "/invitation"
+    | "/new-password"
     | "/sign-in"
     | "/sign-up"
     | "/access"
     | "/account"
+    | "/appearance"
+    | "/connections"
     | "/inbox"
     | "/pools"
     | "/roles"
     | "/system"
+    | "/sign-up/confirm"
     | "/"
     | "/projects/$project/changes"
     | "/projects/$project/checks"
     | "/projects/$project/files"
+    | "/projects/$project/overview"
     | "/projects/$project/query"
     | "/projects/$project/triggers"
     | "/projects/$project"
@@ -408,6 +508,7 @@ export interface FileRouteTypes {
     | "/projects/$project/edit/$node"
     | "/projects/$project/models/$node"
     | "/projects/$project/notebooks/$session"
+    | "/projects/$project/reports/$report"
     | "/projects/$project/runs/$run"
     | "/projects/$project/settings/assistant"
     | "/projects/$project/settings/audit"
@@ -421,23 +522,31 @@ export interface FileRouteTypes {
     | "/projects/$project/datasets"
     | "/projects/$project/models"
     | "/projects/$project/notebooks"
+    | "/projects/$project/reports"
     | "/projects/$project/runs";
   id:
     | "__root__"
     | "/_app"
+    | "/forgot-password"
+    | "/invitation"
+    | "/new-password"
     | "/sign-in"
     | "/sign-up"
     | "/_app/access"
     | "/_app/account"
+    | "/_app/appearance"
+    | "/_app/connections"
     | "/_app/inbox"
     | "/_app/pools"
     | "/_app/roles"
     | "/_app/system"
+    | "/sign-up_/confirm"
     | "/_app/"
     | "/_app/projects/$project"
     | "/_app/projects/$project/changes"
     | "/_app/projects/$project/checks"
     | "/_app/projects/$project/files"
+    | "/_app/projects/$project/overview"
     | "/_app/projects/$project/query"
     | "/_app/projects/$project/triggers"
     | "/_app/projects/$project/"
@@ -445,6 +554,7 @@ export interface FileRouteTypes {
     | "/_app/projects/$project/edit/$node"
     | "/_app/projects/$project/models/$node"
     | "/_app/projects/$project/notebooks/$session"
+    | "/_app/projects/$project/reports/$report"
     | "/_app/projects/$project/runs/$run"
     | "/_app/projects/$project/settings/assistant"
     | "/_app/projects/$project/settings/audit"
@@ -458,13 +568,18 @@ export interface FileRouteTypes {
     | "/_app/projects/$project/datasets/"
     | "/_app/projects/$project/models/"
     | "/_app/projects/$project/notebooks/"
+    | "/_app/projects/$project/reports/"
     | "/_app/projects/$project/runs/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren;
+  ForgotPasswordRoute: typeof ForgotPasswordRoute;
+  InvitationRoute: typeof InvitationRoute;
+  NewPasswordRoute: typeof NewPasswordRoute;
   SignInRoute: typeof SignInRoute;
   SignUpRoute: typeof SignUpRoute;
+  SignUpConfirmRoute: typeof SignUpConfirmRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -474,6 +589,27 @@ declare module "@tanstack/react-router" {
       path: "";
       fullPath: "/";
       preLoaderRoute: typeof AppRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/forgot-password": {
+      id: "/forgot-password";
+      path: "/forgot-password";
+      fullPath: "/forgot-password";
+      preLoaderRoute: typeof ForgotPasswordRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/invitation": {
+      id: "/invitation";
+      path: "/invitation";
+      fullPath: "/invitation";
+      preLoaderRoute: typeof InvitationRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/new-password": {
+      id: "/new-password";
+      path: "/new-password";
+      fullPath: "/new-password";
+      preLoaderRoute: typeof NewPasswordRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/sign-in": {
@@ -511,6 +647,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppAccountRouteImport;
       parentRoute: typeof AppRoute;
     };
+    "/_app/appearance": {
+      id: "/_app/appearance";
+      path: "/appearance";
+      fullPath: "/appearance";
+      preLoaderRoute: typeof AppAppearanceRouteImport;
+      parentRoute: typeof AppRoute;
+    };
+    "/_app/connections": {
+      id: "/_app/connections";
+      path: "/connections";
+      fullPath: "/connections";
+      preLoaderRoute: typeof AppConnectionsRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     "/_app/inbox": {
       id: "/_app/inbox";
       path: "/inbox";
@@ -538,6 +688,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/system";
       preLoaderRoute: typeof AppSystemRouteImport;
       parentRoute: typeof AppRoute;
+    };
+    "/sign-up_/confirm": {
+      id: "/sign-up_/confirm";
+      path: "/sign-up/confirm";
+      fullPath: "/sign-up/confirm";
+      preLoaderRoute: typeof SignUpConfirmRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
     "/_app/projects/$project": {
       id: "/_app/projects/$project";
@@ -572,6 +729,13 @@ declare module "@tanstack/react-router" {
       path: "/files";
       fullPath: "/projects/$project/files";
       preLoaderRoute: typeof AppProjectsProjectFilesRouteImport;
+      parentRoute: typeof AppProjectsProjectRoute;
+    };
+    "/_app/projects/$project/overview": {
+      id: "/_app/projects/$project/overview";
+      path: "/overview";
+      fullPath: "/projects/$project/overview";
+      preLoaderRoute: typeof AppProjectsProjectOverviewRouteImport;
       parentRoute: typeof AppProjectsProjectRoute;
     };
     "/_app/projects/$project/query": {
@@ -635,6 +799,20 @@ declare module "@tanstack/react-router" {
       path: "/notebooks/$session";
       fullPath: "/projects/$project/notebooks/$session";
       preLoaderRoute: typeof AppProjectsProjectNotebooksSessionRouteImport;
+      parentRoute: typeof AppProjectsProjectRoute;
+    };
+    "/_app/projects/$project/reports/": {
+      id: "/_app/projects/$project/reports/";
+      path: "/reports";
+      fullPath: "/projects/$project/reports/";
+      preLoaderRoute: typeof AppProjectsProjectReportsIndexRouteImport;
+      parentRoute: typeof AppProjectsProjectRoute;
+    };
+    "/_app/projects/$project/reports/$report": {
+      id: "/_app/projects/$project/reports/$report";
+      path: "/reports/$report";
+      fullPath: "/projects/$project/reports/$report";
+      preLoaderRoute: typeof AppProjectsProjectReportsReportRouteImport;
       parentRoute: typeof AppProjectsProjectRoute;
     };
     "/_app/projects/$project/runs/": {
@@ -721,6 +899,7 @@ interface AppProjectsProjectRouteChildren {
   AppProjectsProjectChangesRoute: typeof AppProjectsProjectChangesRoute;
   AppProjectsProjectChecksRoute: typeof AppProjectsProjectChecksRoute;
   AppProjectsProjectFilesRoute: typeof AppProjectsProjectFilesRoute;
+  AppProjectsProjectOverviewRoute: typeof AppProjectsProjectOverviewRoute;
   AppProjectsProjectQueryRoute: typeof AppProjectsProjectQueryRoute;
   AppProjectsProjectTriggersRoute: typeof AppProjectsProjectTriggersRoute;
   AppProjectsProjectIndexRoute: typeof AppProjectsProjectIndexRoute;
@@ -728,6 +907,7 @@ interface AppProjectsProjectRouteChildren {
   AppProjectsProjectEditNodeRoute: typeof AppProjectsProjectEditNodeRoute;
   AppProjectsProjectModelsNodeRoute: typeof AppProjectsProjectModelsNodeRoute;
   AppProjectsProjectNotebooksSessionRoute: typeof AppProjectsProjectNotebooksSessionRoute;
+  AppProjectsProjectReportsReportRoute: typeof AppProjectsProjectReportsReportRoute;
   AppProjectsProjectRunsRunRoute: typeof AppProjectsProjectRunsRunRoute;
   AppProjectsProjectSettingsAssistantRoute: typeof AppProjectsProjectSettingsAssistantRoute;
   AppProjectsProjectSettingsAuditRoute: typeof AppProjectsProjectSettingsAuditRoute;
@@ -741,6 +921,7 @@ interface AppProjectsProjectRouteChildren {
   AppProjectsProjectDatasetsIndexRoute: typeof AppProjectsProjectDatasetsIndexRoute;
   AppProjectsProjectModelsIndexRoute: typeof AppProjectsProjectModelsIndexRoute;
   AppProjectsProjectNotebooksIndexRoute: typeof AppProjectsProjectNotebooksIndexRoute;
+  AppProjectsProjectReportsIndexRoute: typeof AppProjectsProjectReportsIndexRoute;
   AppProjectsProjectRunsIndexRoute: typeof AppProjectsProjectRunsIndexRoute;
 }
 
@@ -748,6 +929,7 @@ const AppProjectsProjectRouteChildren: AppProjectsProjectRouteChildren = {
   AppProjectsProjectChangesRoute: AppProjectsProjectChangesRoute,
   AppProjectsProjectChecksRoute: AppProjectsProjectChecksRoute,
   AppProjectsProjectFilesRoute: AppProjectsProjectFilesRoute,
+  AppProjectsProjectOverviewRoute: AppProjectsProjectOverviewRoute,
   AppProjectsProjectQueryRoute: AppProjectsProjectQueryRoute,
   AppProjectsProjectTriggersRoute: AppProjectsProjectTriggersRoute,
   AppProjectsProjectIndexRoute: AppProjectsProjectIndexRoute,
@@ -756,6 +938,7 @@ const AppProjectsProjectRouteChildren: AppProjectsProjectRouteChildren = {
   AppProjectsProjectModelsNodeRoute: AppProjectsProjectModelsNodeRoute,
   AppProjectsProjectNotebooksSessionRoute:
     AppProjectsProjectNotebooksSessionRoute,
+  AppProjectsProjectReportsReportRoute: AppProjectsProjectReportsReportRoute,
   AppProjectsProjectRunsRunRoute: AppProjectsProjectRunsRunRoute,
   AppProjectsProjectSettingsAssistantRoute:
     AppProjectsProjectSettingsAssistantRoute,
@@ -776,6 +959,7 @@ const AppProjectsProjectRouteChildren: AppProjectsProjectRouteChildren = {
   AppProjectsProjectDatasetsIndexRoute: AppProjectsProjectDatasetsIndexRoute,
   AppProjectsProjectModelsIndexRoute: AppProjectsProjectModelsIndexRoute,
   AppProjectsProjectNotebooksIndexRoute: AppProjectsProjectNotebooksIndexRoute,
+  AppProjectsProjectReportsIndexRoute: AppProjectsProjectReportsIndexRoute,
   AppProjectsProjectRunsIndexRoute: AppProjectsProjectRunsIndexRoute,
 };
 
@@ -785,6 +969,8 @@ const AppProjectsProjectRouteWithChildren =
 interface AppRouteChildren {
   AppAccessRoute: typeof AppAccessRoute;
   AppAccountRoute: typeof AppAccountRoute;
+  AppAppearanceRoute: typeof AppAppearanceRoute;
+  AppConnectionsRoute: typeof AppConnectionsRoute;
   AppInboxRoute: typeof AppInboxRoute;
   AppPoolsRoute: typeof AppPoolsRoute;
   AppRolesRoute: typeof AppRolesRoute;
@@ -796,6 +982,8 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAccessRoute: AppAccessRoute,
   AppAccountRoute: AppAccountRoute,
+  AppAppearanceRoute: AppAppearanceRoute,
+  AppConnectionsRoute: AppConnectionsRoute,
   AppInboxRoute: AppInboxRoute,
   AppPoolsRoute: AppPoolsRoute,
   AppRolesRoute: AppRolesRoute,
@@ -808,8 +996,12 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  InvitationRoute: InvitationRoute,
+  NewPasswordRoute: NewPasswordRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  SignUpConfirmRoute: SignUpConfirmRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

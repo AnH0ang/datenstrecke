@@ -5,10 +5,14 @@ import {
   BlendIcon,
   BrainCircuitIcon,
   BrainCogIcon,
+  CalendarRangeIcon,
+  ChartScatterIcon,
+  ChartSplineIcon,
   ClockIcon,
   CodeIcon,
   CopyIcon,
   CopyMinusIcon,
+  DiffIcon,
   DicesIcon,
   FunctionSquareIcon,
   FunnelIcon,
@@ -21,6 +25,7 @@ import {
   type LucideIcon,
   MapIcon,
   MapPinIcon,
+  RadarIcon,
   RotateCcwSquareIcon,
   Rows3Icon,
   ShapesIcon,
@@ -28,10 +33,12 @@ import {
   SpellCheckIcon,
   SplitIcon,
   Table2Icon,
+  TrendingUpIcon,
   TrophyIcon,
   WorkflowIcon,
 } from "lucide-react";
 
+import { pluginOf } from "../model/plugins";
 import type { Kind } from "../model/ports";
 
 /** Transform types and the kinds of datasets share one table: a name is one or the other. */
@@ -43,7 +50,11 @@ const ICONS: Record<string, LucideIcon> = {
   train: BrainCircuitIcon,
   train_auto: TrophyIcon,
   train_python: BrainCogIcon,
+  train_clusters: ChartScatterIcon,
+  train_anomalies: RadarIcon,
+  train_forecast: ChartSplineIcon,
   predict: SparklesIcon,
+  forecast: TrendingUpIcon,
   evaluate: GaugeIcon,
   sync: CopyIcon,
   filter: FunnelIcon,
@@ -63,6 +74,8 @@ const ICONS: Record<string, LucideIcon> = {
   join_near: MapPinIcon,
   join_area: MapIcon,
   concat: ListPlusIcon,
+  compare_rows: DiffIcon,
+  resample: CalendarRangeIcon,
   table: Table2Icon,
   model: BrainCircuitIcon,
   evaluation: GaugeIcon,
@@ -76,7 +89,11 @@ const LABELS: Record<string, string> = {
   train: "Fit a model",
   train_auto: "Compare algorithms and fit the best",
   train_python: "Fit a model with your own Python code",
+  train_clusters: "Find groups of similar rows",
+  train_anomalies: "Learn what is usual, to find odd rows",
+  train_forecast: "Learn how numbers go on over time",
   predict: "Score rows with a model",
+  forecast: "Say how each series goes on",
   evaluate: "Measure a model",
   sync: "Copy to another place",
   filter: "Keep the rows that meet a condition",
@@ -96,6 +113,8 @@ const LABELS: Record<string, string> = {
   join_near: "Join places that are close",
   join_area: "Find the area around a place",
   concat: "Append the rows of other tables",
+  compare_rows: "Keep the rows that another table has too, or lacks",
+  resample: "One row for each hour, day or month",
   table: "Rows",
   model: "A fitted model",
   evaluation: "Metrics of a model",
@@ -110,7 +129,8 @@ const COLORS: Record<string, string> = {
 
 export const KINDS: Kind[] = ["table", "model", "evaluation"];
 export const nodeColor = (type: string) => COLORS[type] ?? "var(--secondary-background)";
-export const nodeLabel = (type: string) => LABELS[type] ?? type;
+/** What a type does. A plugin says it in the description of its class. */
+export const nodeLabel = (type: string) => LABELS[type] ?? (pluginOf(type)?.about || type);
 
 export function NodeIcon({ type, className = "size-4" }: { type: string; className?: string }) {
   const Icon = ICONS[type] ?? ShapesIcon;

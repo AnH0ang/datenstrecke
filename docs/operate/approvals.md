@@ -58,9 +58,26 @@ The page of the run shows the same request next to the waiting step.
 
 You need the `run:approve` scope in the environment. The preset `operator` role has it. Every decision is recorded in the [audit log](../manage/audit-log.md).
 
+## Let somebody else decide
+
+By default, whoever starts a build can also approve what waits in it. To prevent that, turn on **Approving a snapshot** under **Settings** > **Branches** > **A second person**, and publish the branch:
+
+```yaml title="datenstrecke.yaml"
+review:
+  approval: true
+```
+
+The person who started the run then sees the request in the inbox and can't decide it. A service account can't decide it either.
+
+If a service account started the run, the person who made its token can't decide. If the token is older than the record of who made it, nobody can: make a new token, and start the run again.
+
+A run that a [trigger](triggers.md) started belongs to nobody, because the built-in `trigger` account has no person behind it. So every person with the scope can decide. That also holds for a [call from outside](triggers.md#by-a-call-from-outside): nobody knows who has called, so whoever has the address can start a build and approve it.
+
+The setting on `main` counts, so a branch can't turn it off for its own builds. No role is exempt from it. If you are the only person who can approve, turn the setting off again, which takes a publish.
+
 ## Get notified
 
-To hear about a waiting approval without watching the inbox, add the event **A snapshot waits for an approval** to the notification rule of the project. See [Send notifications](notifications.md).
+To hear about a waiting approval without watching the inbox, add the event **An approval waits** to a notification rule of the project. See [Send notifications](notifications.md).
 
 ## Approve on the command line
 

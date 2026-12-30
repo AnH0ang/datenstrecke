@@ -4,9 +4,8 @@ import { CheckIcon, ChevronsUpDownIcon, GitBranchIcon, PlusIcon } from "lucide-r
 import { useState } from "react";
 
 import { environmentOf, useEnvironment } from "@/entities/environment";
-import { changedFiles, useFlowDocument } from "@/entities/flow";
 import { branchListOptions } from "@/shared/api";
-import { Confirm, StatusDot } from "@/shared/kit";
+import { StatusDot } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
 import { Button } from "@/shared/ui/button";
 import {
@@ -28,7 +27,6 @@ export function BranchSwitch() {
   const { data } = useQuery(branchListOptions({ path }));
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [leaving, setLeaving] = useState<string | null>(null);
   const navigate = useNavigate();
   const routeId = useRouterState({ select: (state) => state.matches.at(-1)?.routeId ?? "" });
 
@@ -42,10 +40,7 @@ export function BranchSwitch() {
   };
   const choose = (name: string) => {
     setOpen(false);
-    if (name === branch) return;
-    const { key, base, files } = useFlowDocument.getState();
-    if (key.startsWith(`${project}@`) && changedFiles(base, files).length) setLeaving(name);
-    else go(name);
+    if (name !== branch) go(name);
   };
   useCommands([
     { id: "branch:switch", title: "Switch branch", group: "Branch", run: () => setOpen(true) },
@@ -64,11 +59,12 @@ export function BranchSwitch() {
           <Button
             variant="outline"
             size="sm"
+            data-guide="branch"
             aria-label={`Branch ${branch}, environment ${env}`}
             className="ml-2 max-w-64"
           >
             <GitBranchIcon />
-            <span className="truncate font-mono text-[13px]">{branch}</span>
+            <span className="truncate font-mono text-[0.8125rem]">{branch}</span>
             <span className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
               <StatusDot tone={isMain ? "success" : "info"} />
               {isMain ? "prod" : "dev"}
@@ -85,7 +81,7 @@ export function BranchSwitch() {
                 {data?.branches.map((item) => (
                   <CommandItem key={item.name} value={item.name} onSelect={() => choose(item.name)}>
                     <StatusDot tone={item.protected ? "success" : "info"} />
-                    <span className="truncate font-mono text-[13px]">{item.name}</span>
+                    <span className="truncate font-mono text-[0.8125rem]">{item.name}</span>
                     <span className="ml-auto text-xs text-muted-foreground">
                       {item.protected ? "prod" : item.ahead ? `${item.ahead} ahead` : ""}
                     </span>
@@ -110,18 +106,6 @@ export function BranchSwitch() {
         </PopoverContent>
       </Popover>
       <BranchCreate open={creating} onOpenChange={setCreating} />
-      <Confirm
-        open={leaving !== null}
-        onOpenChange={() => setLeaving(null)}
-        title="Leave the unsaved changes behind?"
-        description={`The edits on ${branch} are not saved. Switching to ${leaving ?? ""} discards them.`}
-        action="Discard and switch"
-        destructive
-        onConfirm={() => {
-          useFlowDocument.getState().discard();
-          if (leaving) go(leaving);
-        }}
-      />
     </>
   );
 }

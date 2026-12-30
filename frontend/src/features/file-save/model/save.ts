@@ -5,8 +5,8 @@ import { useEnvironment } from "@/entities/environment";
 import { fileParse, type Files, MANIFEST } from "@/entities/flow";
 import { commitCreate, errorText, fileGetOptions, fileGetQueryKey, flowFileListQueryKey } from "@/shared/api";
 
-/** Commits files to the current branch, outside the flow editor. */
-export function useFileSave() {
+/** Commits files to the current branch, outside the flow editor. `quiet` leaves it to the caller to say so. */
+export function useFileSave({ quiet = false } = {}) {
   const { path, branch } = useEnvironment();
   const client = useQueryClient();
   return useMutation({
@@ -26,9 +26,11 @@ export function useFileSave() {
         ),
         client.invalidateQueries({ queryKey: flowFileListQueryKey({ path, query: { ref: branch } }) }),
         client.invalidateQueries({ queryKey: [{ _id: "fileList" }] }),
+        client.invalidateQueries({ queryKey: [{ _id: "agentsFileGet" }] }),
         client.invalidateQueries({ queryKey: [{ _id: "branchList" }] }),
+        client.invalidateQueries({ queryKey: [{ _id: "reportList" }] }),
       ]);
-      toast.success(`Saved to ${branch}`);
+      if (!quiet) toast.success(`Saved to ${branch}`);
     },
     onError: (error) => toast.error(errorText(error)),
   });

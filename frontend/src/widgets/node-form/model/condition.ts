@@ -1,6 +1,9 @@
-/** Conditions as rows of column, operator and value. They are read from Polars SQL and written back as such. */
+/**
+ * Conditions as rows of column, operator and value, and as groups of such rows. They are read from Polars SQL and
+ * written back as such.
+ */
 
-export type ValueKind = "text" | "number" | "boolean" | "date" | "time" | "variable" | "column";
+export type ValueKind = "text" | "number" | "boolean" | "date" | "time" | "variable" | "column" | "unit";
 export type Operand = { kind: ValueKind; text: string };
 export type Operator =
   | "eq"
@@ -18,10 +21,19 @@ export type Operator =
   | "starts"
   | "ends"
   | "matches"
+  | "last"
+  | "this"
   | "empty"
   | "filled";
 export type Term = { column: string; operator: Operator; values: Operand[] };
-export type Condition = { join: "AND" | "OR"; terms: Term[] };
+/** Rows of which all must be true, or one. A row can be a group of its own. */
+export type Condition = { join: "AND" | "OR"; terms: (Term | Condition)[] };
+
+export const isGroup = (row: Term | Condition): row is Condition => "terms" in row;
+
+/** What relative dates count in. They count back from the date of the run, so that a build can be repeated. */
+export const UNITS = ["day", "week", "month", "quarter", "year"];
+const TODAY = "${run.date}";
 
 const COMPARED: Record<string, Operator> = {
   "=": "eq",
@@ -41,20 +53,23 @@ const WORDS = new Set(
   ),
 );
 
-/** How many values an operator takes. */
-export const takes = (operator: Operator): "none" | "one" | "two" | "many" =>
-  operator === "empty" || operator === "filled"
-    ? "none"
-    : operator === "between"
-      ? "two"
-      : operator === "in" || operator === "not_in"
-        ? "many"
-        : "one";
+type Takes = "none" | "one" | "two" | "many" | "span" | "unit";
+const TAKES: Partial<Record<Operator, Takes>> = {
+  empty: "none",
+  filled: "none",
+  between: "two",
+  in: "many",
+  not_in: "many",
+  last: "span",
+  this: "unit",
+};
+/** Which values an operator takes. A span is a number and its unit. */
+export const takes = (operator: Operator): Takes => TAKES[operator] ?? "one";
 
 type Token = { type: "word" | "name" | "text" | "number" | "variable" | "sign"; text: string };
 
 const TOKEN =
-  /\s*(?:'((?:[^']|'')*)'|"((?:[^"]|"")*)"|(\$\{\s*[\w.]+\s*\})|(-?\d+(?:\.\d+)?)(?![\w.])|([A-Za-z_]\w*)|(<=|>=|<>|!=|[=<>(),]))/y;
+  /\s*(?:'((?:[^']|'')*)'|"((?:[^"]|"")*)"|(\$\{\s*[\w.]+\s*\})|(-?\d+(?:\.\d+)?)(?![\w.])|([A-Za-z_]\w*)|(<=|>=|<>|!=|[=<>(),-]))/y;
 
 function tokens(sql: string): Token[] | null {
   const found: Token[] = [];
@@ -112,9 +127,77 @@ class Reader {
     return { kind: "column", text: this.need("name") };
   }
 
+  /** Rows with OR between them. AND binds closer, so each of them can be a group without brackets. */
+  any(): Term | Condition {
+    return this.rows("OR", () => this.rows("AND", () => this.row()));
+  }
+
+  rows(join: Condition["join"], read: () => Term | Condition): Term | Condition {
+    const terms = [read()];
+    while (this.next("word", join)) terms.push(read());
+    return terms.length > 1 ? { join, terms } : (terms[0] as Term | Condition);
+  }
+
+  row(): Term | Condition {
+    if (!this.next("sign", "(")) return this.term();
+    const inner = this.any();
+    this.need("sign", ")");
+    return inner;
+  }
+
+  /** The day of a column, as relative dates compare it. */
+  day(): string {
+    this.need("word", "CAST");
+    this.need("sign", "(");
+    const column = this.need("name");
+    this.need("word", "AS");
+    this.need("word", "DATE");
+    this.need("sign", ")");
+    return column;
+  }
+
+  /** `CAST(ts AS DATE) > ${run.date} - INTERVAL '3 months' AND CAST(ts AS DATE) <= ${run.date}` */
+  last(): Term {
+    const column = this.day();
+    this.need("sign", ">");
+    this.need("variable", TODAY.toUpperCase());
+    this.need("sign", "-");
+    this.need("word", "INTERVAL");
+    const [, number = "", unit = ""] = /^(\d+) (\w+?)s?$/.exec(this.need("text")) ?? [];
+    this.need("word", "AND");
+    const same = this.day() === column;
+    this.need("sign", "<=");
+    this.need("variable", TODAY.toUpperCase());
+    if (!same || !UNITS.includes(unit)) throw new SyntaxError("not a simple condition");
+    return {
+      column,
+      operator: "last",
+      values: [
+        { kind: "number", text: number },
+        { kind: "unit", text: unit },
+      ],
+    };
+  }
+
+  /** `DATEDIFF('year', ts, ${run.date}) = 0`, after its first bracket. */
+  current(): Term {
+    const unit = this.need("text");
+    this.need("sign", ",");
+    const column = this.need("name");
+    this.need("sign", ",");
+    this.need("variable", TODAY.toUpperCase());
+    this.need("sign", ")");
+    this.need("sign", "=");
+    this.need("number", "0");
+    if (!UNITS.includes(unit)) throw new SyntaxError("not a simple condition");
+    return { column, operator: "this", values: [{ kind: "unit", text: unit }] };
+  }
+
   term(): Term {
     if (this.next("word", "NOT"))
       return { column: this.need("name"), operator: "eq", values: [{ kind: "boolean", text: "false" }] };
+    const { type, text } = this.tokens[this.at] ?? {};
+    if (type === "word" && text === "CAST") return this.last();
     const column = this.need("name");
     if (this.next("sign", "(")) return this.call(column.toUpperCase());
     const sign = this.tokens[this.at];
@@ -150,6 +233,7 @@ class Reader {
   }
 
   call(name: string): Term {
+    if (name === "DATEDIFF") return this.current();
     const column = this.need("name");
     this.need("sign", ",");
     const values = [this.value()];
@@ -178,13 +262,9 @@ export function conditionRead(sql: string): Condition | null {
   if (found.length === 0) return { join: "AND", terms: [] };
   const reader = new Reader(found);
   try {
-    const terms = [reader.term()];
-    const join = reader.next("word", "OR") ? "OR" : reader.next("word", "AND") ? "AND" : null;
-    if (join) {
-      do terms.push(reader.term());
-      while (reader.next("word", join));
-    }
-    return reader.at === found.length ? { join: join ?? "AND", terms } : null;
+    const row = reader.any();
+    if (reader.at !== found.length) return null;
+    return isGroup(row) ? row : { join: "AND", terms: [row] };
   } catch {
     return null;
   }
@@ -218,6 +298,13 @@ function termWrite({ column, operator, values }: Term): string {
   const name = columnWrite(column);
   const [first = "", second = ""] = values.map(valueWrite);
   switch (operator) {
+    case "last": {
+      const [number = "", unit = ""] = values.map((item) => item.text);
+      const back = `INTERVAL '${number} ${unit}${number === "1" ? "" : "s"}'`;
+      return `CAST(${name} AS DATE) > ${TODAY} - ${back} AND CAST(${name} AS DATE) <= ${TODAY}`;
+    }
+    case "this":
+      return `DATEDIFF('${values[0]?.text}', ${name}, ${TODAY}) = 0`;
     case "empty":
       return `${name} IS NULL`;
     case "filled":
@@ -239,7 +326,8 @@ function termWrite({ column, operator, values }: Term): string {
 
 /** Whether a row says enough to be written. */
 export function isComplete({ column, operator, values }: Term): boolean {
-  const wanted = { none: 0, one: 1, two: 2, many: 1 }[takes(operator)];
+  const wanted = { none: 0, one: 1, two: 2, many: 1, span: 2, unit: 1 }[takes(operator)];
+  if (operator === "last" && !/^[1-9]\d*$/.test(values[0]?.text ?? "")) return false;
   return column !== "" && values.length >= wanted && values.every((item) => item.kind === "text" || item.text !== "");
 }
 
@@ -249,9 +337,18 @@ export const valuesPut = (values: Operand[], at: number, value: Operand): Operan
     index === at ? value : (values[index] ?? { kind: "number", text: "" }),
   );
 
-/** The condition as SQL. A row that is not finished yet is left out. */
-export const conditionWrite = ({ join, terms }: Condition): string =>
-  terms.filter(isComplete).map(termWrite).join(` ${join} `);
+/** The condition as SQL. A row that is not finished yet is left out, and a group without any other one as well. */
+export function conditionWrite({ join, terms }: Condition): string {
+  const written = terms.map((row) => {
+    if (!isGroup(row)) return isComplete(row) ? termWrite(row) : "";
+    return finished(row) > 1 ? `(${conditionWrite(row)})` : conditionWrite(row);
+  });
+  return written.filter(Boolean).join(` ${join} `);
+}
+
+/** How many rows of a group say something. */
+const finished = (group: Condition): number =>
+  group.terms.filter((row) => (isGroup(row) ? finished(row) > 0 : isComplete(row))).length;
 
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
@@ -273,10 +370,12 @@ const NULLS: Operator[] = ["empty", "filled"];
 /** The operators that make sense for a type of column, in the order of the menu. */
 export function operatorsFor(type: string): Operator[] {
   if (type === "Boolean") return ["eq", ...NULLS];
-  if (/^(U?Int|Float|Decimal|Date|Time)/.test(type)) return [...ANY, "gt", "ge", "lt", "le", "between", ...NULLS];
+  const ranges: Operator[] = [...ANY, "gt", "ge", "lt", "le", "between"];
+  if (type.startsWith("Date")) return [...ranges, "last", "this", ...NULLS];
+  if (/^(U?Int|Float|Decimal|Time)/.test(type)) return [...ranges, ...NULLS];
   if (/^(List|Struct|Array)/.test(type)) return NULLS;
   const texts: Operator[] = [...ANY, "contains", "not_contains", "starts", "ends", "matches", ...NULLS];
-  return type === "" ? [...texts, "gt", "ge", "lt", "le", "between"] : texts;
+  return type === "" ? [...texts, "gt", "ge", "lt", "le", "between", "last", "this"] : texts;
 }
 
 /** An operator in words. Times are before and after, and numbers less and greater. */
@@ -299,6 +398,8 @@ export function operatorLabel(operator: Operator, type: string): string {
     starts: "starts with",
     ends: "ends with",
     matches: "matches the pattern",
+    last: "is in the last",
+    this: "is in this",
     empty: "is empty",
     filled: "is not empty",
   };

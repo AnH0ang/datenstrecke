@@ -11,6 +11,7 @@ from datenstrecke.assistant.instructions import instructions_get, schema_parts
 from datenstrecke.assistant.models import LanguageModel
 from datenstrecke.assistant.relay import Relay
 from datenstrecke.assistant.selectors import provider_get
+from datenstrecke.assistant.services.conversations import title_of
 from datenstrecke.assistant.tools import TOOLS
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
@@ -26,12 +27,19 @@ SEATS = BoundedSemaphore(settings.ASSISTANT_ANSWERS)
 
 
 def answer_stream(
-    *, project: Project, user: User, language_model: LanguageModel, editing: bool, question: dict[str, Any]
+    *,
+    project: Project,
+    user: User,
+    language_model: LanguageModel,
+    editing: bool,
+    rules: str,
+    question: dict[str, Any],
 ) -> Iterator[str]:
     """One step of an answer, in the stream protocol of the AI SDK.
 
     `question` is what the hook of the Studio sends: the conversation, and the new message or the results of tools. An
-    answer that calls tools ends there. The Studio runs them and asks again with the results.
+    answer that calls tools ends there. The Studio runs them and asks again with the results. `rules` are the ones of
+    the project. They change what the model is told, and never which tools it gets.
     """
     from pydantic_ai import UsageLimits
 
@@ -43,17 +51,27 @@ def answer_stream(
         run_input = StudioAdapter.build_run_input(json.dumps(question).encode())
     except ValidationError as error:
         raise ApplicationError("These are no messages of the AI SDK", code="invalid_messages") from error
+    held = project.conversations.filter(user=user, id=question["id"], sees_rows=True)
+    if not language_model.sees_rows and held.exists():
+        message = f"This chat can hold rows, which {language_model.name} may not see. Start a new chat"
+        raise ApplicationError(message, code="rows_in_conversation")
     relay = Relay()
 
     async def pieces() -> AsyncIterator[str]:
         async with provider.connect() as model:
             adapter = StudioAdapter(
-                agent=agent_build(model=model, editing=editing, sees_rows=language_model.sees_rows),
+                agent=agent_build(model=model, editing=editing, sees_rows=language_model.sees_rows, rules=rules),
                 run_input=run_input,
                 sdk_version=7,
                 # Nobody can attach files, so nobody can make the server fetch one either.
                 allowed_file_url_schemes=frozenset(),
-                conversation_store=DatabaseStore(project=project, user=user, relay=relay),
+                conversation_store=DatabaseStore(
+                    project=project,
+                    user=user,
+                    relay=relay,
+                    title=title_of(question["messages"]),
+                    sees_rows=language_model.sees_rows,
+                ),
             )
             # The Studio counts the steps of one message. This limit would count those of the whole conversation.
             steps = adapter.run_stream(usage_limits=UsageLimits(request_limit=None))
@@ -74,7 +92,7 @@ def answer_stream(
     return seated()
 
 
-def agent_build(*, model: "Model", editing: bool, sees_rows: bool) -> Any:
+def agent_build(*, model: "Model", editing: bool, sees_rows: bool, rules: str) -> Any:
     from pydantic_ai import Agent, DeferredToolRequests, ModelRetry
     from pydantic_ai.toolsets import ExternalToolset
 
@@ -94,7 +112,7 @@ def agent_build(*, model: "Model", editing: bool, sees_rows: bool) -> Any:
     return Agent(
         model,
         output_type=[str, DeferredToolRequests],
-        instructions=instructions_get(editing=editing, sees_rows=sees_rows),
+        instructions=instructions_get(editing=editing, sees_rows=sees_rows, rules=rules),
         tools=[schema_get],
         toolsets=[ExternalToolset([tool.definition() for tool in offered])],
     )

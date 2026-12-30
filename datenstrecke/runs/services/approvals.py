@@ -4,12 +4,13 @@ import structlog
 from django.db import transaction
 from django.utils import timezone
 
+from datenstrecke.checks import CheckResult as EngineCheck
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.engine.checks import CheckResult as EngineCheck
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.store import store_open
 from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Run
+from datenstrecke.runs.selectors.approvals import approval_refusal
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -23,6 +24,9 @@ def approval_decide(*, run: Run, node: str, approve: bool, comment: str, actor: 
         )
         if approval is None:
             raise ApplicationError(f"{node} does not wait for an approval", code="not_waiting")
+        refusal = approval_refusal(run=run, user=actor)
+        if refusal:
+            raise ApplicationError(refusal, code="own_run")
         data = {
             "status": Approval.Status.APPROVED if approve else Approval.Status.REJECTED,
             "comment": comment,

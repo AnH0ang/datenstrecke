@@ -12,7 +12,7 @@ def test_a_resolution_with_new_code_needs_the_scope_for_code(shop, owner, client
     for branch, total, factor in (("work", "MAX", 2), ("other", "MIN", 3)):
         save(shop, owner, "x = 1\n" * factor, branch=branch, path="steps/a.py", base=None)
         save(shop, owner, FLOW.replace("SUM", total) + CODE.replace("* 2", f"* {factor}"), branch=branch)
-    branch_merge(project=shop, branch="other", actor=owner)
+    branch_merge(project=shop, branch="other", commit="other", actor=owner)
     user = UserFactory()
     BindingFactory(user=user, role_name="analyst", project=shop, environments="dev")
 

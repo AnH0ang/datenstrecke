@@ -38,11 +38,13 @@ split_keeps_every_customer:
   expect: {train: fixtures/train.csv, test: fixtures/test.csv}
 ```
 
-Fixture paths are relative to the `tests/` folder. A fixture can have any [file format](../reference/file-formats.md) that datenstrecke reads; CSV is the easiest to write by hand.
+Fixture paths are relative to the `tests/` folder and can't lead out of the project. A fixture can have any [file format](../reference/file-formats.md) that datenstrecke reads; CSV is the easiest to write by hand.
 
 The test passes when the result and the expected rows are equal. The order of the rows doesn't matter, and the expected columns are read with the types of the result.
 
 You can test the transforms that work on rows alone: `query`, the ones that are a single op such as `join`, `sql`, `python`, `split`, and `sync`. Parameters and `${run.date}` have their usual values, so set them with `--param` and `--date` when a test depends on them.
+
+In the Studio, the assistant can [draft tests](assistant.md#draft-flow-tests-for-a-transform) for a transform. You see each one with its rows, and whether it passes, before it's saved.
 
 ## Run the tests
 

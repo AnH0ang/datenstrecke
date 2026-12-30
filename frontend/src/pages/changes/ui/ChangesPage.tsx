@@ -15,8 +15,8 @@ import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { type FlowGraph, type FlowNode, graphDerive, NodeIcon, useCheck } from "@/entities/flow";
-import { useAllowed } from "@/entities/session";
+import { type FlowGraph, type FlowNode, NodeIcon, useCheck, useFlowDocument } from "@/entities/flow";
+import { useAllowed, useInstanceAllowed } from "@/entities/session";
 import {
   branchDeleteMutation,
   branchPublishMutation,
@@ -25,9 +25,9 @@ import {
   changeGetOptions,
   commitListOptions,
   commitRevertMutation,
+  contractGet,
   errorDetails,
   errorText,
-  flowFileListOptions,
   mergeRequestSet,
   planCreate,
   testRunMutation,
@@ -44,8 +44,18 @@ import { FieldGroup } from "@/shared/ui/field";
 import { Label } from "@/shared/ui/label";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { ChangeDraft } from "@/widgets/assistant";
 import { CodeEditor, DiffView } from "@/widgets/code-editor";
 import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";
+
+import { type Asked, askedOf } from "../model/contract";
+import { useGraphs, useImpact } from "../model/graphs";
+import { planGroups } from "../model/plan";
+import { reportsSent, type Sent } from "../model/reports";
+import { newlyShared, type Shared } from "../model/sharing";
+import { DataChanges } from "./DataChanges";
+import { ImpactCard } from "./ImpactCard";
+import { ReviewCard } from "./ReviewCard";
 
 const TONE = { added: "success", changed: "warning", removed: "destructive" } as const;
 const TINT = { added: "var(--success)", changed: "var(--warning)", removed: "var(--destructive)" } as const;
@@ -65,9 +75,11 @@ export function ChangesPage() {
     return (
       <Page>
         <PageHeader title="Changes" description="What a branch brings to main, and the history of main." />
-        <EmptyState icon={GitBranchIcon} title="main is what the others are compared with">
-          Switch to a branch to see its changes and publish them.
-        </EmptyState>
+        <div data-guide="changes">
+          <EmptyState icon={GitBranchIcon} title="main is what the others are compared with">
+            Switch to a branch to see its changes and publish them.
+          </EmptyState>
+        </div>
         <History />
       </Page>
     );
@@ -82,6 +94,10 @@ export function ChangesPage() {
 function Changes({ change }: { change: ChangeGetOutput }) {
   const { path, project, branch, env, allowed } = useEnvironment();
   const prod = useAllowed(project, "prod");
+  const instance = useInstanceAllowed();
+  /** The commit that an administrator of the instance publishes without the approval that is missing. */
+  const [alone, setAlone] = useState("");
+  const unreviewed = alone === change.head;
   const client = useQueryClient();
   const navigate = useNavigate();
   const check = useCheck();
@@ -99,6 +115,14 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     enabled: !prod("run:read") && change.behind === 0 && change.files.length > 0,
     retry: false,
   });
+  const impact = useImpact(change);
+  const contract = useQuery({
+    queryKey: ["contract", project, change.head],
+    queryFn: async () => (await contractGet({ path, query: { branch }, throwOnError: true })).data,
+    enabled: !prod("dataset:read") && change.behind === 0 && change.files.length > 0,
+    retry: false,
+  });
+  const asked = askedOf(change.review, contract.data);
   const tests = useMutation(testRunMutation());
   const { mutate: test } = tests;
   const mayTest = !allowed("flow:run");
@@ -115,11 +139,17 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   });
   const publish = useMutation({
     ...branchPublishMutation(),
-    onSuccess: async ({ run }) => {
+    onSuccess: async ({ run, missing }) => {
       toast.success(`${branch} is published. prod follows the new main`);
+      if (missing.length) {
+        toast.warning(`There is no project ${missing.join(" and no project ")}`, {
+          description: "The files share a dataset with it, or read one from it. Correct the name, or take it out.",
+          duration: Number.POSITIVE_INFINITY,
+          closeButton: true,
+        });
+      }
       await client.invalidateQueries();
-      if (run)
-        await navigate({ to: "/projects/$project/runs/$run", params: { project, run }, search: { env: "prod" } });
+      if (run) void navigate({ to: "/projects/$project/runs/$run", params: { project, run }, search: { env: "prod" } });
     },
     onError: failed,
   });
@@ -137,7 +167,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     },
     onSubmit: async ({ value }) => {
       await describe(value);
-      publish.mutate({ path, body: { branch, build: value.build && !prod("flow:run") } });
+      publish.mutate({ path, body: { branch, build: value.build && !prod("flow:run"), unreviewed } });
     },
   });
   const keep = () => void describe(form.state.values).catch(failed);
@@ -146,7 +176,13 @@ function Changes({ change }: { change: ChangeGetOutput }) {
     ...branchDeleteMutation(),
     onSuccess: async () => {
       toast.success(`${branch} is deleted`);
-      await navigate({ to: "/projects/$project", params: { project }, search: { env: "prod" } });
+      useFlowDocument.getState().discard();
+      await navigate({
+        to: "/projects/$project",
+        params: { project },
+        search: { env: "prod" },
+        ignoreBlocker: true,
+      });
       await client.invalidateQueries();
     },
     onError: failed,
@@ -156,10 +192,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   const errors = check.data?.diagnostics.filter((item) => item.severity === "error") ?? [];
   const broken = tests.data?.tests.filter((item) => !item.passed) ?? [];
   const shown = change.files.find((item) => item.path === file) ?? change.files[0];
-  const actions = (name: string) => plan.data?.steps.filter((step) => step.action === name) ?? [];
-  const reused = actions("reuse").filter((step) => !step.settled);
-  /** What the steps write: a plan is made of steps, and what it leaves behind are datasets. */
-  const written = (steps: typeof reused) => steps.flatMap((step) => step.outputs);
+  const next = planGroups(plan.data?.steps ?? [], branch);
   const blocked =
     prod("flow:publish") ??
     (change.behind
@@ -170,7 +203,11 @@ function Changes({ change }: { change: ChangeGetOutput }) {
           ? "Fix the flow tests first"
           : !change.ahead
             ? "Nothing to publish"
-            : undefined);
+            : asked.missing && !unreviewed
+              ? change.review.nameless
+                ? "Nobody can approve the branch as it is"
+                : "Somebody else has to approve it first"
+              : undefined);
 
   if (!change.files.length && !change.behind) {
     return (
@@ -291,8 +328,9 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     <Button
                       key={item.path}
                       size="xs"
-                      variant={item === shown ? "secondary" : "ghost"}
-                      className="font-mono"
+                      variant="ghost"
+                      className="font-mono aria-current:border-border aria-current:on-main"
+                      aria-current={item === shown}
                       onClick={() => setFile(item.path)}
                     >
                       {item.path}
@@ -318,6 +356,15 @@ function Changes({ change }: { change: ChangeGetOutput }) {
               </TabsContent>
             </Tabs>
           </Card>
+          {impact.impact && (
+            <ImpactCard
+              impact={impact.impact}
+              reports={impact.reports}
+              contract={contract.data}
+              approved={!asked.missing}
+            />
+          )}
+          <DataChanges />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>Describe it</CardTitle>
@@ -340,6 +387,23 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     />
                   )}
                 </form.AppField>
+                <ChangeDraft
+                  key={branch}
+                  head={change.head}
+                  columns={
+                    impact.blocked || impact.error
+                      ? { problem: impact.blocked ?? errorText(impact.error) }
+                      : impact.impact && !contract.isLoading
+                        ? { impact: impact.impact }
+                        : undefined
+                  }
+                  because={asked.because}
+                  text={() => form.state.values}
+                  onText={({ title, about }) => {
+                    form.setFieldValue("title", title);
+                    form.setFieldValue("about", about);
+                  }}
+                />
               </FieldGroup>
             </CardContent>
           </Card>
@@ -391,12 +455,17 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                     ? `${broken[0].name}${broken[0].transform ? `, on ${broken[0].transform}` : ""}: ${broken[0].message.split("\n")[0]}`
                     : ""}
               </Gate>
+              <ColumnsGate {...impact} />
+              <ContractGate asked={asked} error={contract.error} />
+              <SentGate sent={reportsSent(change.files)} />
+              <SharedGate shared={newlyShared(change.files)} />
               <Gate
                 state={change.behind ? "bad" : "good"}
                 title={change.behind ? "Behind main" : "Up to date with main"}
               />
             </CardContent>
           </Card>
+          <ReviewCard change={change} asked={asked} />
           <Card className="gap-4 py-5">
             <CardHeader className="px-5">
               <CardTitle>
@@ -413,14 +482,19 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 </p>
               ) : (
                 <>
-                  <PlanLine label="Builds" data={written(actions("build"))} />
+                  <PlanLine label="Builds" data={next.builds} />
                   <PlanLine
                     label="Takes from the branch"
-                    data={written(reused)}
+                    data={next.taken}
                     hint="Built already with the same fingerprint, so nothing is computed again"
                   />
-                  <PlanLine label="Stays as it is" data={written(actions("reuse").filter((step) => step.settled))} />
-                  <PlanLine label="Keeps" data={written(actions("keep"))} />
+                  <PlanLine
+                    label="Has already"
+                    data={next.there}
+                    hint="Built before with the same fingerprint, so nothing is computed again"
+                  />
+                  <PlanLine label="Stays as it is" data={next.stays} />
+                  <PlanLine label="Keeps" data={next.keeps} />
                 </>
               )}
               <form.Field name="build">
@@ -435,6 +509,17 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                   </Label>
                 )}
               </form.Field>
+              {asked.missing && !instance("instance:admin") && (
+                <Label className="items-start leading-snug font-normal">
+                  <Checkbox checked={unreviewed} onCheckedChange={(on) => setAlone(on === true ? change.head : "")} />
+                  <span>
+                    Publish without a review
+                    <span className="block text-muted-foreground">
+                      You may, as an administrator. The audit log says that you did.
+                    </span>
+                  </span>
+                </Label>
+              )}
               <ActionButton
                 className="w-full"
                 blocked={blocked}
@@ -451,7 +536,7 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         open={confirming}
         onOpenChange={setConfirming}
         title={`Publish ${branch} to prod?`}
-        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(written(actions("build")).length, "dataset")}.` : "prod changes with its next build."}`}
+        description={`${counted(change.nodes)} ${change.nodes.length === 1 ? "changes" : "change"} in main. ${build ? `prod then builds ${plural(next.builds.length, "dataset")}.` : "prod changes with its next build."}`}
         action="Publish"
         onConfirm={() => void form.handleSubmit().catch(failed)}
       />
@@ -468,10 +553,14 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   );
 }
 
-const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; title: string; children?: ReactNode }) => (
+type GateProps = { state: "good" | "warn" | "bad" | "open"; title: string; children?: ReactNode };
+
+const Gate = ({ state, title, children }: GateProps) => (
   <div className="flex items-start gap-2 text-sm">
     {state === "good" ? (
       <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" />
+    ) : state === "warn" ? (
+      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-warning-ink" />
     ) : state === "bad" ? (
       <CircleXIcon className="mt-0.5 size-4 shrink-0 text-destructive-ink" />
     ) : (
@@ -483,6 +572,73 @@ const Gate = ({ state, title, children }: { state: "good" | "bad" | "open"; titl
     </div>
   </div>
 );
+
+/** Whether the branch takes something away that others may count on. This alone does not stop anybody from publishing. */
+function ColumnsGate({ impact, reports, blocked, error }: ReturnType<typeof useImpact>) {
+  if (blocked || error)
+    return (
+      <Gate state="open" title="Columns were not compared">
+        {blocked ? `${blocked} in prod` : errorText(error)}
+      </Gate>
+    );
+  if (!impact) return <Gate state="open" title="Comparing the columns with prod…" />;
+  const { losses, unknown } = impact;
+  const still = new Set([
+    ...losses.flatMap((loss) =>
+      loss.readers.filter((reader) => reader.now === "reads" || reader.now === "unknown").map((reader) => reader.node),
+    ),
+    ...reports.flatMap((uses) => uses.filter((use) => use.now === "reads").map((use) => `reports/${use.name}`)),
+  ]);
+  if (losses.length)
+    return (
+      <Gate
+        state="warn"
+        title={`${plural(losses.length, "column")} ${losses.length === 1 ? "goes away or changes" : "go away or change"}`}
+      >
+        {still.size > 0 && `${plural(still.size, "reader")} may still count on ${losses.length === 1 ? "it" : "them"}`}
+      </Gate>
+    );
+  return (
+    <Gate state={unknown.length ? "open" : "good"} title="No column goes away">
+      {unknown.length > 0 && `As far as is known: ${plural(unknown.length, "dataset")} could not be compared`}
+    </Gate>
+  );
+}
+
+/** Whether a certified dataset loses something, which takes a second person. It is there only if there is a reason. */
+function ContractGate({ asked: { because, missing }, error }: { asked: Asked; error: unknown }) {
+  if (error)
+    return (
+      <Gate state="open" title="What others count on was not checked">
+        {errorText(error)}
+      </Gate>
+    );
+  if (!because.length) return null;
+  return (
+    <Gate state={missing ? "bad" : "good"} title={missing ? "Needs an approval" : "Approved by somebody else"}>
+      {`Others count on it: ${because[0]}${because.length > 1 ? `, and ${because.length - 1} more` : ""}`}
+    </Gate>
+  );
+}
+
+/** Whether the numbers of a report go to somebody new. Whoever publishes the branch decides that they do. */
+const SentGate = ({ sent }: { sent: Sent[] }) =>
+  sent.length > 0 && (
+    <Gate state="warn" title={`Sends ${sent.length === 1 ? "a report" : `${sent.length} reports`} by e-mail`}>
+      {sent.map(({ title, to }) => `${title} goes to ${to.join(", ")}. `).join("")}
+      Whoever gets it sees the numbers.
+    </Gate>
+  );
+
+/** Whether other projects get to read something new. Whoever publishes the branch decides that they may. */
+const SharedGate = ({ shared }: { shared: Shared[] }) =>
+  shared.length > 0 && (
+    <Gate state="warn" title={`Shares ${plural(shared.length, "dataset")} with other projects`}>
+      {shared.map(({ dataset, projects }) => `${dataset} with ${projects.join(", ")}. `).join("")}
+      Whoever can build there gets to see all of its rows, once prod is built as the files say now. Rows from before
+      stay here.
+    </Gate>
+  );
 
 /** One action of the plan, with the datasets it is taken on. */
 const PlanLine = ({ label, data, hint }: { label: string; data: string[]; hint?: string }) =>
@@ -541,17 +697,10 @@ function Conflicts({
 
 /** Added, changed and removed datasets and transforms on one graph. The rest is dimmed. */
 function DiffGraph({ change }: { change: ChangeGetOutput }) {
-  const { path, branch } = useEnvironment();
-  const { data } = useQuery(flowFileListOptions({ path, query: { ref: branch } }));
-  if (!data) return <Skeleton className="m-5 h-80" />;
-  const now = Object.fromEntries(data.files.map((file) => [file.path, file.content]));
-  // What main holds: the files of the branch, with the changed ones as they were.
-  const old = { ...now };
-  for (const file of change.files) {
-    if (file.before === null) delete old[file.path];
-    else old[file.path] = file.before;
-  }
-  const [after, before] = [graphDerive(now), graphDerive(old)];
+  const { branch } = useEnvironment();
+  const graphs = useGraphs(change);
+  if (!graphs) return <Skeleton className="m-5 h-80" />;
+  const { after, before } = graphs;
   const status = Object.fromEntries(change.nodes.map((node) => [node.node, node.status]));
   const gone = (name: string) => status[name] === "removed" && !after.byName[name];
   const shown: [FlowNode, FlowGraph][] = [
@@ -606,10 +755,10 @@ function Commits({ limit }: { limit?: number }) {
   return (
     <Loaded query={commits} rows={3}>
       {({ commits: all }) => (
-        <ul className="divide-y">
+        <ul className="divide-y divide-border/20">
           {all.slice(0, limit ?? 30).map((commit) => (
             <li key={commit.id} className="flex items-center gap-4 py-2.5 text-sm">
-              <span className="font-mono text-[13px] text-muted-foreground">{shortHash(commit.id)}</span>
+              <span className="font-mono text-[0.8125rem] text-muted-foreground">{shortHash(commit.id)}</span>
               <span className="min-w-0 flex-1 truncate">{commit.message.split("\n")[0]}</span>
               <span className="shrink-0 text-xs text-muted-foreground">
                 {commit.author}, <Ago at={commit.created_at} />

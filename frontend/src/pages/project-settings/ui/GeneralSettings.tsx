@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { manifestSet } from "@/entities/flow";
+import { manifestSet, useFlowDocument } from "@/entities/flow";
+import { useInstanceAllowed } from "@/entities/session";
 import { useManifest } from "@/features/file-save";
+import { ProjectCopy } from "@/features/project-copy";
 import {
   errorText,
   projectDeleteMutation,
@@ -13,6 +15,7 @@ import {
   projectListQueryKey,
   projectSyncMutation,
   projectUpdateMutation,
+  readerListOptions,
 } from "@/shared/api";
 import { url, useAppForm, useStore, wholeNumber } from "@/shared/form";
 import { ActionButton, Ago, Confirm, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
@@ -29,6 +32,8 @@ export function GeneralSettings() {
   const found = useQuery(projectGetOptions({ path }));
   const manifest = useManifest();
   const [deleting, setDeleting] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const creatable = useInstanceAllowed();
   const refresh = () => client.invalidateQueries({ queryKey: projectGetOptions({ path }).queryKey });
   const failed = (error: unknown) => toast.error(errorText(error));
   const update = useMutation({
@@ -51,12 +56,16 @@ export function GeneralSettings() {
   const remove = useMutation({
     ...projectDeleteMutation(),
     onSuccess: async () => {
+      useFlowDocument.getState().discard();
       await navigate({ to: "/" });
       await client.invalidateQueries({ queryKey: projectListQueryKey() });
       toast.success(`${project} is deleted`);
     },
     onError: failed,
   });
+  /** The other projects that lose something. */
+  const { data: read } = useQuery({ ...readerListOptions({ path }), enabled: !allowed("flow:read") });
+  const readers = [...new Set(read?.readers.map((reader) => reader.project))];
   const written = textOf(manifest.value.description);
   const about = useAppForm({
     defaultValues: { text: written },
@@ -79,6 +88,7 @@ export function GeneralSettings() {
     onSubmit: ({ value }) =>
       update.mutate({ path, body: { keep_snapshots: Number(value.snapshots), keep_days: Number(value.days) } }),
   });
+  const twin = useAppForm({ defaultValues: {}, onSubmit: () => setCopying(true) });
   const goodbye = useAppForm({ defaultValues: { typed: "" }, onSubmit: () => setDeleting(true) });
   const same = {
     about: useStore(about.store, (state) => state.isDefaultValue),
@@ -172,7 +182,7 @@ export function GeneralSettings() {
                     <field.TextField
                       id="remote-token"
                       label="Access token"
-                      description="It can be replaced but never read back."
+                      description="It can be replaced but never read back. A new address needs it again."
                       type="password"
                       autoComplete="off"
                       placeholder="Unchanged"
@@ -230,9 +240,17 @@ export function GeneralSettings() {
               </div>
             </Section>
             <Section
+              title="Copy the project"
+              description="A new project with the files on main and their history, for a try or for another team."
+              note="Changes nothing here"
+              action="Copy…"
+              blocked={creatable("project:create")}
+              form={twin}
+            />
+            <Section
               destructive
               title="Delete the project"
-              description="Deletes the repository, every snapshot, the runs and the uploaded files. This cannot be undone."
+              description="Deletes the repository, every snapshot and model, the runs and the uploaded files. This cannot be undone."
               note={
                 <goodbye.Field name="typed">
                   {(field) => (
@@ -242,7 +260,7 @@ export function GeneralSettings() {
                       onBlur={field.handleBlur}
                       placeholder={`Type ${project} to confirm`}
                       aria-label={`Type ${project} to confirm`}
-                      className="w-64"
+                      className="w-64 max-w-full"
                       disabled={Boolean(allowed("project:delete"))}
                     />
                   )}
@@ -256,14 +274,19 @@ export function GeneralSettings() {
           </>
         )}
       </Loaded>
+      <ProjectCopy source={copying && found.data ? found.data : null} onClose={() => setCopying(false)} />
       <Confirm
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${project} for good?`}
-        description="The repository, all data and all history are gone at once."
+        description={`The repository, all data and all history are gone at once.${
+          readers.length
+            ? ` ${readers.join(" and ")} ${readers.length === 1 ? "reads" : "read"} datasets of this project, and can no longer build them: ${[...new Set(read?.readers.map((reader) => reader.dataset))].join(", ")}.`
+            : ""
+        }`}
         action="Delete project"
         destructive
-        onConfirm={() => remove.mutate({ path, body: { confirm: project } })}
+        onConfirm={() => remove.mutate({ path, body: { confirm: project, despite_readers: readers.length > 0 } })}
       />
     </Page>
   );

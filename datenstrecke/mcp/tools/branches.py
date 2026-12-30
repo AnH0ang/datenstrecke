@@ -28,7 +28,10 @@ def branch_update(
 
 
 def change_get(api: Server, branch: Branch) -> dict[str, Any]:
-    """What a branch would bring to `main`: a diff of each file, the changed nodes, and the conflicts."""
+    """What a branch would bring to `main`: a diff of each file, the changed nodes, and the conflicts.
+
+    `review` is there if somebody without a commit on the branch has to approve it before it can be published.
+    """
     change = api.get("change", branch=branch)
     diffs = {
         file["path"]: "\n".join(
@@ -39,7 +42,8 @@ def change_get(api: Server, branch: Branch) -> dict[str, Any]:
         for file in change["files"]
     }
     nodes = [picked(node, "node", "role", "flow", "type", "status") for node in change["nodes"]]
-    return {**picked(change, "ahead", "behind", "conflicts", "request"), "diffs": diffs, "nodes": nodes}
+    review = {"review": change["review"]} if change["review"]["required"] else {}
+    return {**picked(change, "ahead", "behind", "conflicts", "request"), **review, "diffs": diffs, "nodes": nodes}
 
 
 def merge_request_set(
@@ -56,6 +60,8 @@ def branch_publish(
 ) -> dict[str, Any]:
     """Merge a branch into `main`, which is production. Call this only when the user asked for it.
 
-    The server first checks the branch with the settings of production and runs its flow tests.
+    The server first checks the branch with the settings of production and runs its flow tests. It refuses a branch
+    that takes a column away from a certified dataset, until somebody else has approved it in the Studio. `missing` are
+    projects that the files share a dataset with or read one from, and that do not exist: tell the user about them.
     """
     return api.post("merges", body={"branch": branch, "build": build})

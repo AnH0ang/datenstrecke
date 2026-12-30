@@ -6,7 +6,7 @@ from typing import Any
 from django.db.models import F
 
 from datenstrecke.common.utils import get_object
-from datenstrecke.engine.learning.metrics import MINIMIZED, metrics_sort
+from datenstrecke.learning.metrics import MINIMIZED, metrics_sort
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.registry.models import ModelNote
 from datenstrecke.runs.models import CheckResult, Pointer, Snapshot
@@ -21,6 +21,8 @@ class Evaluation:
     built_at: datetime
     metrics: dict[str, float]
     minimized: list[str]
+    recorded: bool
+    """It measured predictions that had been made before the truth was known, not rows that were held out."""
 
 
 @dataclass(frozen=True)
@@ -103,14 +105,15 @@ def model_version_list(*, project: Project, node: str) -> list[Version]:
         "built_at",
         F("manifest__metrics"),
         F("manifest__report__minimized"),
+        F("manifest__report__recorded"),
         F("manifest__parts__inputs"),
     )
     measured: dict[str, list[Evaluation]] = {}
-    for name, own, built_at, metrics, minimized, inputs in evaluations:
+    for name, own, built_at, metrics, minimized, recorded, inputs in evaluations:
         # An evaluation from before this was recorded has the usual metrics only.
         less = [item for item in metrics if item in MINIMIZED] if minimized is None else minimized
         for fingerprint in inputs.values():
-            found = Evaluation(name, own, built_at, metrics_sort(metrics), less)
+            found = Evaluation(name, own, built_at, metrics_sort(metrics), less, bool(recorded))
             measured.setdefault(fingerprint, []).append(found)
     results: dict[str, dict[str, CheckResult]] = {}
     for check in CheckResult.objects.filter(project=project, node=node).order_by("created_at"):

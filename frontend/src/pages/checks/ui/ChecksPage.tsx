@@ -2,15 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CircleCheckBigIcon } from "lucide-react";
 import { useState } from "react";
-import { Line, LineChart, XAxis, YAxis } from "recharts";
 
 import { useEnvironment } from "@/entities/environment";
-import { CheckBadge } from "@/entities/run";
-import { checkListOptions, type CheckResult } from "@/shared/api";
+import { CheckBadge, CheckChart, isMeasured, valueText } from "@/entities/run";
+import { checkListOptions, type CheckMeasure, type CheckResult } from "@/shared/api";
 import { Ago, Combobox, EmptyState, Hint, Loaded, Name, Page, PageHeader } from "@/shared/kit";
-import { metric, moment, plural } from "@/shared/lib/format";
+import { moment, plural } from "@/shared/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
@@ -57,11 +55,7 @@ export function ChecksPage() {
             .toSorted((a, b) => (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3) || a.node.localeCompare(b.node));
           const failing = current.filter((check) => check.status === "failed").length;
           const passed = current.filter((check) => check.status === "passed").length;
-          const series = [...past].filter(
-            ([, items]) =>
-              items.filter((item) => item.value !== null).length > 1 &&
-              ["metric", "drift", "row_count", "freshness"].includes(items[0]?.type ?? ""),
-          );
+          const series = [...past].filter(([, items]) => isMeasured(items));
           return (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -93,7 +87,7 @@ export function ChecksPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Card className="overflow-hidden py-0">
+              <Card data-guide="checks" className="overflow-hidden py-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -108,7 +102,7 @@ export function ChecksPage() {
                     {shown.map((check) => (
                       <TableRow key={`${idOf(check)}-${check.index}`} className="h-14">
                         <TableCell className="max-w-80">
-                          <div className="truncate font-mono text-[13px]">{check.label}</div>
+                          <div className="truncate font-mono text-[0.8125rem]">{check.label}</div>
                           {check.detail && <div className="truncate text-xs text-muted-foreground">{check.detail}</div>}
                         </TableCell>
                         <TableCell>
@@ -116,7 +110,7 @@ export function ChecksPage() {
                             to="/projects/$project"
                             params={{ project }}
                             search={{ env, node: check.node, tab: "checks" }}
-                            className="font-mono text-[13px] hover:underline"
+                            className="font-mono text-[0.8125rem] hover:underline"
                           >
                             {check.node}
                           </Link>
@@ -160,7 +154,7 @@ export function ChecksPage() {
               </Card>
               {series.length > 0 && (
                 <section className="space-y-4">
-                  <h2 className="text-lg font-bold">Measured over time</h2>
+                  <h2 className="text-lg font-extrabold tracking-tight">Measured over time</h2>
                   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {series.map(([id, items]) => (
                       <Series key={id} items={items} />
@@ -176,26 +170,18 @@ export function ChecksPage() {
   );
 }
 
-function Series({ items }: { items: CheckResult[] }) {
+function Series({ items }: { items: CheckMeasure[] }) {
   const last = items.at(-1);
-  const config = { value: { label: last?.type ?? "Value", color: "var(--chart-2)" } } satisfies ChartConfig;
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="px-5">
         <CardDescription className="truncate font-mono text-xs">{last?.node}</CardDescription>
-        <CardTitle className="truncate font-mono text-[13px]">{last?.label}</CardTitle>
+        <CardTitle className="truncate font-mono text-[0.9375rem]">{last?.label}</CardTitle>
       </CardHeader>
       <CardContent className="px-5">
-        <div className="mb-2 text-2xl font-bold tabular-nums">{metric(last?.value)}</div>
-        <ChartContainer config={config} className="aspect-auto h-20 w-full">
-          <LineChart data={items.map((item) => ({ at: moment(item.created_at), value: item.value }))}>
-            <XAxis dataKey="at" hide />
-            <YAxis hide domain={["auto", "auto"]} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <Line dataKey="value" stroke="var(--color-value)" strokeWidth={3} dot={false} isAnimationActive={false} />
-          </LineChart>
-        </ChartContainer>
-        <p className="pt-2 text-xs text-muted-foreground">{plural(items.length, "result")}</p>
+        <div className="mb-2 text-2xl font-bold tabular-nums">{valueText(last)}</div>
+        <CheckChart results={items} />
+        <p className="pt-1 text-xs text-muted-foreground">{plural(items.length, "result")}</p>
       </CardContent>
     </Card>
   );

@@ -5,7 +5,16 @@ const TABS = ["overview", "data", "charts", "correlations", "checks", "history",
 export type Tab = (typeof TABS)[number];
 
 /** What somebody looks at is a part of the address, so that it can be shared and survives a reload. */
-export type DatasetSearch = { tab?: Tab; filters?: Filter[]; chart?: ChartSpec; target?: string };
+export type DatasetSearch = {
+  tab?: Tab;
+  filters?: Filter[];
+  chart?: ChartSpec;
+  target?: string;
+  /** The fingerprint of an older snapshot, in the place of the current one. */
+  snapshot?: string;
+  /** The column that the lineage follows. */
+  column?: string;
+};
 
 export function datasetSearchRead(search: Record<string, unknown>): DatasetSearch {
   const found: DatasetSearch = {};
@@ -15,6 +24,9 @@ export function datasetSearchRead(search: Record<string, unknown>): DatasetSearc
   if (filters.length) found.filters = filters;
   const chart = specRead(search.chart);
   if (chart) found.chart = chart;
-  if (typeof search.target === "string") found.target = search.target;
+  for (const name of ["target", "snapshot", "column"] as const) {
+    const value = search[name];
+    if (typeof value === "string" && value) found[name] = value;
+  }
   return found;
 }

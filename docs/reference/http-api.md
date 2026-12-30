@@ -68,6 +68,8 @@ curl --header "Authorization: Bearer $DATENSTRECKE_TOKEN" \
   "https://datenstrecke.example.com/api/v1/projects/churn/runs/01a2b2a0-4649-72b8-acea-517a6fcb6940?env=prod"
 ```
 
+To let another system start one fixed build without a token, use a [trigger with an address of its own](../operate/triggers.md#by-a-call-from-outside).
+
 ## Datasets, transforms, and steps
 
 A flow has datasets and transforms, and a build works in steps. The answers of the API keep the three apart.
@@ -84,9 +86,12 @@ Both answer with `nodes`, a list that holds datasets and transforms. Each entry 
 | `type` | The type of the transform that writes it, or `input` if it's read from its connection. | Its type. |
 | `kind` | `table`, `model`, or `evaluation`. | Empty. |
 
-In the answer of `GET /projects/PROJECT/nodes`, a dataset also has its `snapshot`, its `checks` with their results, the `transform` that writes it, and its `connection`. A transform has its `outputs`, the datasets that it writes.
+Both also give a dataset its `owner`, its `tags`, its label as `trust`, and `instead`, which names the replacement of a deprecated one.
+In the answer of `GET /projects/PROJECT/nodes`, a dataset also has its [`max_age`](datasets.md#highest-age), and in `prod` it's `outdated` once its snapshot is older. It also has its `snapshot`, its `checks` with their results, the `transform` that writes it, and its `connection`. A transform has its `outputs`, the datasets that it writes.
 
 Snapshots, check results, and approvals belong to datasets. `GET /projects/PROJECT/nodes/NODE` therefore answers for a dataset and with the status code 404 for a transform, and the address of an approval, `/projects/PROJECT/runs/RUN/approvals/NODE`, names the dataset that waits.
+
+To find datasets, models, flows, and columns without knowing the project, use `GET /catalog/search?text=TEXT`. See [Search all projects](../operate/datasets.md#search-all-projects) for what the text can hold. A token finds only what is in its own project.
 
 ### Steps
 

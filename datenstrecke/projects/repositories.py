@@ -15,6 +15,10 @@ from pygit2.enums import FileMode, SortMode
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import MAIN
+from datenstrecke.users.models import User
+
+NOBODY = "datenstrecke@localhost"
+"""The address in a commit of an account that has none, such as a service account."""
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,8 @@ class Commit:
     message: str
     author: str
     email: str
+    committer: str
+    """The address of the person who stands behind the author: for a service token, whoever made it."""
     created_at: datetime
     parents: list[str]
 
@@ -84,6 +90,13 @@ def repository_clone(slug: str, url: str, token: str | None) -> None:
     repo.set_head(f"refs/heads/{MAIN}")
 
 
+def repository_copy(source: str, slug: str) -> None:
+    """`main` of another repository, with its history. The other branches and the address of its remote stay behind."""
+    repository_create(slug)
+    repo = repository_open(slug)
+    repo.remotes.create_anonymous(str(repository_path(source))).fetch([f"+refs/heads/{MAIN}:refs/heads/{MAIN}"])
+
+
 def repository_push(slug: str, url: str, token: str | None) -> None:
     repo = repository_open(slug)
     remote = repo.remotes.create_anonymous(url)
@@ -113,6 +126,7 @@ def described(commit: pygit2.Commit) -> Commit:
         message=commit.message.strip(),
         author=commit.author.name,
         email=commit.author.email,
+        committer=commit.committer.email,
         created_at=datetime.fromtimestamp(commit.commit_time, UTC),
         parents=[str(parent) for parent in commit.parent_ids],
     )
@@ -159,11 +173,23 @@ def file_read(slug: str, ref: str, path: str) -> tuple[str, str]:
 
 
 def signature(name: str, email: str) -> pygit2.Signature:
-    return pygit2.Signature(name or email or "datenstrecke", email or "datenstrecke@localhost")
+    return pygit2.Signature(name or email or "datenstrecke", email or NOBODY)
+
+
+def signatures(author: str, email: str, person: User | None) -> tuple[pygit2.Signature, pygit2.Signature]:
+    """The author of a commit, and as its committer the person who stands behind a service account."""
+    who = signature(author, email)
+    return who, signature(person.label, person.email) if person else who
 
 
 def commit_write(
-    slug: str, branch: str, files: Mapping[str, str | None], message: str, author: str, email: str
+    slug: str,
+    branch: str,
+    files: Mapping[str, str | None],
+    message: str,
+    author: str,
+    email: str,
+    person: User | None = None,
 ) -> str | None:
     """Commit texts to a branch. None deletes a file. Returns None when nothing changes."""
     repo = repository_open(slug)
@@ -180,8 +206,8 @@ def commit_write(
     tree = index.write_tree(repo)
     if parent and tree == parent.tree.id:
         return None
-    who = signature(author, email)
-    commit = repo.create_commit(None, who, who, message, tree, [parent.id] if parent else [])
+    who = signatures(author, email, person)
+    commit = repo.create_commit(None, *who, message, tree, [parent.id] if parent else [])
     reference_move(repo, branch, commit, parent.id if parent else None)
     return str(commit)
 
@@ -235,6 +261,24 @@ def commit_list(slug: str, ref: str, limit: int = 50) -> list[Commit]:
     return [described(commit) for commit, _ in zip(walker, range(limit), strict=False)]
 
 
+def commit_list_past(slug: str, branch: str) -> Iterator[Commit]:
+    """Every commit that a branch has pointed to, newest first. What a merge brought along is left out."""
+    commit = resolve(repository_open(slug), branch)
+    while True:
+        yield described(commit)
+        if not commit.parents:
+            return
+        commit = commit.parents[0]
+
+
+def commit_list_ahead(slug: str, ref: str) -> list[Commit]:
+    """Every commit that a branch or commit has and `main` has not, newest first."""
+    repo = repository_open(slug)
+    walker = repo.walk(resolve(repo, ref).id, SortMode.TOPOLOGICAL | SortMode.TIME)
+    walker.hide(resolve(repo, MAIN).id)
+    return [described(commit) for commit in walker]
+
+
 def merge_base(slug: str, one: str, other: str) -> str:
     repo = repository_open(slug)
     base = repo.merge_base(resolve(repo, one).id, resolve(repo, other).id)
@@ -280,6 +324,7 @@ def merge(
     message: str,
     author: str,
     email: str,
+    person: User | None = None,
     resolutions: Mapping[str, str] | None = None,
 ) -> Merged:
     """Merge one branch into another. With conflicts left, nothing is written."""
@@ -296,14 +341,13 @@ def merge(
             del conflicts[path]
     if conflicts:
         return Merged(None, conflicts)
-    who = signature(author, email)
     tree = index.write_tree(repo)
-    commit = repo.create_commit(None, who, who, message, tree, [into.id, other.id])
+    commit = repo.create_commit(None, *signatures(author, email, person), message, tree, [into.id, other.id])
     reference_move(repo, target, commit, into.id)
     return Merged(str(commit), {})
 
 
-def commit_revert(slug: str, branch: str, commit: str, author: str, email: str) -> str:
+def commit_revert(slug: str, branch: str, commit: str, author: str, email: str, person: User | None = None) -> str:
     repo = repository_open(slug)
     head, wrong = resolve(repo, branch), resolve(repo, commit)
     if not wrong.parent_ids:
@@ -317,19 +361,21 @@ def commit_revert(slug: str, branch: str, commit: str, author: str, email: str) 
     tree = index.write_tree(repo)
     if tree == head.tree.id:
         raise ApplicationError("Nothing is left to revert", code="nothing_to_do")
-    who = signature(author, email)
     title = wrong.message.strip().split("\n")[0]
-    created = repo.create_commit(None, who, who, f"Revert “{title}”", tree, [head.id])
+    who = signatures(author, email, person)
+    created = repo.create_commit(None, *who, f"Revert “{title}”", tree, [head.id])
     reference_move(repo, branch, created, head.id)
     return str(created)
 
 
 def checkout(slug: str, commit: str) -> Path:
     """The files of a commit on disk. A checkout is keyed by its commit and never changes."""
+    repo = repository_open(slug)
+    # The id and never the text that came in, which could name a branch, or lead to the checkouts of another project.
+    commit = str(resolve(repo, commit).id)
     folder = settings.REPOS_DIR / "checkouts" / slug / commit
     if folder.exists():
         return folder
-    repo = repository_open(slug)
     partial = folder.with_name(f"{commit}.{uuid.uuid4().hex[:8]}")
     for path, blob in blobs(repo, resolve(repo, commit).tree):
         file = partial / path

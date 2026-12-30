@@ -1,5 +1,17 @@
+import pytest
 from django.urls import reverse
 from rest_framework.test import APIClient
+
+from datenstrecke.projects.services.projects import project_create
+from datenstrecke.projects.templates import TEMPLATES
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_the_graph_of_every_template(server, owner, client_of, template):
+    project_create(slug="mine", actor=owner, template=template)
+    answer = client_of(owner).get(reverse("api:flows:graph-get", args=["mine"]))
+    # A transform such as a transpose has a field of the same name, which is no description of its columns.
+    assert {node["role"] for node in answer.json()["nodes"] if node["columns"]} <= {"dataset"}
 
 
 def test_a_plan_is_shown_without_a_run(shop, owner, client_of, inline):
@@ -11,7 +23,7 @@ def test_a_plan_is_shown_without_a_run(shop, owner, client_of, inline):
 def test_the_code_of_a_transform(shop, owner, client_of):
     address = reverse("api:flows:code-get", args=["shop"], query={"env": "work"})
     answer = client_of(owner).post(address, {"node": "sum_up"}, format="json").json()
-    assert "group_by" in answer["code"]
+    assert "GROUP BY" in answer["code"]
 
 
 def test_the_schemas_are_public():

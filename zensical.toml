@@ -2,9 +2,13 @@
 
 [project]
 site_name = "datenstrecke"
-site_description = "Build Polars pipelines and machine learning models from files, in the browser or on a laptop."
+site_description = "The low-code studio for Polars pipelines and machine learning, with every step in git."
 # The address on GitHub Pages. Links work under its path.
 site_url = "https://anh0ang.github.io/datenstrecke/"
+repo_url = "https://github.com/AnH0ang/datenstrecke"
+repo_name = "AnH0ang/datenstrecke"
+# Where the button "Edit this page" leads. Zensical would take the branch master.
+edit_uri = "edit/main/docs/"
 extra_css = ["assets/extra.css"]
 # Notes for people who write the documentation, not a page of it.
 exclude_docs = "/README.md"
@@ -17,6 +21,10 @@ nav = [
       "quickstart.md",
       "quickstart-cli.md",
       "examples.md",
+    ] },
+    { "Switch to datenstrecke" = [
+      "guides/coming-from-knime.md",
+      "guides/coming-from-excel.md",
     ] },
     { "Concepts" = [
       "concepts/projects.md",
@@ -33,19 +41,28 @@ nav = [
       "build/parameters.md",
       "build/flow-tests.md",
       "build/notebooks.md",
+      "build/plugins.md",
     ] },
     { "Train models" = [
       "models/train.md",
+      "models/features.md",
       "models/train-auto.md",
       "models/train-python.md",
+      "models/clusters.md",
+      "models/anomalies.md",
+      "models/forecast.md",
       "models/evaluate-and-score.md",
       "models/explain.md",
       "models/versions.md",
+      "models/monitor.md",
     ] },
     { "Run and publish" = [
       "operate/builds.md",
       "operate/datasets.md",
       "operate/explore-data.md",
+      "operate/compare-data.md",
+      "operate/share-data.md",
+      "operate/reports.md",
       "operate/publish.md",
       "operate/triggers.md",
       "operate/approvals.md",
@@ -54,20 +71,25 @@ nav = [
     { "Manage a project" = [
       "manage/connections.md",
       "manage/members.md",
+      "manage/account.md",
       "manage/tokens.md",
       "manage/audit-log.md",
+      "manage/appearance.md",
     ] },
   ] },
   { "Self-hosting" = [
     { "Deploy" = [
       "self-hosting/docker-compose.md",
+      "self-hosting/kubernetes.md",
       "self-hosting/configuration.md",
       "self-hosting/sign-in.md",
       "self-hosting/architecture.md",
     ] },
     { "Administer" = [
       "self-hosting/access.md",
+      "self-hosting/shared-connections.md",
       "self-hosting/pools.md",
+      "self-hosting/metrics.md",
     ] },
   ] },
   { "Reference" = [
@@ -77,6 +99,7 @@ nav = [
       "reference/transforms.md",
       "reference/ops.md",
       "reference/checks.md",
+      "reference/reports.md",
       "reference/expressions.md",
       "reference/connections.md",
       "reference/file-formats.md",
@@ -90,20 +113,31 @@ nav = [
     { "Access" = [
       "reference/scopes.md",
     ] },
+    { "Releases" = [
+      "reference/changelog.md",
+    ] },
   ] },
 ]
 
 [project.theme]
+# Parts of the page that differ from the theme.
+custom_dir = "docs/templates"
 logo = "assets/logo.svg"
 favicon = "assets/logo.svg"
+icon.repo = "fontawesome/brands/github"
 font.text = "DM Sans"
 font.code = "Geist Mono"
 features = [
   "content.action.copy",
+  "content.action.edit",
+  "content.code.annotate",
   "content.code.copy",
   "navigation.footer",
   "navigation.instant",
   "navigation.instant.prefetch",
+  "navigation.instant.preview",
+  "navigation.instant.progress",
+  "navigation.path",
   "navigation.sections",
   "navigation.tabs",
   "navigation.tabs.sticky",
@@ -147,6 +181,13 @@ link = "https://github.com/AnH0ang/datenstrecke"
 [project.plugins.privacy]
 # The theme names more files, for features that no page uses.
 assets_include = ["fonts.googleapis.com/*", "fonts.gstatic.com/*", "unpkg.com/glightbox*", "unpkg.com/mermaid*"]
+
+# The picture that a chat or a social network shows beside a link to a page.
+[project.plugins.social]
+cards_layout_options.background_color = "#1668d6"
+
+# The changelog is a file outside of docs.
+[project.plugins.include-markdown]
 
 # llms.txt and a Markdown copy of each page, for AI tools and for the copy button.
 [project.plugins.llmstxt]

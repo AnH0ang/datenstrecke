@@ -22,9 +22,11 @@ export function bytes(value: number | null | undefined): string {
 export function duration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return "–";
   if (seconds < 1) return "< 1 s";
-  if (seconds < 60) return `${Math.round(seconds)} s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} m ${Math.round(seconds % 60)} s`;
-  return `${Math.floor(seconds / 3600)} h ${Math.round((seconds % 3600) / 60)} m`;
+  // Rounded before it is divided. The other way round, 59.6 seconds would be "60 s".
+  const [rounded, minutes] = [Math.round(seconds), Math.round(seconds / 60)];
+  if (rounded < 60) return `${rounded} s`;
+  if (rounded < 3600) return `${Math.floor(rounded / 60)} m ${rounded % 60} s`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
 }
 
 export const ago = (value: string) => {
@@ -49,9 +51,16 @@ export const metric = (value: number | null | undefined, beside = value) =>
 
 const short = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
 
-/** A number out of the data, with as many digits as help to read it. */
-export const figure = (value: number) =>
-  Number.isInteger(value) || Math.abs(value) >= 10_000 ? whole.format(Math.round(value)) : short.format(value);
+/** A number out of the data, with as many digits as help to read it, or with more. */
+export function figure(value: number, more = 0): string {
+  if (Number.isInteger(value)) return whole.format(value);
+  if (!more) return Math.abs(value) >= 10_000 ? whole.format(Math.round(value)) : short.format(value);
+  const digits = Math.max(4, Math.trunc(Math.abs(value)).toString().length) + more;
+  return new Intl.NumberFormat("en", { maximumSignificantDigits: Math.min(digits, 21) }).format(value);
+}
+
+/** A value of a row as text. A number with many digits is cut to the ones that help to read it. */
+export const brief = (text: string) => (/^-?\d+\.\d{4,}(e[+-]?\d+)?$/i.test(text) ? figure(Number(text)) : text);
 
 /** A share of a whole, "12.5%". What is there but rounds to nothing still shows. */
 export function share(part: number, total: number): string {

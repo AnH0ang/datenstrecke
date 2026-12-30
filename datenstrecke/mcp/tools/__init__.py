@@ -2,14 +2,15 @@
 
 A tool is a function: its docstring and its arguments are all that an agent knows about it.
 
-Left out on purpose: deciding approvals, which wait for a person, and everything about members, tokens, secrets and
-the deletion of projects. There is no tool for charts either, because query_run gives the same numbers.
+Left out on purpose: deciding approvals and approving branches, which wait for a person, and everything about members,
+tokens, secrets and the deletion of projects. There is no tool for charts either, because query_run gives the same
+numbers.
 """
 
 from collections.abc import Callable
 from typing import Any
 
-from datenstrecke.mcp.tools import branches, datasets, explorations, files, flows, models, projects, runs
+from datenstrecke.mcp.tools import branches, comparisons, datasets, explorations, files, flows, models, projects, runs
 
 type Tool = Callable[..., Any]
 
@@ -30,6 +31,8 @@ READ: list[Tool] = [
     explorations.query_run,
     explorations.profile_get,
     explorations.relation_list,
+    comparisons.data_change_list,
+    comparisons.comparison_create,
     models.model_get,
     models.model_training_get,
     models.model_code_get,

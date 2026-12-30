@@ -1,8 +1,19 @@
 /** The flows as a document that needs no Studio to read: one HTML file with the picture, which also prints well. */
 import { format } from "date-fns";
+import type { ReactNode } from "react";
 
-import { type FlowGraph, flowName, type FlowNode, ordered, tableOf, type Value } from "@/entities/flow";
+import {
+  checkKey,
+  type FlowGraph,
+  flowName,
+  type FlowNode,
+  linkRead,
+  ordered,
+  tableOf,
+  type Value,
+} from "@/entities/flow";
 import type { CheckRunOutput, NodeState } from "@/shared/api";
+import { Markdown, MarkdownLine } from "@/shared/kit";
 import { moment, plural, rows } from "@/shared/lib/format";
 import { htmlOf } from "@/shared/lib/markup";
 import { capital, textOf } from "@/shared/lib/text";
@@ -51,6 +62,21 @@ const computed = (op: Value): [string, string][] => {
   const { agg } = (op.group_by ?? {}) as { agg?: Value };
   return Object.entries((op.with_columns ?? agg ?? {}) as Record<string, string>);
 };
+
+/** A description. What it names in the project is further down on the same page. */
+function About({ text, graph }: { text: string; graph: FlowGraph }) {
+  const anchor = (name: string, children: ReactNode) => graph.byName[name] && <a href={`#${name}`}>{children}</a>;
+  return (
+    <Markdown
+      text={text}
+      name={(name) => anchor(name, <code>{name}</code>)}
+      link={(href, children) => {
+        const target = linkRead(href);
+        return target?.kind === "node" ? anchor(target.name, children) : null;
+      }}
+    />
+  );
+}
 
 const Wires = ({ title, slots }: { title: string; slots: FlowNode["inputs"] }) => {
   const wired = slots.filter((slot) => slot.data);
@@ -153,7 +179,9 @@ function Dataset({
           <>
             {writer ? " to " : " from "}
             <code>
-              {textOf(value.connection)}/{textOf(value.path ?? value.table, "query")}
+              {node.foreign
+                ? textOf(value.dataset)
+                : `${textOf(value.connection)}/${textOf(value.path ?? value.table, "query")}`}
             </code>
           </>
         )}
@@ -166,7 +194,9 @@ function Dataset({
               <tr key={name}>
                 <td>{name}</td>
                 <td>{schema[name]}</td>
-                <td>{about[name]}</td>
+                <td>
+                  <MarkdownLine text={about[name] ?? ""} />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -195,10 +225,16 @@ function Dataset({
       {checks.length > 0 && (
         <ul>
           {checks.map((check, index) => {
-            const [name = "", rule] = Object.entries(check).find(([key]) => key !== "severity") ?? [];
+            const name = checkKey(check);
             return (
               <li key={index}>
-                Checked: {name} <code>{shown(rule)}</code>
+                Checked: {name} <code>{shown(check[name])}</code>
+                {check.tolerance !== undefined && (
+                  <>
+                    {" "}
+                    with the tolerance <code>{shown(check.tolerance)}</code>
+                  </>
+                )}
                 {check.severity === "warn" && ", which only warns"}
               </li>
             );
@@ -230,7 +266,7 @@ function Page({ project, env, flow, graph, check, states, picture }: Props) {
             <p className="kind">
               {plural(count("dataset"), "dataset")} and {plural(count("transform"), "transform")}
             </p>
-            {item.description && <p>{item.description}</p>}
+            {item.description && <About text={item.description} graph={graph} />}
             {graph.notes
               .filter((note) => note.file === item.file && !own.some((node) => node.name === note.near))
               .map((note) => (
@@ -242,7 +278,7 @@ function Page({ project, env, flow, graph, check, states, picture }: Props) {
                   {node.name}{" "}
                   <span className="kind">{node.role === "dataset" ? node.kind : `${node.type} transform`}</span>
                 </h3>
-                {textOf(node.value.description) && <p>{textOf(node.value.description)}</p>}
+                {textOf(node.value.description) && <About text={textOf(node.value.description)} graph={graph} />}
                 {graph.notes
                   .filter((note) => note.near === node.name)
                   .map((note) => (

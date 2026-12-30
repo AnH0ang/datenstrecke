@@ -22,6 +22,7 @@ from temporalio.client import (
     Schedule,
     ScheduleActionStartWorkflow,
     ScheduleAlreadyRunningError,
+    ScheduleIntervalSpec,
     ScheduleOverlapPolicy,
     SchedulePolicy,
     ScheduleSpec,
@@ -29,9 +30,11 @@ from temporalio.client import (
     ScheduleUpdate,
     WorkflowFailureError,
 )
+from temporalio.common import WorkflowIDConflictPolicy
 from temporalio.exceptions import TimeoutError as TemporalTimeout
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.worker import ActivityInboundInterceptor, ExecuteActivityInput, Interceptor, Worker
+from temporalio.worker.workflow_sandbox import SandboxedWorkflowRunner, SandboxRestrictions
 
 from datenstrecke.core.exceptions import ApplicationError
 
@@ -68,13 +71,21 @@ CLIENTS: list[Client] = []
 
 async def connected() -> Client:
     if not CLIENTS:
-        CLIENTS.append(await Client.connect(settings.TEMPORAL_ADDRESS))
+        tracing = []
+        if settings.OPENTELEMETRY:
+            from datenstrecke.integrations.telemetry import StartTracing
+
+            tracing = [StartTracing()]
+        CLIENTS.append(await Client.connect(settings.TEMPORAL_ADDRESS, interceptors=tracing))
     return CLIENTS[0]
 
 
 def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT) -> None:
+    """Start a workflow. One with the same id that still goes on is left alone."""
+    going = WorkflowIDConflictPolicy.USE_EXISTING
+
     async def start() -> None:
-        await (await connected()).start_workflow(name, args=args, id=id, task_queue=pool)
+        await (await connected()).start_workflow(name, args=args, id=id, task_queue=pool, id_conflict_policy=going)
 
     waited(start())
 
@@ -138,13 +149,45 @@ def pool_workers(pool: str) -> list[dict[str, Any]]:
     return waited(describe(), 10)
 
 
+def pool_waiting(pool: str) -> int:
+    """How many tasks wait for a worker of a pool. Temporal counts them roughly."""
+
+    async def describe() -> int:
+        client = await connected()
+        queue = TaskQueue(name=pool)
+        kinds = (TaskQueueType.TASK_QUEUE_TYPE_ACTIVITY, TaskQueueType.TASK_QUEUE_TYPE_WORKFLOW)
+        requests = [
+            DescribeTaskQueueRequest(
+                namespace=client.namespace, task_queue=queue, task_queue_type=kind, report_stats=True
+            )
+            for kind in kinds
+        ]
+        answers = await asyncio.gather(*map(client.workflow_service.describe_task_queue, requests))
+        return sum(answer.stats.approximate_backlog_count for answer in answers)
+
+    return waited(describe(), 10)
+
+
 def schedule_set(
-    id: str, *, workflow: str, args: list[Any], cron: str, timezone: str, paused: bool, pool: str = DEFAULT
+    id: str,
+    *,
+    workflow: str,
+    args: list[Any],
+    cron: str | None = None,
+    every: timedelta | None = None,
+    timezone: str = "UTC",
+    paused: bool = False,
+    pool: str = DEFAULT,
 ) -> None:
-    """Create a schedule, or change it. A run that is still going skips the next one."""
+    """Create a schedule, or change it. It has a cron expression or an interval. A run that is still going skips the
+    next one."""
     schedule = Schedule(
         action=ScheduleActionStartWorkflow(workflow, args=args, id=id, task_queue=pool),
-        spec=ScheduleSpec(cron_expressions=[cron], time_zone_name=timezone),
+        spec=ScheduleSpec(
+            cron_expressions=[cron] if cron else [],
+            intervals=[ScheduleIntervalSpec(every=every)] if every else [],
+            time_zone_name=timezone,
+        ),
         policy=SchedulePolicy(overlap=ScheduleOverlapPolicy.SKIP),
         state=ScheduleState(paused=paused),
     )
@@ -205,7 +248,7 @@ class DatabaseConnections(Interceptor):
 
 
 def collected(module: str, attribute: str) -> list[Any]:
-    """Every app's WORKFLOWS or ACTIVITIES list."""
+    """Every app's WORKFLOWS, ACTIVITIES or INTERCEPTORS list."""
     return [
         item
         for app in apps.get_app_configs()
@@ -216,15 +259,21 @@ def collected(module: str, attribute: str) -> list[Any]:
 
 async def worker_run(*, pool: str) -> None:
     client = await Client.connect(settings.TEMPORAL_ADDRESS)
+    tracing = [interceptor() for interceptor in collected("tracing", "INTERCEPTORS")] if settings.OPENTELEMETRY else []
+    # For each run, the sandbox imports the module of the workflow again, and the packages above it first. In `flows`,
+    # that would load the plugins again, and with them libraries that cannot be imported twice.
+    restrictions = SandboxRestrictions.default.with_passthrough_modules("datenstrecke.flows")
     with ThreadPoolExecutor(settings.WORKER_THREADS) as executor:
         await Worker(
             client,
             task_queue=pool,
             workflows=collected("workflows", "WORKFLOWS"),
             activities=collected("activities", "ACTIVITIES"),
+            workflow_runner=SandboxedWorkflowRunner(restrictions=restrictions),
             activity_executor=executor,
             max_concurrent_activities=settings.WORKER_THREADS,
-            interceptors=[DatabaseConnections()],
+            # The outer one comes first. What the tracing reads needs the database connection as well.
+            interceptors=[*tracing, DatabaseConnections()],
             graceful_shutdown_timeout=timedelta(seconds=30),
             # A cancel reaches an activity with the answer to a heartbeat, so heartbeats must not be held back.
             max_heartbeat_throttle_interval=timedelta(seconds=2),

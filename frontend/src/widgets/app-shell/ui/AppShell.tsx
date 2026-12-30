@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronLeftIcon, ChevronsUpDownIcon, FolderKanbanIcon, InboxIcon, SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { useInstanceAllowed } from "@/entities/session";
 import { BranchSwitch } from "@/features/branch-switch";
+import { GuideMenu } from "@/features/guide";
 import { inboxListOptions, projectListOptions } from "@/shared/api";
 import { useCommandRegistry, useCommands } from "@/shared/lib/commands";
 import { useStored } from "@/shared/lib/storage";
@@ -39,7 +41,9 @@ import {
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";
-import { type Entry, type Group, INSTANCE, PROJECT, SETTINGS } from "./navigation";
+import { HelpMenu } from "./HelpMenu";
+import { type Entry, type Group, INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
+import { UnsavedFlow } from "./UnsavedFlow";
 import { UserMenu } from "./UserMenu";
 
 const matches = (entry: Entry, path: string, project: string) => {
@@ -57,7 +61,7 @@ function ProjectSwitch({ project }: { project: string }) {
     <Popover>
       <PopoverTrigger asChild>
         <SidebarMenuButton size="lg" tooltip={project || "datenstrecke"}>
-          <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-8 rounded-lg" />
           <span className="grid flex-1 text-left leading-tight">
             <span className="truncate font-extrabold">{project || "datenstrecke"}</span>
             <span className="truncate text-xs text-sidebar-foreground/75">{project ? "Project" : "All projects"}</span>
@@ -75,9 +79,11 @@ function ProjectSwitch({ project }: { project: string }) {
                 <CommandItem
                   key={slug}
                   value={`${slug} ${description}`}
-                  onSelect={() => void navigate({ to: "/projects/$project", params: { project: slug }, search: {} })}
+                  onSelect={() =>
+                    void navigate({ to: "/projects/$project/overview", params: { project: slug }, search: {} })
+                  }
                 >
-                  <span className="truncate font-mono text-[13px]">{slug}</span>
+                  <span className="truncate font-mono text-[0.8125rem]">{slug}</span>
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -125,7 +131,7 @@ function Navigation({ groups, project }: { groups: Group[]; project: string }) {
 
 function NavigationCommands({ project }: { project: string }) {
   const navigate = useNavigate();
-  const groups = [...(project ? [...PROJECT, ...SETTINGS] : []), ...INSTANCE];
+  const groups = [...(project ? [...PROJECT, ...SETTINGS] : []), ...INSTANCE, ...PERSONAL];
   const seen = new Set<string>();
   useCommands(
     groups
@@ -135,6 +141,7 @@ function NavigationCommands({ project }: { project: string }) {
         id: `go:${entry.to}`,
         title: entry.title,
         group: "Go to",
+        keywords: entry.keywords ?? [],
         run: () => void navigate({ to: entry.to as "/", params: { project } as never }),
       })),
   );
@@ -145,6 +152,8 @@ function NavigationCommands({ project }: { project: string }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { project = "" } = useParams({ strict: false }) as { project?: string };
   const { pathname } = useLocation();
+  // A page that somebody looks at from afar, such as a report, has the whole screen.
+  const { full = false } = useSearch({ strict: false }) as { full?: boolean };
   const { env } = useEnvironment();
   // The canvas needs the width, so its pages keep a state of their own, which starts collapsed.
   const canvas = project !== "" && /^\/projects\/[^/]+(\/edit\/.*)?\/?$/.test(pathname);
@@ -153,10 +162,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = canvas ? editor : pages;
   const settings = project !== "" && pathname.startsWith(`/projects/${project}/settings`);
   const { data: inbox } = useQuery(inboxListOptions());
+  const page = [...(settings ? SETTINGS : project ? PROJECT : INSTANCE), ...PERSONAL]
+    .flatMap((group) => group.entries)
+    .find((entry) => matches(entry, pathname, project));
   return (
-    <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh">
+    <SidebarProvider
+      open={open}
+      onOpenChange={setOpen}
+      className={cn("h-svh print:block print:h-auto", full && "*:data-[slot=sidebar]:hidden!")}
+    >
       <NavigationCommands project={project} />
-      <Sidebar collapsible="icon">
+      <UnsavedFlow />
+      <Sidebar collapsible="icon" className="print:hidden">
         <SidebarHeader>
           <SidebarMenu className="gap-2">
             <SidebarMenuItem>
@@ -206,18 +223,29 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {(inbox?.items.length ?? 0) > 0 && <SidebarMenuBadge>{inbox?.items.length}</SidebarMenuBadge>}
               </SidebarMenuItem>
             )}
+            <GuideMenu />
+            <HelpMenu page={page} project={project} />
             <UserMenu />
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset className="min-w-0 overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card px-4">
+      <SidebarInset className="min-w-0 overflow-hidden print:overflow-visible">
+        {/* On a phone, the actions of a page get a line of their own. */}
+        <header
+          className={cn(
+            "flex min-h-14 shrink-0 items-center gap-2 border-b bg-card px-4 has-data-wrap:flex-wrap has-data-wrap:py-2 max-md:flex-wrap max-md:py-2 print:hidden",
+            full && "hidden",
+          )}
+        >
           <SidebarTrigger className="-ml-1" />
           <Breadcrumbs />
           {project && <BranchSwitch />}
-          <div id={ACTIONS_ID} className="ml-auto flex min-w-0 items-center gap-2" />
+          <div
+            id={ACTIONS_ID}
+            className="ml-auto flex min-w-0 items-center gap-2 empty:hidden max-md:ml-0 max-md:w-full"
+          />
         </header>
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="min-h-0 flex-1 overflow-auto print:overflow-visible">
           <Outlet />
         </div>
       </SidebarInset>

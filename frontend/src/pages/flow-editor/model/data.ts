@@ -1,34 +1,47 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
-import { changedFiles, useFlowDocument } from "@/entities/flow";
+import { changedFiles, filesNewer, useFlowDocument } from "@/entities/flow";
 import { isActive } from "@/entities/run";
-import { changeGetOptions, flowFileListOptions, nodeListOptions, runGetOptions, runListOptions } from "@/shared/api";
+import {
+  changeGetOptions,
+  type FlowFileListOutput,
+  flowFileListOptions,
+  nodeListOptions,
+  runGetOptions,
+  runListOptions,
+} from "@/shared/api";
 
-/** Opens the branch's files in the editor. Unsaved edits of the same branch survive a visit to another page. */
+/**
+ * Opens the branch's files in the editor. Unsaved edits of the same branch survive a visit to another page, and also a
+ * newer version that somebody else saves. `newest` is that version, until it is taken over.
+ */
 export function useOpenDocument() {
   const { project, branch, path } = useEnvironment();
   const key = `${project}@${branch}`;
-  const found = useQuery({ ...flowFileListOptions({ path, query: { ref: branch } }), staleTime: 0 });
+  const found = useQuery({
+    ...flowFileListOptions({ path, query: { ref: branch } }),
+    staleTime: 0,
+    refetchInterval: 30_000,
+  });
   const open = useFlowDocument((state) => state.open);
   const current = useFlowDocument((state) => state.key);
+  const base = useFlowDocument((state) => state.base);
+  const [waiting, setWaiting] = useState<FlowFileListOutput | null>(null);
   useEffect(() => {
     if (!found.data) return;
+    const { commit, files } = found.data;
     const state = useFlowDocument.getState();
-    const dirty = changedFiles(state.base, state.files).length > 0;
-    if (state.key === key && (dirty || state.commit === found.data.commit)) return;
-    open(key, found.data.commit, found.data.files);
+    const same = state.key === key;
+    const newer = !same || filesNewer(state.base, files).length > 0;
+    const edited = same && changedFiles(state.base, state.files).length > 0;
+    setWaiting(edited && newer ? found.data : null);
+    if (!newer) useFlowDocument.setState({ commit });
+    else if (!edited) open(key, commit, files);
   }, [found.data, key, open]);
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      const { base, files } = useFlowDocument.getState();
-      if (changedFiles(base, files).length) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
-  return { ready: current === key, error: found.error, retry: () => void found.refetch() };
+  const newest = waiting && filesNewer(base, waiting.files).length ? waiting : null;
+  return { ready: current === key, newest, error: found.error, retry: () => void found.refetch() };
 }
 
 export function useNodeStates() {

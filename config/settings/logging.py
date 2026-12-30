@@ -4,10 +4,13 @@ Modules log through `structlog.get_logger(__name__)`. The engine stays with the 
 the environment of a project, which has no structlog.
 """
 
+import re
+
 import structlog
 from structlog.typing import EventDict, WrappedLogger
 
 from config.env import env
+from config.settings.tracing import OPENTELEMETRY
 
 
 def request_drop(logger: WrappedLogger, name: str, event: EventDict) -> EventDict:
@@ -17,8 +20,23 @@ def request_drop(logger: WrappedLogger, name: str, event: EventDict) -> EventDic
     return event
 
 
+def webhook_hide(logger: WrappedLogger, name: str, event: EventDict) -> EventDict:
+    """The address of a webhook ends with its secret, and Django logs the address of every request that it refuses."""
+    if isinstance(event.get("event"), str):
+        event["event"] = re.sub(r"(/api/v1/webhooks/[^/\s]+/)[^\s\"?]+", r"\1…", event["event"])
+    return event
+
+
+def trace_add(logger: WrappedLogger, name: str, event: EventDict) -> EventDict:
+    """The ids of the trace that a line about a run belongs to, so that one leads to the other."""
+    from datenstrecke.integrations.telemetry import ids_now
+
+    return {**event, **ids_now()}
+
+
 SHARED = [
     structlog.contextvars.merge_contextvars,
+    *([trace_add] if OPENTELEMETRY else []),
     structlog.stdlib.add_logger_name,
     structlog.stdlib.add_log_level,
     structlog.processors.TimeStamper(fmt="iso", utc=True),
@@ -50,7 +68,7 @@ LOGGING = {
     "formatters": {
         "structlog": {
             "()": structlog.stdlib.ProcessorFormatter,
-            "foreign_pre_chain": [*SHARED, structlog.stdlib.ExtraAdder(), request_drop],
+            "foreign_pre_chain": [*SHARED, structlog.stdlib.ExtraAdder(), request_drop, webhook_hide],
             "processors": [structlog.stdlib.ProcessorFormatter.remove_processors_meta, *RENDER],
         }
     },

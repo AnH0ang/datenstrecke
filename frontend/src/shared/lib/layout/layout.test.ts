@@ -160,7 +160,7 @@ test("a new node that reads another new node sits behind it", async () => {
 test("a group is a frame around its members only", async () => {
   const grouped = {
     ...graph,
-    nodes: graph.nodes.map((node) => ({ ...node, group: "de".includes(node.id) ? "end" : undefined })),
+    nodes: graph.nodes.map((node) => ({ ...node, groups: "de".includes(node.id) ? ["end"] : [] })),
   };
   const { positions } = await layout(new ELK(), grouped);
   const frame = frameAround([positions.d!, positions.e!].map((at) => ({ ...at, ...size })));
@@ -174,6 +174,25 @@ test("a group is a frame around its members only", async () => {
   expect(inside.map(([id]) => id).toSorted()).toEqual(["d", "e"]);
   // Nothing else touches the frame either.
   for (const id of ["a", "b", "c"]) expect(positions[id]!.x + size.width).toBeLessThan(frame.x);
+});
+
+test("a group in a group is a frame in a frame", async () => {
+  const groups: Record<string, string[]> = { c: ["end"], d: ["end", "end/last"], e: ["end", "end/last"] };
+  const nested = { ...graph, nodes: graph.nodes.map((node) => ({ ...node, groups: groups[node.id] })) };
+  for (const direction of ["RIGHT", "DOWN"] as const) {
+    const { positions } = await layout(new ELK(), { ...nested, direction });
+    const box = (id: string) => ({ ...positions[id]!, ...size });
+    const inner = frameAround([box("d"), box("e")]);
+    const outer = frameAround([box("c"), inner]);
+    const apart = (one: typeof inner, other: typeof inner) =>
+      one.x + one.width <= other.x ||
+      other.x + other.width <= one.x ||
+      one.y + one.height <= other.y ||
+      other.y + other.height <= one.y;
+    expect(apart(box("c"), inner)).toBe(true);
+    for (const id of ["a", "b"]) expect(apart(box(id), outer)).toBe(true);
+    for (const id of "abcde") expect([box(id).x % GRID, box(id).y % GRID]).toEqual([0, 0]);
+  }
 });
 
 test("a wire that passes a card goes around it", async () => {

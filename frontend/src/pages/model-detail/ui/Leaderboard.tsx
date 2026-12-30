@@ -24,13 +24,19 @@ const NAMES: Record<string, string> = {
   knn: "Nearest neighbors",
   neural_net: "Neural network",
   baseline: "Baseline",
+  naive: "Last value",
+  seasonal_naive: "Last season",
+  croston: "Croston",
+  ets: "Exponential smoothing",
+  arima: "ARIMA",
+  theta: "Theta",
   blend: "Blend",
   stack: "Stack",
 };
 export const candidateName = (name: string) => NAMES[name] ?? name;
 
 /** What a version was chosen from. Every candidate was measured on the same rows. */
-export function Leaderboard({ training }: { training: Training }) {
+export function Leaderboard({ training, chosen }: { training: Training; chosen: number }) {
   const [open, setOpen] = useState("");
   const { metric: main, leaderboard, minimize } = training;
   const of = (entry: Candidate) => entry.metrics[main] ?? 0;
@@ -44,8 +50,8 @@ export function Leaderboard({ training }: { training: Training }) {
         <CardDescription>
           {plural(leaderboard.length, "candidate")}, measured on the same rows
           {parts > 1 ? ` in ${parts} folds` : ""}. {minimize ? "Less" : "More"}{" "}
-          <span className="font-mono text-[13px]">{main}</span> is better. The version itself was then measured on rows
-          that none of them saw, so its score can differ
+          <span className="font-mono text-[0.8125rem]">{main}</span> is better. The version itself was then measured on
+          rows that none of them saw, so its score can differ
         </CardDescription>
       </CardHeader>
       <Table>
@@ -53,7 +59,7 @@ export function Leaderboard({ training }: { training: Training }) {
           <TableRow>
             <TableHead className="w-12 pl-5">Rank</TableHead>
             <TableHead>Candidate</TableHead>
-            <TableHead className="text-right font-mono text-[13px]">{main}</TableHead>
+            <TableHead className="text-right font-mono text-[0.8125rem]">{main}</TableHead>
             <TableHead className="hidden w-2/5 sm:table-cell">
               <span className="flex justify-between font-normal text-muted-foreground tabular-nums">
                 <span>{metric(scale.low)}</span>
@@ -77,7 +83,7 @@ export function Leaderboard({ training }: { training: Training }) {
                   <TableCell>
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-bold">{candidateName(entry.name)}</span>
-                      {index === 0 && (
+                      {index === chosen && (
                         <StatusBadge tone="success">
                           <TrophyIcon /> Chosen
                         </StatusBadge>
@@ -132,7 +138,7 @@ const Details = ({ entry }: { entry: Candidate }) => (
       </div>
       {entry.members.map((member) => (
         <div key={member.name} className="text-sm">
-          <span className="font-mono text-[13px]">{member.estimator}</span>
+          <span className="font-mono text-[0.8125rem]">{member.estimator}</span>
           <span className="block font-mono text-xs text-muted-foreground">
             {Object.entries(member.params)
               .map(([name, value]) => `${name}: ${short(value)}`)

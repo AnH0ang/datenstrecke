@@ -1,9 +1,12 @@
+from dataclasses import replace
+
 from django.http import StreamingHttpResponse
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors import scope_granted
 from datenstrecke.api.base import ROLES, BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
@@ -11,6 +14,7 @@ from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.runs.selectors.datasets import dataset_get
 from datenstrecke.runs.selectors.exports import EXPORTS, snapshot_export
 from datenstrecke.runs.selectors.nodes import node_state_list
+from datenstrecke.runs.selectors.reports import report_shown
 
 
 class NodeListApi(BaseApi):
@@ -30,6 +34,14 @@ class NodeListApi(BaseApi):
                 ),
                 "kind": serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation"),
                 "description": serializers.CharField(allow_blank=True),
+                "owner": serializers.CharField(allow_blank=True, help_text="Of a dataset: who answers for it"),
+                "tags": serializers.ListField(child=serializers.CharField()),
+                "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
+                "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
+                "max_age": serializers.CharField(
+                    allow_blank=True, help_text="Of a dataset: how old its snapshot in `prod` may get, such as `26h`"
+                ),
+                "outdated": serializers.BooleanField(help_text="Its snapshot is older than that. Only in `prod`"),
                 "transform": serializers.CharField(
                     allow_blank=True, help_text="Of a dataset: the transform that writes it"
                 ),
@@ -37,6 +49,21 @@ class NodeListApi(BaseApi):
                     child=serializers.CharField(), help_text="Of a transform: what it writes"
                 ),
                 "connection": serializers.CharField(allow_blank=True, help_text="Of an external dataset"),
+                "dataset": serializers.CharField(
+                    allow_blank=True, help_text="The dataset of another project that it is, as `PROJECT/DATASET`"
+                ),
+                "shared_with": serializers.ListField(
+                    child=serializers.CharField(), help_text="The projects that may read it. `*` is every project"
+                ),
+                "origin": inline_serializer(
+                    allow_null=True,
+                    help_text="The snapshot of the other project, if it is read in place",
+                    fields={
+                        "fingerprint": serializers.CharField(),
+                        "rows": serializers.IntegerField(allow_null=True),
+                        "built_at": serializers.DateTimeField(),
+                    },
+                ),
                 "snapshot": inline_serializer(
                     allow_null=True,
                     fields={
@@ -101,6 +128,14 @@ class NodeGetApi(BaseApi):
                 ),
                 "kind": serializers.CharField(allow_blank=True, help_text="Of a dataset: table, model or evaluation"),
                 "description": serializers.CharField(allow_blank=True),
+                "owner": serializers.CharField(allow_blank=True, help_text="Of a dataset: who answers for it"),
+                "tags": serializers.ListField(child=serializers.CharField()),
+                "trust": serializers.ChoiceField(choices=["certified", "deprecated"], allow_blank=True),
+                "instead": serializers.CharField(allow_blank=True, help_text="What to use for a deprecated dataset"),
+                "max_age": serializers.CharField(
+                    allow_blank=True, help_text="Of a dataset: how old its snapshot in `prod` may get, such as `26h`"
+                ),
+                "outdated": serializers.BooleanField(help_text="Its snapshot is older than that. Only in `prod`"),
                 "transform": serializers.CharField(
                     allow_blank=True, help_text="Of a dataset: the transform that writes it"
                 ),
@@ -108,6 +143,21 @@ class NodeGetApi(BaseApi):
                     child=serializers.CharField(), help_text="Of a transform: what it writes"
                 ),
                 "connection": serializers.CharField(allow_blank=True, help_text="Of an external dataset"),
+                "dataset": serializers.CharField(
+                    allow_blank=True, help_text="The dataset of another project that it is, as `PROJECT/DATASET`"
+                ),
+                "shared_with": serializers.ListField(
+                    child=serializers.CharField(), help_text="The projects that may read it. `*` is every project"
+                ),
+                "origin": inline_serializer(
+                    allow_null=True,
+                    help_text="The snapshot of the other project, if it is read in place",
+                    fields={
+                        "fingerprint": serializers.CharField(),
+                        "rows": serializers.IntegerField(allow_null=True),
+                        "built_at": serializers.DateTimeField(),
+                    },
+                ),
                 "snapshot": inline_serializer(
                     allow_null=True,
                     fields={
@@ -201,6 +251,15 @@ class NodeGetApi(BaseApi):
                 "status": serializers.ChoiceField(choices=["passed", "failed", "waiting"]),
                 "detail": serializers.CharField(allow_blank=True),
                 "value": serializers.FloatField(allow_null=True),
+                "bounds": inline_serializer(
+                    help_text="What the value was compared with. Beyond the bounds that warn, a check only warns",
+                    fields={
+                        "min": serializers.FloatField(allow_null=True),
+                        "max": serializers.FloatField(allow_null=True),
+                        "warn_min": serializers.FloatField(allow_null=True),
+                        "warn_max": serializers.FloatField(allow_null=True),
+                    },
+                ),
                 "fingerprint": serializers.CharField(),
                 "run": serializers.UUIDField(source="run_id", allow_null=True),
                 "created_at": serializers.DateTimeField(),
@@ -212,10 +271,20 @@ class NodeGetApi(BaseApi):
             allow_null=True,
             help_text="Where an external dataset lives",
             fields={
-                "connection": serializers.CharField(),
-                "target": serializers.CharField(help_text="The path, the table or `query`"),
+                "connection": serializers.CharField(allow_blank=True, help_text="Empty for one of another project"),
+                "target": serializers.CharField(
+                    help_text="The path, the table, `query`, or a dataset of another project"
+                ),
                 "mode": serializers.CharField(help_text="How a transform writes it"),
                 "written": serializers.BooleanField(help_text="False for a dataset that is only read"),
+            },
+        )
+        readers = inline_serializer(
+            many=True,
+            help_text="Who reads it in other projects, on their `main`",
+            fields={
+                "project": serializers.CharField(),
+                "name": serializers.CharField(help_text="What it is called there"),
             },
         )
         target = serializers.CharField(
@@ -225,12 +294,16 @@ class NodeGetApi(BaseApi):
 
     def get(self, request: Request, project: str, node: str) -> Response:
         dataset = dataset_get(project=project_get(slug=project), environment=self.env, node=node)
+        granted = scope_granted(
+            user=request.user, scope=Scope.DATASET_PREVIEW, project=project, environment=self.env, token=request.auth
+        )
+        dataset = replace(dataset, report=report_shown(report=dataset.report, granted=granted))
         data = self.OutputSerializer(dataset).data
         return Response(data)
 
 
 class NodeExportApi(BaseApi):
-    """Download the current snapshot of a dataset as Parquet, CSV or Excel."""
+    """Download the current snapshot of a dataset, or an older one, as Parquet, CSV or Excel."""
 
     scope = Scope.DATASET_EXPORT
     audited = True
@@ -239,13 +312,19 @@ class NodeExportApi(BaseApi):
     class FilterSerializer(serializers.Serializer):
         # Not `format`, which Django REST framework reads itself.
         file = serializers.ChoiceField(choices=list(EXPORTS), default="parquet", help_text="The type of the file")
+        snapshot = serializers.CharField(
+            allow_blank=True, default="", help_text="The fingerprint of an older snapshot. Empty is the current one"
+        )
 
     def get(self, request: Request, project: str, node: str) -> StreamingHttpResponse:
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)
 
-        ending = filters_serializer.validated_data["file"]
-        chunks = snapshot_export(project=project_get(slug=project), environment=self.env, node=node, ending=ending)
+        ending, fingerprint = (filters_serializer.validated_data[name] for name in ("file", "snapshot"))
+        chunks = snapshot_export(
+            project=project_get(slug=project), environment=self.env, node=node, ending=ending, fingerprint=fingerprint
+        )
         response = StreamingHttpResponse(chunks, content_type=EXPORTS[ending])
-        response["Content-Disposition"] = f'attachment; filename="{node}.{ending}"'
+        name = f"{node}-{fingerprint}" if fingerprint else node
+        response["Content-Disposition"] = f'attachment; filename="{name}.{ending}"'
         return response

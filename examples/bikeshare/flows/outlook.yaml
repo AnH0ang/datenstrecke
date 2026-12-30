@@ -1,0 +1,87 @@
+description: How the trips go on, seen as series over time. The flow `demand` answers a similar
+  question with a regression, whose columns are made by hand.
+
+datasets:
+  station_outlook_model:
+    group: stations
+    checks:
+      - metric: {name: mase, max: 1}   # 1 is what usually changes in a week
+
+  station_outlook:
+    description: The past of each station and its coming week, ready for a chart.
+    group: stations
+    connection: warehouse
+    path: outlook/stations.parquet
+
+  city_hours:
+    group: city
+    stored: false
+
+  rush_model:
+    group: city
+
+  rush_hours:
+    description: How busy the whole city will be from hour to hour.
+    group: city
+
+transforms:
+  learn_stations:
+    type: train_forecast
+    description: Learns from all stations at once. The best two also compete together.
+    group: stations
+    inputs: {data: station_days}
+    outputs: {model: station_outlook_model}
+    target: trips
+    time: day
+    series: [station_id]
+    horizon: 7
+    every: day
+    known: [temperature, rain_mm, docks]   # there is a weather forecast, and docks stay as they are
+    holidays: [DE]
+    missing: zero   # a day without a row had no trips
+    season: 7
+    lags: [1, 2, 7]
+    windows: [7, 28]
+    algorithms: [seasonal_naive, linear, lightgbm]
+    blend: true
+    tune: {trials: 2}
+    backtests: 3
+    metric: mase
+    interval: 0.8
+    seed: 3
+
+  forecast_stations:
+    type: forecast
+    group: stations
+    inputs: {model: station_outlook_model, data: station_days, future: days_ahead}
+    outputs: {data: station_outlook}
+    history: true
+
+  name_hours:
+    type: query
+    group: city
+    inputs: {data: district_hours}
+    outputs: {data: city_hours}
+    ops:
+      - rename: {started_at: hour, trip_id: trips}
+
+  learn_rush:
+    type: train_forecast
+    description: One series for the whole city, so the districts of an hour are added up.
+    group: city
+    inputs: {data: city_hours}
+    outputs: {model: rush_model}
+    target: trips
+    time: hour
+    horizon: 24
+    observed: [minutes]
+    aggregate: sum
+    gap: 3   # the trips of the last hours arrive late
+    preset: quick
+
+  forecast_rush:
+    type: forecast
+    group: city
+    inputs: {model: rush_model, data: city_hours}
+    outputs: {data: rush_hours}
+    horizon: 12

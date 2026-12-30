@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from datenstrecke.mcp.answers import STATISTICS, picked, rows_read
 from datenstrecke.mcp.arguments import MAIN, Branch, Params, RunDate, Server, Targets, Texts, environment_of
+from datenstrecke.mcp.tools.datasets import LABELS
 
 
 class Sample(BaseModel):
@@ -22,10 +23,10 @@ Rows = Annotated[Sample, Field(description="Which 100,000 rows of each input to 
 
 def schema_get(
     api: Server,
-    subject: Literal["flow", "manifest", "check"] = "flow",
+    subject: Literal["flow", "manifest", "check", "report"] = "flow",
     parts: Annotated[list[str], Field(description="Names from the overview, such as Query, Join and JoinWith")] = [],
 ) -> dict[str, Any]:
-    """The JSON Schema of a flow file, of the manifest datenstrecke.yaml, or of the checks of a dataset.
+    """The JSON Schema of a flow file, the manifest datenstrecke.yaml, the checks of a dataset, or a file in reports/.
 
     Without parts it gives an overview, in which each part has its description or the fields that it needs. Read the
     parts you need before you write them. A `$ref` in a part names another part.
@@ -43,7 +44,7 @@ def schema_get(
 def graph_get(api: Server, branch: Branch = MAIN) -> dict[str, Any]:
     """All datasets and transforms on a branch, how they connect, and what is wrong with the files."""
     graph = api.get("graph", ref=branch)
-    fields = ("node", "role", "flow", "type", "kind", "description", "group", "needs")
+    fields = ("node", "role", "flow", "type", "kind", "description", *LABELS, "group", "needs")
     return {**graph, "nodes": [picked(node, *fields) for node in graph["nodes"]]}
 
 

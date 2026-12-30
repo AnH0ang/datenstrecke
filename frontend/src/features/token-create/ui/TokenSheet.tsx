@@ -128,7 +128,7 @@ export function TokenSheet({
                             }
                           />
                           <span>
-                            <span className="block font-mono text-[13px] leading-4">{scope}</span>
+                            <span className="block font-mono text-[0.8125rem] leading-4">{scope}</span>
                             <span className="text-xs text-muted-foreground">{texts[scope]}</span>
                           </span>
                         </Label>
@@ -195,7 +195,7 @@ export const TokenTable = ({
             <div className="font-bold">{token.name}</div>
             <div className="font-mono text-xs text-muted-foreground">{token.prefix}…</div>
           </TableCell>
-          <TableCell className="font-mono text-[13px]">{showOwner ? token.owner : token.project}</TableCell>
+          <TableCell className="font-mono text-[0.8125rem]">{showOwner ? token.owner : token.project}</TableCell>
           <TableCell className="max-w-56 truncate font-mono text-xs" title={token.scopes.join(", ")}>
             {token.scopes.join(", ")}
           </TableCell>

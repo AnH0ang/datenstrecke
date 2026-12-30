@@ -1,0 +1,15 @@
+# Each entry runs one transform on the rows given here. Paths are relative to this folder.
+a_promotion_counts_on_its_first_and_last_day:
+  transform: add_sales
+  inputs: {data: fixtures/shop_days.csv, sales: fixtures/sales.csv, promotions: fixtures/promotions.csv}
+  expect: {data: fixtures/sales_days.csv}
+
+trays_are_whole_and_closed_shops_get_none:
+  transform: plan_baking
+  inputs: {forecast: fixtures/sales_forecast.csv, days: fixtures/open_days.csv, products: fixtures/products.csv}
+  expect: {data: fixtures/baking_plan.csv}
+
+a_new_shop_and_a_month_that_has_begun_are_left_out:
+  transform: add_up_months
+  inputs: {days: fixtures/months.csv, shops: fixtures/shops.csv, products: fixtures/products.csv}
+  expect: {data: fixtures/revenue_months.csv}

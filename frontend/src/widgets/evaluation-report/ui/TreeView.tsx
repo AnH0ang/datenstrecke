@@ -28,7 +28,7 @@ export function TreeView({ tree, word, weight, color }: Props) {
   const [width, height] = [(depth + 1) * WIDTH + depth * GAP_X, lines * (HEIGHT + GAP_Y) - GAP_Y];
   return (
     <div className="max-h-160 overflow-auto p-1" tabIndex={0} role="region" aria-label="Tree">
-      <div className="relative" style={{ width, height }}>
+      <div className="in-pixels relative" style={{ width, height }}>
         <svg width={width} height={height} className="absolute inset-0" aria-hidden>
           {placed.map((node) => {
             const above = node.parent === null ? undefined : placed[node.parent];

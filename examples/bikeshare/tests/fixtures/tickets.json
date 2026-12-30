@@ -1,5 +1,5 @@
 [
-  {"ticket_id": 1, "bike_id": 7, "period": 0, "faults": ["brake", "chain"], "opened_at": "2026-06-01", "priority": null},
-  {"ticket_id": 2, "bike_id": 7, "period": 0, "faults": ["brake"], "opened_at": "2026-06-02", "priority": "urgent"},
-  {"ticket_id": 3, "bike_id": 8, "period": 1, "faults": ["light"], "opened_at": "2026-05-01", "priority": "low"}
+  {"ticket_id": 1, "bike_id": 7, "period": 0, "faults": ["brake", "chain"], "opened_at": "2026-06-01", "priority": null, "note": "Does not stop"},
+  {"ticket_id": 2, "bike_id": 7, "period": 0, "faults": ["brake"], "opened_at": "2026-06-02", "priority": "urgent", "note": null},
+  {"ticket_id": 3, "bike_id": 8, "period": 1, "faults": ["light"], "opened_at": "2026-05-01", "priority": "low", "note": "Rides fine"}
 ]

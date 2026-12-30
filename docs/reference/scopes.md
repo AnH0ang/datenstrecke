@@ -16,20 +16,20 @@ Scope names are stable: new ones are added, and none is renamed.
 | `project:delete` | Delete the project. |
 | `flow:read` | Read files, the graph, and diffs. |
 | `flow:write` | Commit YAML files to branches other than `main`. |
-| `code:write` | Commit Python files, notebooks, and dependencies, and write the code of `python` transforms. |
-| `flow:publish` | Merge a branch into `main`. |
+| `code:write` | Commit Python files, notebooks, and dependencies, change the packages of the project, and write the code of `python` transforms. |
+| `flow:publish` | Merge a branch into `main`, and approve a branch of somebody else. |
 | `flow:run` | Start builds. |
 | `run:read` | See runs, plans, and logs. |
 | `run:cancel` | Cancel runs. |
 | `run:approve` | Approve or reject waiting snapshots. |
-| `dataset:read` | See schemas, statistics, correlations, check results, and lineage. |
+| `dataset:read` | See schemas, statistics, correlations, check results, lineage, and the numbers of [reports for viewers](../operate/reports.md#decide-who-sees-the-numbers). |
 | `dataset:preview` | See rows, also those behind an evaluation, draw charts, run queries, and search for what would change a prediction. |
-| `dataset:export` | Download whole snapshots. |
-| `model:read` | See model versions, metrics, and explanations, and ask a model about a row that you type. |
+| `dataset:export` | Download whole snapshots and the results of queries. |
+| `model:read` | See model versions, metrics, and explanations, and ask a model about a row that you type or a file that you upload. |
 | `model:write` | Write notes, tags, and the card of a model. |
 | `model:promote` | Move a model pointer forward or back. |
 | `notebook:run` | Open notebook sessions. |
-| `trigger:write` | Pause and resume triggers. |
+| `trigger:write` | Pause and resume triggers, and make the [addresses](../operate/triggers.md#by-a-call-from-outside) that start them. |
 | `connection:read` | See connection names and settings that aren't secret. |
 | `connection:use` | Run builds that read or write through connections. |
 | `connection:write` | Create and change connections, the language models of the assistant, and their secrets. |
@@ -41,6 +41,8 @@ Scope names are stable: new ones are added, and none is renamed.
 
 `code:write` is separate from `flow:write` on purpose. Without code, a flow can only do what the transform types allow. Python code runs on a worker with the access of that worker.
 
+Checking, previewing, or profiling a flow that isn't saved yet takes `flow:write`, as saving it does, because the flow decides what the connections of the project are asked for. Without that scope, you can check and preview what is on a branch.
+
 A flow can hold code in the field `code` of a `python` transform. Changing that code takes `code:write`, and so does checking or previewing code that isn't saved yet. With `flow:write` alone, you can change everything around the code, connect the transform to other datasets, and delete it.
 
 ## Instance scopes
@@ -49,10 +51,10 @@ These scopes apply to the installation, not to one project. Give them on the **A
 
 | Scope | Allows |
 | --- | --- |
-| `project:create` | Create projects. |
+| `project:create` | Create projects, and [copy](../concepts/projects.md#copy-a-project) those that you can read. |
 | `role:write` | Create and change custom roles. |
 | `pool:write` | Name and describe pools. |
-| `instance:admin` | Administer the instance. |
+| `instance:admin` | Administer the instance, and publish a branch [without the approval](../operate/publish.md#publish-without-an-approval) that it needs. |
 
 ## Scopes that depend on the environment
 
@@ -101,6 +103,8 @@ Two more preset roles are meant for the instance:
 | --- | --- |
 | `project-creator` | `project:create` |
 | `instance-admin` | Every scope, on the instance and in every project |
+
+Whoever signs up without an invitation gets `project-creator`, unless the operator [turns that off](../self-hosting/sign-in.md#decide-who-can-create-projects).
 
 The built-in `trigger` role holds `flow:run` and `connection:use`. The `trigger` service account of each project has it in `prod`.
 

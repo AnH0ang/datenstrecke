@@ -14,7 +14,7 @@ export const PageHeader = ({ title, description, actions, badges }: HeaderProps)
         <h1 className="truncate text-2xl font-extrabold tracking-tight">{title}</h1>
         {badges}
       </div>
-      {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
+      {description && <div className="max-w-2xl text-sm text-muted-foreground">{description}</div>}
     </div>
     {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
   </div>
@@ -22,7 +22,7 @@ export const PageHeader = ({ title, description, actions, badges }: HeaderProps)
 
 /** Name and value pairs in a side column. */
 export const Facts = ({ items }: { items: Record<string, ReactNode> }) => (
-  <dl className="grid gap-3 text-sm">
+  <dl className="grid grid-cols-1 gap-3 text-sm">
     {Object.entries(items).map(([name, value]) => (
       <div key={name} className="flex items-baseline justify-between gap-4">
         <dt className="shrink-0 text-muted-foreground">{name}</dt>

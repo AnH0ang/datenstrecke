@@ -14,9 +14,12 @@ const FILES = [
   { file: "xlsx", title: "Excel", hint: "One sheet" },
 ];
 
-/** Downloads the current snapshot, with all of its rows. */
-export function ExportMenu({ node, rows }: { node: string; rows: number | null }) {
+type Props = { node: string; rows: number | null; snapshot: string };
+
+/** Downloads the current snapshot, or an older one, with all of its rows. */
+export function ExportMenu({ node, rows, snapshot }: Props) {
   const { project, env, allowed } = useEnvironment();
+  const address = (file: string) => new URLSearchParams({ env, file, ...(snapshot ? { snapshot } : {}) }).toString();
   const blocked = allowed("dataset:export") ?? (rows === null ? "Nothing is built yet" : undefined);
   const label = (
     <>
@@ -39,10 +42,7 @@ export function ExportMenu({ node, rows }: { node: string; rows: number | null }
           const full = file === "xlsx" && (rows ?? 0) > SHEET;
           return (
             <DropdownMenuItem key={file} asChild disabled={full}>
-              <a
-                href={`/api/v1/projects/${project}/nodes/${node}/data?${new URLSearchParams({ env, file }).toString()}`}
-                download
-              >
+              <a href={`/api/v1/projects/${project}/nodes/${node}/data?${address(file)}`} download>
                 {title}
                 <span className="ml-auto text-xs text-muted-foreground">
                   {full ? `At most ${count(SHEET)} rows` : hint}

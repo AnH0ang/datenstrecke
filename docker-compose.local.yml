@@ -1,0 +1,39 @@
+# The stack on your own computer, without a .env file: plain HTTP on one port that only this computer reaches. Its
+# passwords stand here for everybody to read, so never run it on a server.
+# Each release offers it merged with docker-compose.yml, as one file that starts with one command. See docs/quickstart.md.
+name: datenstrecke-local
+
+x-server: &server
+  # All of it, so that nothing from a .env gets here.
+  environment: !override
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+    DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/datenstrecke
+    TEMPORAL_ADDRESS: temporal:7233
+    MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
+    MLFLOW_DISABLE_AGENT_HINT: "1"
+    MLFLOW_DISABLE_TELEMETRY: "true"
+    DATENSTRECKE_HOST: localhost
+    DATENSTRECKE_STUDIO_URL: http://localhost:${DATENSTRECKE_PORT:-8080}
+    DATENSTRECKE_RELEASE_CHECK: "false"    # to update, run the command of the quickstart again
+    DATENSTRECKE_SECURE_COOKIES: "false"   # plain HTTP
+    DATENSTRECKE_STORE: /var/lib/datenstrecke/store
+    DATENSTRECKE_PASSWORD_SIGN_IN: "true"
+    DATENSTRECKE_ADMIN_EMAIL: admin@example.com
+    DATENSTRECKE_ADMIN_PASSWORD: datenstrecke
+
+services:
+  proxy:
+    ports: !override
+      - "127.0.0.1:${DATENSTRECKE_PORT:-8080}:80"
+    environment: !override
+      DATENSTRECKE_HOST: ":80"
+
+  api: *server
+  worker: *server
+  worker-interactive: *server
+  migrate: *server
+
+  temporal:
+    environment:
+      LOG_LEVEL: warn
+      NUM_HISTORY_SHARDS: "4"   # starts faster than with the 512 of a server

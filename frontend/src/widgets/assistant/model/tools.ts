@@ -1,4 +1,3 @@
-import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import {
@@ -8,32 +7,27 @@ import {
   nodeRename,
   nodesDelete,
   nodesSet,
+  nodesCopy,
   overridesOf,
-  useFlowDocument,
 } from "@/entities/flow";
-import { connectionBrowse, connectionList, errorText, nodeGet, previewCreate } from "@/shared/api";
+import { connectionBrowse, connectionList, errorText, nodeGet, previewCreate, sharedList } from "@/shared/api";
 import { rowsRead } from "@/shared/lib/arrow";
+import { plural } from "@/shared/lib/format";
+import { textOf } from "@/shared/lib/text";
 
-/** What a tool works on. It is read when the tool runs, because the person goes on working meanwhile. */
-export type Desk = {
-  project: string;
-  env: string;
-  branch: string;
-  /** The file of the flow that is open, or the one that new nodes go to. */
-  flow: string;
-  seesRows: boolean;
-  client: QueryClient;
-  /** Applies an edit, and remembers it as one of the answer. */
-  edit: (change: (files: Files) => Files) => void;
-  /** Asks the person whether code of the model may run. */
-  allow: (codes: Code[]) => Promise<boolean>;
-};
-
-/** Python that the model wrote into a node. */
-export type Code = { name: string; code: string };
+import { checksPropose, suggestionsRead } from "./check-drafts";
+import { describe, missingIn, namesIn, partOf, type Proposal, proposalsOf } from "./descriptions";
+import { type Code, type Desk, documentOf } from "./desk";
+import { queryAnswer } from "./queries";
+import { checksRead, logRead, planRead, runRead, runsRead, shownAs } from "./runs";
+import { testsPropose, testsRead } from "./test-drafts";
 
 type Tool<Input> = {
   input: z.ZodType<Input>;
+  /** It changes something, or proposes to. */
+  changes?: true;
+  /** Its answer holds rows. */
+  showsRows?: true;
   /** What it does, for the person who watches. */
   title: (input: Partial<Input>) => string;
   run: (input: Input, desk: Desk) => unknown;
@@ -42,13 +36,14 @@ type Tool<Input> = {
 const tool = <Input>(definition: Tool<Input>) => definition as Tool<unknown>;
 
 const MOST = 20;
+/** Characters of YAML that go along with a list of what has no description. */
+const LONGEST = 20_000;
+/** Text that another project has written, on one line and cut, so that it can't pass for the rules of this one. */
+export const wordsOfOthers = (text: string) => {
+  const line = text.split(/\s+/).filter(Boolean).join(" ");
+  return line.length > 300 ? `${line.slice(0, 300)}…` : line;
+};
 const listed = (names: string[] | undefined) => (names?.length ? names.join(", ") : "nodes");
-
-function documentOf({ project, branch }: Desk) {
-  const found = useFlowDocument.getState();
-  if (found.key !== `${project}@${branch}`) throw new Error("The person has left this branch, so nothing was done");
-  return found;
-}
 
 /** The problems of the flow as it is now, and the columns of some datasets. */
 async function checked(desk: Desk, names: string[]) {
@@ -78,12 +73,62 @@ async function checked(desk: Desk, names: string[]) {
   }
 }
 
+/** What is known about the columns of the last build. A dataset that nobody has built or saved yet has nothing. */
+async function statisticsOf(desk: Desk, name: string) {
+  const address = { path: { project: desk.project, node: name }, query: { env: desk.env } };
+  const built = await nodeGet({ ...address, throwOnError: true }).catch(() => null);
+  return (built?.data.columns ?? []).map(({ histogram: _, min, max, mean, std, q05, q25, median, q75, q95, ...item }) =>
+    // The smallest and the largest value are values of single rows, such as a name or a salary.
+    desk.seesRows ? { ...item, min, max, mean, std, q05, q25, median, q75, q95 } : item,
+  );
+}
+
+type Statistics = { distinct: number | null; nulls: number; min?: unknown; max?: unknown };
+
+/** A column in a few words, such as `Int64, 5000 different, 1 to 5000`. A list of many columns has to be short. */
+export const briefOf = (type: string, known: Statistics | undefined): string =>
+  [
+    type,
+    known?.distinct && `${known.distinct} different`,
+    known?.nulls && `${known.nulls} missing`,
+    known?.min !== undefined && known.min !== null && `${textOf(known.min)} to ${textOf(known.max)}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
 /** The code that is new after an edit. Every check runs it, so it needs a yes before it is in the flow. */
 export function codesNew(before: Files, after: Files): Code[] {
   const old = graphDerive(before).byName;
   return graphDerive(after).nodes.flatMap(({ name, value }) =>
     typeof value.code === "string" && value.code !== old[name]?.value.code ? [{ name, code: value.code }] : [],
   );
+}
+
+const Description = z.object({
+  node: z.string(),
+  description: z.string().default(""),
+  columns: z.record(z.string(), z.string()).default({}),
+});
+const CheckDraft = z.object({
+  suggestion: z.number().int(),
+  reason: z.string(),
+  check: z.record(z.string(), z.unknown()).default({}),
+});
+const Rows = z.record(z.string(), z.array(z.record(z.string(), z.unknown())));
+const FlowTestDraft = z.object({ name: z.string(), protects: z.string(), inputs: Rows, expect: Rows });
+const keyOf = ({ node, column }: Proposal) => `${node}.${column}`;
+
+/** What has no description among some nodes, or in the open flow, with what the check knows about columns. */
+async function undescribed(desk: Desk, nodes: string[]) {
+  const { files, base } = documentOf(desk);
+  const graph = graphDerive(files);
+  const unknown = nodes.filter((name) => !graph.byName[name]);
+  if (unknown.length) throw new Error(`There is no ${unknown.join(", ")}`);
+  const address = { path: { project: desk.project }, query: { env: desk.env } };
+  // Without a check, the columns are not known, but the datasets and transforms are.
+  const checked = await desk.client.fetchQuery(checkOptions(address, overridesOf(base, files))).catch(() => null);
+  const schemas = checked?.schemas ?? {};
+  return { missing: missingIn(graph, schemas, namesIn(graph, desk.open, nodes)), graph, files, schemas };
 }
 
 const NodesSet = z.object({ yaml: z.string(), flow: z.string().default("") });
@@ -121,6 +166,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   nodes_set: tool({
     input: NodesSet,
+    changes: true,
     title: () => "Changed the flow",
     run: async ({ yaml, flow }, desk) => {
       if (flow && !/^flows\/[\w/-]+\.yaml$/.test(flow)) throw new Error("A flow is a file such as flows/name.yaml");
@@ -140,6 +186,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   nodes_delete: tool({
     input: z.object({ names: z.array(z.string()).min(1) }),
+    changes: true,
     title: ({ names }) => `Deleted ${listed(names)}`,
     run: async ({ names }, desk) => {
       const { byName } = graphDerive(documentOf(desk).files);
@@ -152,6 +199,7 @@ export const TOOLS: Record<string, Tool<unknown>> = {
   }),
   node_rename: tool({
     input: z.object({ name: z.string(), to: z.string() }),
+    changes: true,
     title: ({ name, to }) => `Renamed ${name ?? "a node"} to ${to ?? "…"}`,
     run: async ({ name, to }, desk) => {
       const { byName } = graphDerive(documentOf(desk).files);
@@ -170,19 +218,18 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       if (node?.role !== "dataset") throw new Error(`There is no dataset ${name}`);
       const { problems, columns, ...rest } = await checked(desk, [name]);
       const own = problems.filter((item) => "node" in item && (item.node === name || item.node === node.writer?.name));
-      const address = { path: { project: desk.project, node: name }, query: { env: desk.env } };
-      // A dataset that nobody has built or saved yet has no statistics.
-      const built = await nodeGet({ ...address, throwOnError: true }).catch(() => null);
-      const statistics = built?.data.columns.map(
-        ({ histogram: _, min, max, mean, std, q05, q25, median, q75, q95, ...item }) =>
-          // The smallest and the largest value are values of single rows, such as a name or a salary.
-          desk.seesRows ? { ...item, min, max, mean, std, q05, q25, median, q75, q95 } : item,
-      );
-      return { name, columns: columns?.[name] ?? {}, statistics: statistics ?? [], problems: own, ...rest };
+      return {
+        name,
+        columns: columns?.[name] ?? {},
+        statistics: await statisticsOf(desk, name),
+        problems: own,
+        ...rest,
+      };
     },
   }),
   preview_create: tool({
     input: z.object({ node: z.string(), rows: z.number().int().min(1).max(50).default(10) }),
+    showsRows: true,
     title: ({ node }) => `Previewed ${node ?? "rows"}`,
     run: async ({ node, rows }, desk) => {
       const { base, files } = documentOf(desk);
@@ -197,17 +244,30 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       return { columns: grid.columns.map(({ name, type }) => `${name}: ${type}`), rows: grid.rows };
     },
   }),
+  query_run: tool({
+    input: z.object({ query: z.string().min(1), rows: z.number().int().min(1).max(50).default(20) }),
+    title: () => "Queried the data",
+    run: (given, desk) => queryAnswer(desk, given),
+  }),
   connection_list: tool({
     input: z.object({}),
     title: () => "Looked at the connections",
     run: async (_, desk) => {
-      const { data } = await connectionList({ path: { project: desk.project }, throwOnError: true });
+      const path = { project: desk.project };
+      const [{ data }, others] = await Promise.all([
+        connectionList({ path, throwOnError: true }),
+        sharedList({ path, throwOnError: true }),
+      ]);
+      const shared = others.data.datasets.map(({ project, dataset, description }) => ({
+        dataset: `${project}/${dataset}`,
+        their_words: wordsOfOthers(description),
+      }));
       const named = data.connections.map(({ name, description, bindings }) => ({
         name,
         description,
         type: bindings[0]?.type ?? "",
       }));
-      return { connections: [{ name: "project", description: "Uploaded files", type: "local" }, ...named] };
+      return { connections: [{ name: "project", description: "Uploaded files", type: "local" }, ...named], shared };
     },
   }),
   connection_browse: tool({
@@ -222,7 +282,136 @@ export const TOOLS: Record<string, Tool<unknown>> = {
       return { entries: data.entries.slice(0, 200).map(({ path, kind }) => ({ path, kind })) };
     },
   }),
+  run_list: tool({
+    input: z.object({
+      branch: z.string().default(""),
+      node: z.string().default(""),
+      failed: z.boolean().default(false),
+    }),
+    title: ({ branch }) => `Looked at the builds${branch ? ` of ${branch}` : ""}`,
+    run: (given, desk) => runsRead(desk, given),
+  }),
+  run_get: tool({
+    input: z.object({ run: z.string().min(6), branch: z.string().default("") }),
+    title: ({ run }) => `Looked at build ${run ? shownAs(run) : "…"}`,
+    run: (given, desk) => runRead(desk, given),
+  }),
+  log_get: tool({
+    input: z.object({ run: z.string().min(6), node: z.string(), branch: z.string().default("") }),
+    showsRows: true,
+    title: ({ node }) => `Read the log of ${node ?? "a step"}`,
+    run: (given, desk) => logRead(desk, given),
+  }),
+  plan_create: tool({
+    input: z.object({ targets: z.array(z.string()).default([]), branch: z.string().default("") }),
+    title: ({ targets }) => `Planned a build${targets?.length ? ` of ${targets.join(", ")}` : ""}`,
+    run: (given, desk) => planRead(desk, given),
+  }),
+  check_list: tool({
+    input: z.object({ node: z.string().default(""), branch: z.string().default("") }),
+    title: ({ node }) => `Looked at the checks${node ? ` of ${node}` : ""}`,
+    run: (given, desk) => checksRead(desk, given),
+  }),
+  descriptions_missing: tool({
+    input: z.object({ nodes: z.array(z.string()).default([]) }),
+    title: () => "Looked for missing descriptions",
+    run: async ({ nodes }, desk) => {
+      const { missing, graph, files, schemas } = await undescribed(desk, nodes);
+      const part = partOf(missing);
+      const names = part.map(({ node }) => node.name);
+      // A dataset says little about itself. What writes it says how its columns come about.
+      const makers = part.flatMap(({ node }) =>
+        node.writer && !names.includes(node.writer.name) ? [node.writer.name] : [],
+      );
+      const definitions = nodesCopy(files, [...names, ...new Set(makers)]);
+      const listed = await Promise.all(
+        part.map(async ({ node, own, columns }) => {
+          const known = node.role === "dataset" && columns.length ? await statisticsOf(desk, node.name) : [];
+          return {
+            node: node.name,
+            is: node.role === "dataset" ? `a dataset (${node.kind})` : `a transform (${node.type})`,
+            ...(node.writer && { written_by: node.writer.name }),
+            needs_description: own,
+            columns_to_describe: Object.fromEntries(
+              columns.map((column) => [
+                column,
+                briefOf(
+                  schemas[node.name]?.[column] ?? "",
+                  known.find((item) => item.name === column),
+                ),
+              ]),
+            ),
+          };
+        }),
+      );
+      const others = graph.nodes.flatMap(({ value }) => (value.description ? [textOf(value.description)] : []));
+      return {
+        missing: listed,
+        definitions: definitions.slice(0, LONGEST),
+        left_for_the_next_part: missing.length - part.length,
+        style_of_others: others.slice(0, 5),
+      };
+    },
+  }),
+  descriptions_propose: tool({
+    input: z.object({ descriptions: z.array(Description).min(1) }),
+    changes: true,
+    title: () => "Proposed descriptions",
+    run: async ({ descriptions }, desk) => {
+      const { missing } = await undescribed(
+        desk,
+        descriptions.map((item) => item.node),
+      );
+      const proposals = proposalsOf(missing, descriptions);
+      if (!proposals.length)
+        throw new Error("Nothing of this can be taken. Name nodes and columns as descriptions_missing lists them");
+      const taken = await desk.review("descriptions", proposals);
+      documentOf(desk);
+      if (taken.length) desk.edit((files) => describe(files, taken));
+      const written = new Map(proposals.map((item) => [keyOf(item), item.text]));
+      const changed = taken.filter((item) => item.text !== written.get(keyOf(item)));
+      return {
+        taken: `${taken.length} of ${plural(proposals.length, "text")}`,
+        // How the person writes, for the next part.
+        ...(changed.length && { changed_by_the_person: changed }),
+      };
+    },
+  }),
+  checks_suggested: tool({
+    input: z.object({ dataset: z.string() }),
+    title: ({ dataset }) => `Looked for checks that fit ${dataset ?? "a dataset"}`,
+    run: ({ dataset }, desk) => suggestionsRead(desk, dataset),
+  }),
+  checks_propose: tool({
+    input: z.object({ dataset: z.string(), checks: z.array(CheckDraft).min(1) }),
+    changes: true,
+    title: ({ dataset }) => `Proposed checks for ${dataset ?? "a dataset"}`,
+    run: (given, desk) => checksPropose(desk, given),
+  }),
+  flow_tests_get: tool({
+    input: z.object({ transform: z.string() }),
+    title: ({ transform }) => `Looked at the flow tests of ${transform ?? "a transform"}`,
+    run: ({ transform }, desk) => testsRead(desk, transform),
+  }),
+  flow_tests_propose: tool({
+    input: z.object({ transform: z.string(), tests: z.array(FlowTestDraft).min(1).max(5) }),
+    changes: true,
+    title: ({ transform }) => `Drafted flow tests for ${transform ?? "a transform"}`,
+    run: (given, desk) => testsPropose(desk, given),
+  }),
 };
+
+/**
+ * Runs a tool. The server offers a model only what it may use, and this holds as well whatever a text in the project has
+ * talked the model into.
+ */
+export async function toolRun(name: string, input: unknown, desk: Desk): Promise<unknown> {
+  const found = TOOLS[name];
+  if (!found) throw new Error(`There is no tool ${name}`);
+  if (found.changes && !desk.editing) throw new Error("The person lets you only answer here, so nothing was changed");
+  if (found.showsRows && !desk.seesRows) throw new Error("Rows must not be sent to this model");
+  return found.run(found.input.parse(input), desk);
+}
 
 /** What a tool did, in words. The server runs the ones that are not in the list. */
 export function toolTitle(name: string, input: unknown): string {

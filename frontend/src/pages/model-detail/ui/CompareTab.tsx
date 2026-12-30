@@ -13,22 +13,30 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { LINES, Lines, MOST_LINES, Plot, PLOTS, reportRead } from "@/widgets/evaluation-report";
 
-import { bestOf } from "../model/compare";
+import { bestOf, COUNTS } from "../model/compare";
 import { madeOf } from "../model/estimators";
 
 type Measured = { metrics: Record<string, number>; minimized: string[] } | undefined;
 
+type MetricProps = {
+  name: string;
+  measured: Measured[];
+  change: boolean;
+  /** Whether no value is better than another. */
+  neutral?: boolean;
+};
+
 /** Values of every version in one row, and with two versions the change between them. */
-function MetricRow({ name, measured, change }: { name: string; measured: Measured[]; change: boolean }) {
+export function MetricRow({ name, measured, change, neutral }: MetricProps) {
   const values = measured.map((item) => item?.metrics[name]);
   const minimize = measured.some((item) => item?.minimized.includes(name));
-  const best = bestOf(values, minimize);
+  const best = neutral ? null : bestOf(values, minimize);
   const [older, newer] = values;
   const moved = (newer ?? 0) - (older ?? 0);
   const good = minimize ? moved < 0 : moved > 0;
   return (
     <TableRow>
-      <TableCell className="font-mono text-[13px]">{name}</TableCell>
+      <TableCell className="font-mono text-[0.8125rem]">{name}</TableCell>
       {values.map((value, index) => (
         <TableCell key={index} className={cn("tabular-nums", value === best && best !== null && "font-extrabold")}>
           {metric(value)}
@@ -41,11 +49,16 @@ function MetricRow({ name, measured, change }: { name: string; measured: Measure
         <TableCell
           className={cn(
             "pr-5 text-right tabular-nums",
-            Math.abs(moved) < 0.0005 ? "text-muted-foreground" : good ? "text-success-ink" : "text-destructive-ink",
+            neutral || Math.abs(moved) < 0.0005
+              ? "text-muted-foreground"
+              : good
+                ? "text-success-ink"
+                : "text-destructive-ink",
           )}
         >
           {moved > 0 ? "+" : ""}
-          {moved.toFixed(3)} {Math.abs(moved) >= 0.0005 && (good ? "better" : "worse")}
+          {Number.isInteger(moved) && neutral ? moved : moved.toFixed(3)}{" "}
+          {!neutral && Math.abs(moved) >= 0.0005 && (good ? "better" : "worse")}
         </TableCell>
       )}
     </TableRow>
@@ -91,12 +104,12 @@ function Overlay({ versions }: { versions: Version[] }) {
             <>
               Curves of the class
               <Select value={chosen} onValueChange={setPicked}>
-                <SelectTrigger size="sm" aria-label="Class" className="font-mono text-[13px]">
+                <SelectTrigger size="sm" aria-label="Class" className="font-mono text-[0.8125rem]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {classes.map((name) => (
-                    <SelectItem key={name} value={name} className="font-mono text-[13px]">
+                    <SelectItem key={name} value={name} className="font-mono text-[0.8125rem]">
                       {name}
                     </SelectItem>
                   ))}
@@ -132,6 +145,7 @@ export function CompareTab({ versions }: { versions: Version[] }) {
     ...new Set(ordered.flatMap((version) => Object.keys(of(version)))),
   ];
   const pair = ordered.length === 2;
+  const unlabeled = ordered.every((version) => version.target === "");
   const evaluated = names((version) => version.evaluations[0]?.metrics ?? {});
   const facts: [string, (version: Version) => string][] = [
     ["Tags", (version) => version.tags.join(", ")],
@@ -176,9 +190,15 @@ export function CompareTab({ versions }: { versions: Version[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {heading("While it was trained, on rows it did not learn from")}
+            {heading(unlabeled ? "In the rows it learned from" : "While it was trained, on rows it did not learn from")}
             {names((version) => version.metrics).map((name) => (
-              <MetricRow key={name} name={name} measured={ordered} change={pair} />
+              <MetricRow
+                key={name}
+                name={name}
+                measured={ordered}
+                change={pair}
+                neutral={unlabeled && COUNTS.has(name)}
+              />
             ))}
             {evaluated.length > 0 && heading("In its newest evaluation")}
             {evaluated.map((name) => (

@@ -34,30 +34,13 @@ configureMonacoYaml(adapted, {
   schemas: [
     { uri: `${window.location.origin}/api/v1/schema/flow.json`, fileMatch: ["**/flows/*.yaml"] },
     { uri: `${window.location.origin}/api/v1/schema/manifest.json`, fileMatch: ["**/datenstrecke.yaml"] },
+    { uri: `${window.location.origin}/api/v1/schema/report.json`, fileMatch: ["**/reports/*.yaml"] },
   ],
 });
-
-for (const [name, base] of [
-  ["studio-light", "vs"],
-  ["studio-dark", "vs-dark"],
-] as const) {
-  monaco.editor.defineTheme(name, {
-    base,
-    inherit: true,
-    rules: [],
-    colors:
-      base === "vs"
-        ? { "editor.background": "#fcfbf8", "editorLineNumber.foreground": "#6b7278" }
-        : { "editor.background": "#15222e", "editorLineNumber.foreground": "#8f9aa4" },
-  });
-}
 
 export const OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   automaticLayout: true,
   minimap: { enabled: false },
-  fontFamily: '"Geist Mono Variable", ui-monospace, monospace',
-  fontSize: 13,
-  lineHeight: 20,
   scrollBeyondLastLine: false,
   renderLineHighlight: "line",
   padding: { top: 12, bottom: 12 },

@@ -1,0 +1,263 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { cn } from "cn";
+import {
+  CopyIcon,
+  EllipsisIcon,
+  FileCode2Icon,
+  LockIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PencilIcon,
+  PresentationIcon,
+  PrinterIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { useState } from "react";
+
+import { useEnvironment } from "@/entities/environment";
+import { type ReportItem, reportFile, reportName, reportSet } from "@/entities/report";
+import { useFileSave } from "@/features/file-save";
+import {
+  ActionButton,
+  Ago,
+  Confirm,
+  EmptyState,
+  Hint,
+  IconButton,
+  MarkdownLine,
+  Page,
+  PageHeader,
+  Problem,
+  StatusBadge,
+} from "@/shared/kit";
+import { shortcutKeys } from "@/shared/lib/commands";
+import { moment } from "@/shared/lib/format";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { Spinner } from "@/shared/ui/spinner";
+
+import type { Choice } from "../model/search";
+import { useFull } from "../model/use-full";
+import { usePaper } from "../model/use-paper";
+import type { useReport } from "../model/use-report";
+import { ReaderFilters } from "./ReaderFilters";
+import { ReportGrid } from "./ReportGrid";
+import { ReportItemCard } from "./ReportItemCard";
+
+const HOUR = 3_600_000;
+
+type Props = {
+  /** The report as the list of the branch has it. */
+  found: { name: string; file: string; title: string; problem: string };
+  file: { content: string; hash: string };
+  read: ReturnType<typeof useReport>;
+  choices: Choice[];
+  onChoose: (choices: Choice[]) => void;
+  onEdit: () => void;
+};
+
+/** A report as people read it. */
+export function ReportReader({ found, file, read, choices, onChoose, onEdit }: Props) {
+  const { project, env, locked } = useEnvironment();
+  const navigate = useNavigate();
+  const { list, report, hidden, numbers, answerOf } = read;
+  const save = useFileSave();
+  const [deleting, setDeleting] = useState(false);
+  const { paper, print } = usePaper();
+  const { full, open, leave } = useFull();
+
+  const items = report?.items ?? [];
+  const ages = items.flatMap((item) => answerOf(item)?.built_at ?? []).toSorted();
+  const [oldest, newest] = [ages[0], ages.at(-1)];
+  const aged = Boolean(oldest && newest && Date.parse(newest) - Date.parse(oldest) > HOUR);
+  const rowsOf = (item: ReportItem) => answerOf(item)?.table?.rows.length;
+
+  const copy = () => {
+    const title = `Copy of ${found.title}`;
+    const name = reportName(
+      title,
+      (list.data?.reports ?? []).map((other) => other.name),
+    );
+    // Whoever gets the report by e-mail did not ask for a second one.
+    const content = reportSet(file.content, { title, send_to: [] });
+    save.mutate(
+      {
+        message: `Copy the report ${found.title}`,
+        files: [{ path: reportFile(name), content, base_hash: null }],
+      },
+      {
+        onSuccess: () =>
+          void navigate({
+            to: "/projects/$project/reports/$report",
+            params: { project, report: name },
+            search: { env, edit: true },
+          }),
+      },
+    );
+  };
+
+  return (
+    <Page className={cn("print:max-w-none print:p-0", paper ? "max-w-3xl" : full && "max-w-none")}>
+      <PageHeader
+        title={found.title}
+        badges={
+          !full && (
+            <span className="flex flex-wrap gap-2 empty:hidden print:hidden">
+              {report?.viewers && <StatusBadge tone="neutral">For viewers too</StatusBadge>}
+              {Boolean(report?.send_to.length) && (
+                <Hint text={`Goes to ${report?.send_to.join(", ")} when a build in prod has renewed its data`}>
+                  <span tabIndex={0}>
+                    <StatusBadge tone="neutral">Sent by e-mail</StatusBadge>
+                  </span>
+                </Hint>
+              )}
+            </span>
+          )
+        }
+        description={report?.description && <MarkdownLine text={report.description} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {full ? (
+              <IconButton label={`Leave full screen (${shortcutKeys("escape").join("")})`} onClick={leave}>
+                <Minimize2Icon />
+              </IconButton>
+            ) : (
+              <>
+                <ActionButton variant="outline" blocked={locked} disabled={!report} onClick={onEdit}>
+                  <PencilIcon /> Edit
+                </ActionButton>
+                <Button variant="outline" title={`Shortcut: ${shortcutKeys("f").join("")}`} onClick={open}>
+                  <Maximize2Icon /> Full screen
+                </Button>
+                <Button variant="outline" onClick={print}>
+                  <PrinterIcon /> Print
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" aria-label="More">
+                      <EllipsisIcon />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled={Boolean(locked) || !report || save.isPending} onSelect={copy}>
+                      <CopyIcon /> Duplicate the report
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/projects/$project/files" params={{ project }} search={{ env, path: found.file }}>
+                        <FileCode2Icon /> Open as text
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={Boolean(locked)}
+                      onSelect={() => setDeleting(true)}
+                    >
+                      <Trash2Icon /> Delete the report
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
+          </div>
+        }
+      />
+      {oldest && (
+        <p className="-mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span>
+            Data of {moment(oldest)}
+            <span className="print:hidden">
+              {" "}
+              (<Ago at={oldest} />)
+            </span>
+            {aged && " or newer"}
+          </span>
+          <span className="print:hidden">
+            {numbers.isFetching ? (
+              <Spinner className="size-3.5" />
+            ) : (
+              <IconButton label="Read the numbers again" size="icon-xs" onClick={() => void numbers.refetch()}>
+                <RefreshCwIcon />
+              </IconButton>
+            )}
+          </span>
+        </p>
+      )}
+      <ReaderFilters filters={numbers.data?.filters ?? []} choices={choices} onChange={onChoose} />
+      <Problem error={numbers.error} blocked={undefined} />
+      {hidden && (
+        <Alert className="print:hidden">
+          <LockIcon />
+          <AlertTitle>You see this report without its numbers</AlertTitle>
+          <AlertDescription>
+            They can show values of rows, which your role does not include. Whoever edits the report can open it for
+            viewers.
+          </AlertDescription>
+        </Alert>
+      )}
+      {found.problem && (
+        <p role="alert" className="text-sm text-destructive-ink">
+          {found.file}: {found.problem}
+        </p>
+      )}
+      {items.length ? (
+        <div className={cn(numbers.isPlaceholderData && "opacity-60 transition-opacity")}>
+          <ReportGrid items={items} rowsOf={rowsOf}>
+            {(item) => (
+              <ReportItemCard
+                item={item}
+                answer={answerOf(item)}
+                hidden={hidden !== undefined}
+                aged={aged}
+                // Right after a save, the numbers are the ones from before.
+                pending={(numbers.isPending || numbers.isPlaceholderData) && !numbers.error && !found.problem}
+              />
+            )}
+          </ReportGrid>
+        </div>
+      ) : (
+        !found.problem && (
+          <EmptyState
+            icon={PresentationIcon}
+            title="Nothing on this report yet"
+            action={
+              <ActionButton variant="outline" blocked={locked} onClick={onEdit}>
+                <PencilIcon /> Edit
+              </ActionButton>
+            }
+          >
+            Charts, key figures, tables and texts are added while you edit it.
+          </EmptyState>
+        )
+      )}
+      <Confirm
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={`Delete ${found.title}?`}
+        description="It is one commit on the branch, so the history keeps the report. Its datasets stay as they are."
+        action="Delete"
+        destructive
+        onConfirm={() =>
+          save.mutate(
+            {
+              message: `Delete the report ${found.title}`,
+              files: [{ path: found.file, content: null, base_hash: file.hash }],
+            },
+            {
+              onSuccess: () =>
+                void navigate({ to: "/projects/$project/reports", params: { project }, search: { env } }),
+            },
+          )
+        }
+      />
+    </Page>
+  );
+}
