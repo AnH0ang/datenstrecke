@@ -1,7 +1,8 @@
 """The server answers in the language of whoever asks. What it stores and logs stays in English."""
 
 import ast
-from gettext import GNUTranslations
+import re
+from gettext import GNUTranslations, NullTranslations
 from pathlib import Path
 from typing import get_args
 
@@ -17,13 +18,31 @@ from datenstrecke.flows.schemas import Subject, schema_of
 from datenstrecke.flows.selectors import SPOKEN, schema_get
 from datenstrecke.projects.repositories import branch_create
 
-GERMAN = settings.LOCALE_PATHS[0] / "de" / "LC_MESSAGES"
+TRANSLATED = [language for language, _ in settings.LANGUAGES if language != settings.LANGUAGE_CODE]
 SOURCES = Path(settings.BASE_DIR) / "datenstrecke"
 
 
-def catalog(domain: str) -> GNUTranslations:
-    with (GERMAN / f"{domain}.mo").open("rb") as file:
-        return GNUTranslations(file)
+class Nothing(NullTranslations):
+    """What a catalog lacks. Without this, it answers with the English text, which can also be the right one."""
+
+    def gettext(self, message: str) -> str:
+        return ""
+
+
+def catalog(language: str, domain: str) -> GNUTranslations:
+    with (settings.LOCALE_PATHS[0] / language / "LC_MESSAGES" / f"{domain}.mo").open("rb") as file:
+        texts = GNUTranslations(file)
+    texts.add_fallback(Nothing())
+    return texts
+
+
+def fits(text: str, translated: str) -> bool:
+    """Whether a text is translated, with all the values and the pieces of code that stand in the English one."""
+
+    def fixed(text: str) -> list[str]:
+        return sorted(re.findall(r"\{\w*\}|`[^`]*`", text))
+
+    return bool(translated) and fixed(translated) == fixed(text)
 
 
 def said(client: APIClient, **headers: str) -> str:
@@ -35,6 +54,8 @@ def test_an_error_is_in_the_language_of_the_browser(client_of, owner):
     client = client_of(owner)
     assert said(client) == "Not found."
     assert said(client, accept_language="de-AT,de;q=0.9,en;q=0.5") == "Nicht gefunden."
+    assert said(client, accept_language="es-MX,es;q=0.9,en;q=0.5") == "No encontrado."
+    assert said(client, accept_language="vi-VN,vi;q=0.9,en;q=0.5") == "Không tìm thấy."
     assert said(client, accept_language="fr") == "Not found."
 
 
@@ -89,8 +110,9 @@ def test_a_translated_schema_differs_only_in_its_texts():
         assert schema_get(subject=subject, language="en") == schema_of(subject)
 
 
-def test_every_hint_of_the_engine_has_a_german_text():
-    german, missing = catalog("engine"), set()
+@pytest.mark.parametrize("language", TRANSLATED)
+def test_every_hint_of_the_engine_is_translated(language):
+    texts, wrong = catalog(language, "engine"), set()
 
     def look(value):
         if isinstance(value, list):
@@ -98,37 +120,19 @@ def test_every_hint_of_the_engine_has_a_german_text():
                 look(item)
         elif isinstance(value, dict):
             for name, item in value.items():
-                if name in SPOKEN and isinstance(item, str) and item and german.gettext(item) == item:
-                    missing.add(item)
+                if name in SPOKEN and isinstance(item, str) and item and not fits(item, texts.gettext(item)):
+                    wrong.add(item)
                 look(item)
 
     for subject in get_args(Subject.__value__):
         look(schema_of(subject))
-    # Names, which are the same in both languages.
-    assert missing <= NAMES
+    assert not wrong
 
 
-NAMES = {
-    "ARIMA",
-    "Azure Blob Storage",
-    "CatBoost",
-    "Croston",
-    "Extra Trees",
-    "Google BigQuery.",
-    "Google Cloud Storage.",
-    "Lasso",
-    "LightGBM",
-    "Markdown",
-    "Snowflake.",
-    "Theta",
-    "XGBoost",
-    "`datenstrecke.yaml`",
-}
-
-
-def test_every_message_of_the_server_has_a_german_text():
+@pytest.mark.parametrize("language", TRANSLATED)
+def test_every_message_of_the_server_is_translated(language):
     """Also finds a catalog that nobody has compiled after a change."""
-    german, missing = catalog("django"), set()
+    texts, wrong = catalog(language, "django"), set()
     for path in SOURCES.rglob("*.py"):
         if "tests" in path.parts:
             continue
@@ -139,6 +143,6 @@ def test_every_message_of_the_server_has_a_german_text():
                 and node.func.id in ("_", "gettext", "gettext_noop")
             ):
                 text = node.args[0]
-                if isinstance(text, ast.Constant) and german.gettext(text.value) == text.value:
-                    missing.add(text.value)
-    assert not missing
+                if isinstance(text, ast.Constant) and not fits(text.value, texts.gettext(text.value)):
+                    wrong.add(text.value)
+    assert not wrong

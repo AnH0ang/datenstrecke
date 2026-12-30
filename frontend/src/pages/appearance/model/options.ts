@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 
-import type { Appearance } from "@/shared/lib/appearance";
+import { type Appearance, fontFits } from "@/shared/lib/appearance";
 
 export type Option<Key extends keyof Appearance = keyof Appearance> = { value: Appearance[Key]; title: string };
 
@@ -29,13 +29,14 @@ export const ACCENTS: Option<"accent">[] = [
   { value: "#a898ff", title: t`Violet` },
 ];
 
-export const FONTS: Option<"font">[] = [
+const EVERY_FONT: Option<"font">[] = [
   { value: "dm-sans", title: "DM Sans" },
   { value: "inter", title: "Inter" },
   { value: "atkinson", title: "Atkinson" },
   { value: "source-serif", title: "Source Serif" },
   { value: "system", title: t`System` },
 ];
+export const FONTS = EVERY_FONT.filter(({ value }) => fontFits(value));
 
 export const CODE_FONTS: Option<"codeFont">[] = [
   { value: "geist-mono", title: "Geist Mono" },

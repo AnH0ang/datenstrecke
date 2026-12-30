@@ -1,10 +1,9 @@
 import { t } from "@lingui/core/macro";
-import cronstrue from "cronstrue";
-import "cronstrue/locales/de";
 
 import { type Param, paramProblem, paramTyped, type Value } from "@/entities/flow";
-import { language } from "@/shared/i18n";
 import { eitherOf, units } from "@/shared/lib/format";
+
+import { inWords } from "./schedule";
 
 /** What makes a trigger start. In the manifest, it is the field with this name. */
 export type Start = "cron" | "watch" | "after" | "webhook";
@@ -108,14 +107,6 @@ export function isReady(draft: Draft, known: Record<string, Param>): boolean {
   };
   const fits = Object.entries(draft.params).every(([name, text]) => !paramProblem(known[name]?.type ?? "string", text));
   return draft.name !== "" && starts[draft.start] && draft.build.length > 0 && fits;
-}
-
-export function inWords(cron: string): string | null {
-  try {
-    return cronstrue.toString(cron, { locale: language, use24HourTimeFormat: true, throwExceptionOnParseError: true });
-  } catch {
-    return null;
-  }
 }
 
 const UNITS: Record<string, string> = { s: "second", m: "minute", h: "hour", d: "day", w: "week" };
