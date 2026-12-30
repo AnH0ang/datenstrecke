@@ -1,0 +1,54 @@
+name: Image
+# Builds the image, and pushes it with the tags that its caller wants: CI for every push to main, and Release image for a
+# release. A pull request builds it only when it changes how the image is made or what is installed in it, because the
+# build takes longer than all other checks. It pushes nothing.
+on:
+  workflow_call:
+    inputs:
+      tags:
+        description: The tags, as docker/metadata-action takes them
+        type: string
+        required: true
+      latest:
+        description: Whether the image also becomes latest
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .dockerignore
+      - .github/workflows/image.yaml
+      - Dockerfile
+      - frontend/pnpm-lock.yaml
+      - uv.lock
+
+permissions: {}
+
+# A new push replaces the run of its pull request. A caller has a group of its own, so the name of this one is written out:
+# github.workflow would be the name of the caller, and the run would wait for itself.
+concurrency:
+  group: image-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # Docker's own workflow: a native runner for each platform, one manifest for both, and signed attestations.
+  build:
+    permissions:
+      contents: read
+      id-token: write # signs the attestations and the cache
+      packages: write # pushes to ghcr.io
+    uses: docker/github-builder/.github/workflows/build.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
+    with:
+      platforms: linux/amd64,linux/arm64
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      sbom: true
+      cache: true # commits with the same lockfile share the layer with the dependencies, which is by far the largest
+      meta-images: ghcr.io/anh0ang/datenstrecke
+      meta-tags: ${{ inputs.tags }}
+      meta-flavor: latest=${{ inputs.latest || false }}
+      set-meta-labels: true
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}

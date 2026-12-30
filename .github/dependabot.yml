@@ -1,0 +1,15 @@
+# The workflows name each action by its commit, because a tag can be moved to other code. This keeps those commits current,
+# with one pull request a week. The cooldown leaves time to notice a release that somebody has tampered with.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

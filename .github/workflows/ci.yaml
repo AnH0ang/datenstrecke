@@ -1,0 +1,128 @@
+name: CI
+# A pull request is checked. A push to main is checked as well and becomes an image, and once all of that is through, the
+# demo runs it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+# A new push replaces the run of its pull request. On main, each run is a group of its own, so every push gets its image.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # The same recipes that a developer runs.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: just sync
+      - run: just verify
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: just sync
+      - run: just test
+
+  # Doesn't wait for the checks, so that there is an image of every push, and the demo has it five minutes sooner.
+  image:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      id-token: write # signs the attestations and the cache
+      packages: write # pushes to ghcr.io
+    uses: ./.github/workflows/image.yaml # zizmor: ignore[self-repository] actionlint does not know $/ yet
+    with:
+      tags: type=sha
+
+  # The runs of two quick merges can overtake each other, and anybody can run an old one again. The demo must not go back,
+  # so only the newest commit goes on from here. Without the variable, such as in a fork, there is no demo.
+  newest:
+    needs: [check, test, image]
+    if: github.event_name == 'push' && vars.DOKPLOY_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.main.outputs.commit }}
+    steps:
+      - run: echo "commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" >> "$GITHUB_OUTPUT"
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Tells Dokploy which image to run, and waits until it runs. Dokploy takes the Compose file from main.
+  deploy:
+    needs: newest
+    if: needs.newest.outputs.commit == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    environment:
+      name: demo
+      url: https://demo.datenstrecke.com
+    # A deployment that has started is finished, because it may be in the middle of a migration.
+    concurrency:
+      group: demo
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash # with pipefail
+    steps:
+      - name: Deploy with Dokploy
+        run: |
+          # Cloudflare Access is in front of Dokploy, and answers with its sign-in page if it doesn't know the token.
+          # So jq reads every answer, and stops at one that isn't from Dokploy.
+          dokploy() {
+            curl -fsS --max-time 30 --retry 5 --retry-all-errors \
+              -H "CF-Access-Client-Id: $ACCESS_ID" -H "CF-Access-Client-Secret: $ACCESS_SECRET" \
+              -H "x-api-key: $API_KEY" -H 'Content-Type: application/json' "$URL/api/$1" "${@:2}"
+          }
+          trap 'echo "::error::No valid answer from Dokploy. Check the token of Cloudflare Access and the API key."' ERR
+          export TAG="sha-${GITHUB_SHA::7}"
+
+          jq -n '{environmentId: env.ENVIRONMENT_ID, env: "DATENSTRECKE_IMAGE_TAG=\(env.TAG)"}' |
+            dokploy environment.update --data @- | jq -e '.environmentId == env.ENVIRONMENT_ID' > /dev/null
+          jq -n '{composeId: env.COMPOSE_ID, title: env.TAG, description: env.RUN}' |
+            dokploy compose.deploy --data @- | jq -e .success > /dev/null
+
+          for _ in {1..90}; do
+            sleep 10
+            status=$(dokploy "deployment.allByCompose?composeId=$COMPOSE_ID" |
+              jq -r 'map(select(.description == env.RUN))[0].status // "queued"')
+            echo "$TAG: $status"
+            case $status in
+              done) exit 0 ;;
+              error | cancelled) break ;;
+            esac
+          done
+          echo "::error::Dokploy did not deploy $TAG (status: $status). Its log is in Dokploy, under Deployments."
+          exit 1
+        env:
+          ACCESS_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+          API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          COMPOSE_ID: ${{ vars.DOKPLOY_COMPOSE_ID }}
+          ENVIRONMENT_ID: ${{ vars.DOKPLOY_ENVIRONMENT_ID }}
+          URL: ${{ vars.DOKPLOY_URL }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+      - name: Check that the demo answers
+        run: curl -fsS --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null https://demo.datenstrecke.com/api/v1/session

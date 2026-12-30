@@ -163,6 +163,12 @@ MLflow sends anonymous data on how it's used to its developers by default. daten
 | `DATENSTRECKE_RELEASE_CHECK` | `true` | Whether to ask GitHub for the newest release. Set it to `false` to ask nobody. |
 | `MLFLOW_DISABLE_TELEMETRY` | `true` | Whether MLflow keeps its usage data to itself. Set it to `false` to send the data. On the command line, set it in your shell. |
 
+## Version
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_IMAGE_TAG` | The release of the Compose file | The tag of the image that the API and the workers run. Leave it out, so that an [update](docker-compose.md#update) brings its own. Set it only to try a commit that isn't released yet, such as `sha-a66faf7`. |
+
 ## Development
 
 These variables matter for the development stack that `just dev` starts:

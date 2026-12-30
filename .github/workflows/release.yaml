@@ -16,17 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write # starts the workflows of the images and of PyPI
+      actions: write # starts the workflows of the image and of PyPI
       contents: write # pushes the branch of the pull request, tags and publishes the release
       issues: write # creates the labels that mark a release as pending or done
       pull-requests: write
     steps:
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
       # GitHub starts no workflow for a tag that a workflow pushed, so this one starts them.
       - if: steps.release.outputs.release_created
         run: |
-          gh workflow run images.yaml --ref "$TAG"
+          gh workflow run release-image.yaml --ref "$TAG"
           gh workflow run pypi.yaml --ref "$TAG"
         env:
           GH_REPO: ${{ github.repository }}

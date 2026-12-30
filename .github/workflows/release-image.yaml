@@ -1,0 +1,62 @@
+name: Release image
+# The Release workflow starts it on the tag of a new release. It builds the image once more instead of giving the one from
+# main another tag, because the images of two quick merges could be mixed up otherwise.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # Whoever re-runs the workflow of an old release must not take latest back from the newest one.
+  newest:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # reads the releases
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - run: echo "tag=$(gh release view --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+        id: release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+
+  image:
+    needs: newest
+    permissions:
+      contents: read
+      id-token: write # signs the attestations and the cache
+      packages: write # pushes to ghcr.io
+    uses: ./.github/workflows/image.yaml # zizmor: ignore[self-repository] actionlint does not know $/ yet
+    with:
+      tags: type=semver,pattern={{raw}}
+      latest: ${{ github.ref_name == needs.newest.outputs.tag }}
+
+  # After the image, so that nobody downloads a file whose image doesn't exist yet. The file for a laptop is both files in
+  # one, with the passwords filled in, so that it starts without a .env file. Only its port stays a variable.
+  compose:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # adds the file to the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: latest # without it, the action keeps the runner's own Compose, which doesn't know pre_start
+      - run: |
+          # shellcheck disable=SC2016 # the variable belongs into the file, for the person who starts it
+          docker compose -f docker-compose.yml -f docker-compose.local.yml config |
+            sed -E 's#(published: "|http://localhost:)8080#\1${DATENSTRECKE_PORT:-8080}#' > "$RUNNER_TEMP/docker-compose.local.yml"
+          grep -q 'published: .*DATENSTRECKE_PORT' "$RUNNER_TEMP/docker-compose.local.yml"
+        env:
+          DJANGO_SECRET_KEY: only-for-this-computer
+          POSTGRES_PASSWORD: datenstrecke
+      - run: gh release upload "$GITHUB_REF_NAME" docker-compose.yml "$RUNNER_TEMP/docker-compose.local.yml" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
