@@ -9,7 +9,7 @@ from playwright.sync_api import Page, Request, Route, expect
 
 from e2e.answers import calls, play_answers, says
 from e2e.api import PROJECT, Api
-from e2e.locators import card, check_passed
+from e2e.locators import assistant, card, check_passed
 
 SPEND = """
 transforms:
@@ -60,8 +60,7 @@ def test_connect_a_model_let_the_assistant_change_the_flow_and_undo_it(page: Pag
         says("`spend` has what each customer spent."),
     )
     page.goto(f"/projects/{PROJECT}?env={branch}&flow=flows/features.yaml")
-    page.get_by_role("button", name="Assistant", exact=True).click()
-    pane = page.get_by_role("region", name="Assistant")
+    pane = assistant(page)
     field = pane.get_by_label("Message to the assistant")
     # An @ offers the names of the flow.
     field.fill("Sum up the amounts in @eve")
@@ -120,8 +119,7 @@ def test_one_click_saves_builds_and_ends_in_a_proof(page: Page, api: Api, branch
         says("Nothing failed, but no check looks at `spend`."),
     )
     page.goto(f"/projects/{PROJECT}?env={branch}&flow=flows/features.yaml")
-    page.get_by_role("button", name="Assistant", exact=True).click()
-    pane = page.get_by_role("region", name="Assistant")
+    pane = assistant(page)
     field = pane.get_by_label("Message to the assistant")
     field.fill("Sum up what each customer spent")
     field.press("Enter")
@@ -243,7 +241,7 @@ def test_another_chat_is_opened_renamed_and_deleted(page: Page) -> None:
     page.route("**/conversations/*/update", rename)
     page.route("**/conversations/*/delete", delete)
     page.goto(f"/projects/{PROJECT}?env=prod")
-    page.get_by_role("button", name="Assistant", exact=True).click()
+    assistant(page)
     page.get_by_role("button", name="Chats").click()
     page.get_by_role("button", name=re.compile("^Add a filter")).click()
     answer = page.get_by_text("Which rows do you need?")
@@ -320,8 +318,7 @@ def test_a_query_shows_its_rows_to_the_person_and_not_to_the_model(page: Page, a
     query = "SELECT plan, customers FROM churn_by_plan ORDER BY plan"
     play_answers(page, calls("query_run", {"query": query}), says("The query counts the customers of each plan."))
     page.goto(f"/projects/{PROJECT}?env=prod")
-    page.get_by_role("button", name="Assistant", exact=True).click()
-    pane = page.get_by_role("region", name="Assistant")
+    pane = assistant(page)
     field = pane.get_by_label("Message to the assistant")
     field.fill("How many customers has each plan?")
     field.press("Enter")
@@ -349,7 +346,7 @@ def test_the_rules_of_a_branch_are_written_on_the_files_page(page: Page, branch:
     # The way there is only offered as long as nothing was said.
     page.route("**/conversations/latest", lambda route: route.fulfill(json={"id": None, "messages": []}))
     page.goto(f"/projects/{PROJECT}?env={branch}")
-    page.get_by_role("button", name="Assistant", exact=True).click()
+    assistant(page)
     page.get_by_role("link", name="Write rules for this project").click()
     page.get_by_role("button", name="Create AGENTS.md").click()
     page.locator(".monaco-editor").click()

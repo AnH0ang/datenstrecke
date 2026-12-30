@@ -1444,10 +1444,6 @@ msgstr "`{step}` failed in run {0}"
 msgid "+ New transform"
 msgstr "+ New transform"
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
-msgid "<0/> Publish"
-msgstr "<0/> Publish"
-
 #. placeholder {0}: output.outcome
 #. placeholder {1}: show(output.usual)
 #. placeholder {2}: show(output.value)
@@ -2136,7 +2132,6 @@ msgid "Adapted"
 msgstr "Adapted"
 
 #: src/pages/datasets/query/ui/FlowAdd.tsx
-#: src/pages/flow-editor/ui/AddPicker.tsx
 #: src/pages/model-detail/ui/NoteCard.tsx
 #: src/pages/project-settings/ui/MembersSettings.tsx
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
@@ -2145,6 +2140,11 @@ msgstr "Adapted"
 #: src/widgets/node-form/ui/CheckProposals.tsx
 #: src/widgets/node-form/ui/NodeForm.tsx
 #: src/widgets/report-add/ui/AddToReport.tsx
+msgid "Add"
+msgstr "Add"
+
+#: src/pages/flow-editor/ui/AddPicker.tsx
+msgctxt "toolbar"
 msgid "Add"
 msgstr "Add"
 
@@ -2654,7 +2654,7 @@ msgstr "All columns<0/>with<1/>in the name"
 msgid "all dates"
 msgstr "all dates"
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/ui/FlowPicker.tsx
 #: src/pages/flow-editor/ui/Inspector.tsx
 msgid "All flows"
 msgstr "All flows"
@@ -3467,6 +3467,7 @@ msgstr "build"
 #: src/features/build-start/ui/BuildDialog.tsx
 #: src/pages/appearance/ui/Preview.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/ui/Toolbar.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 #: src/widgets/assistant/ui/Composer.tsx
 msgid "Build"
@@ -4275,6 +4276,10 @@ msgstr "Close the pane"
 #: src/pages/flow-editor/ui/FindBar.tsx
 msgid "Close the search"
 msgstr "Close the search"
+
+#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+msgid "Close the YAML"
+msgstr "Close the YAML"
 
 #: src/pages/model-detail/ui/ClusterList.tsx
 msgid "Cluster"
@@ -6526,6 +6531,10 @@ msgstr "Find a column"
 msgid "Find a column…"
 msgstr "Find a column…"
 
+#: src/pages/flow-editor/ui/FlowPicker.tsx
+msgid "Find a flow…"
+msgstr "Find a flow…"
+
 #: src/pages/project-settings/ui/PythonSettings.tsx
 msgid "Find a package"
 msgstr "Find a package"
@@ -6743,6 +6752,11 @@ msgstr "Flag"
 #: src/widgets/command-bar/ui/CommandBar.tsx
 msgid "Flow"
 msgstr "Flow"
+
+#. placeholder {0}: nameOf(value)
+#: src/pages/flow-editor/ui/FlowPicker.tsx
+msgid "Flow {0}"
+msgstr "Flow {0}"
 
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "Flow tests were not run"
@@ -7137,7 +7151,6 @@ msgid "Gone"
 msgstr "Gone"
 
 #: src/pages/changes/ui/ChangesPage.tsx
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Graph"
 msgstr "Graph"
@@ -7287,10 +7300,6 @@ msgstr "Hide"
 #: src/widgets/data-table/ui/ColumnsMenu.tsx
 msgid "Hide all"
 msgstr "Hide all"
-
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
-msgid "Hide the assistant"
-msgstr "Hide the assistant"
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Hide the characters of a value"
@@ -9639,12 +9648,9 @@ msgid "New filter"
 msgstr "New filter"
 
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/ui/FlowPicker.tsx
 msgid "New flow"
 msgstr "New flow"
-
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
-msgid "New flow…"
-msgstr "New flow…"
 
 #: src/pages/sign-in/ui/SignInPage.tsx
 msgid "New here? <0>Sign up</0>"
@@ -9929,6 +9935,10 @@ msgstr "No file {open} on {branch}"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "No file uploaded yet. Drop one on the canvas."
 msgstr "No file uploaded yet. Drop one on the canvas."
+
+#: src/pages/flow-editor/ui/FlowPicker.tsx
+msgid "No flow found"
+msgstr "No flow found"
 
 #: src/widgets/assistant/model/proof.ts
 msgid "No flow test covers it"
@@ -10517,8 +10527,8 @@ msgid "Nothing runs until you start the build."
 msgstr "Nothing runs until you start the build."
 
 #: src/pages/sign-in/ui/LinkSent.tsx
-msgid "Nothing there? Look among the unwanted messages, or send it again."
-msgstr "Nothing there? Look among the unwanted messages, or send it again."
+msgid "Nothing there? Look in your spam folder too, or send it again."
+msgstr "Nothing there? Look in your spam folder too, or send it again."
 
 #. placeholder {0}: ended.name
 #: src/pages/project-settings/model/packages.ts
@@ -11787,6 +11797,7 @@ msgid "Proposed flow tests"
 msgstr "Proposed flow tests"
 
 #: src/pages/changes/ui/ChangesPage.tsx
+#: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Publish"
 msgstr "Publish"
 
@@ -14152,6 +14163,11 @@ msgstr "Switch to a branch to add one, then publish it."
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "Switch to a branch to see its changes and publish them."
 msgstr "Switch to a branch to see its changes and publish them."
+
+#. placeholder {0}: broken[1].line
+#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+msgid "Syntax error on line {0}"
+msgstr "Syntax error on line {0}"
 
 #. placeholder {0}: broken[1].line
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx

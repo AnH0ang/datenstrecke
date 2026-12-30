@@ -42,7 +42,9 @@ class BaseProvider(BaseTyped, ABC):
         parts = urlsplit(self.address)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise ValueError("The address starts with https:// or http://")
-        if settings.LANGUAGE_MODEL_HOSTS and parts.hostname not in settings.LANGUAGE_MODEL_HOSTS:
+        # Whoever runs the installation chose the address of its own model as well, so it needs no entry in the list.
+        own = self.address == settings.OLLAMA_URL
+        if settings.LANGUAGE_MODEL_HOSTS and not own and parts.hostname not in settings.LANGUAGE_MODEL_HOSTS:
             raise ValueError(f"This installation does not allow models at {parts.hostname}")
         return self
 

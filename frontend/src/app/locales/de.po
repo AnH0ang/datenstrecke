@@ -1444,10 +1444,6 @@ msgstr "`{step}` ist im Lauf {0} fehlgeschlagen"
 msgid "+ New transform"
 msgstr "+ Neue Transformation"
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
-msgid "<0/> Publish"
-msgstr "<0/> Veröffentlichen"
-
 #. placeholder {0}: output.outcome
 #. placeholder {1}: show(output.usual)
 #. placeholder {2}: show(output.value)
@@ -2136,7 +2132,6 @@ msgid "Adapted"
 msgstr "Angepasst"
 
 #: src/pages/datasets/query/ui/FlowAdd.tsx
-#: src/pages/flow-editor/ui/AddPicker.tsx
 #: src/pages/model-detail/ui/NoteCard.tsx
 #: src/pages/project-settings/ui/MembersSettings.tsx
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
@@ -2147,6 +2142,11 @@ msgstr "Angepasst"
 #: src/widgets/report-add/ui/AddToReport.tsx
 msgid "Add"
 msgstr "Hinzufügen"
+
+#: src/pages/flow-editor/ui/AddPicker.tsx
+msgctxt "toolbar"
+msgid "Add"
+msgstr "Neu"
 
 #. placeholder {0}: label.toLowerCase()
 #. placeholder {0}: word(noun)
@@ -2654,7 +2654,7 @@ msgstr "Alle Spalten<0/>mit<1/>im Namen"
 msgid "all dates"
 msgstr "alle Datumsangaben"
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/ui/FlowPicker.tsx
 #: src/pages/flow-editor/ui/Inspector.tsx
 msgid "All flows"
 msgstr "Alle Flows"
@@ -3467,6 +3467,7 @@ msgstr "bauen"
 #: src/features/build-start/ui/BuildDialog.tsx
 #: src/pages/appearance/ui/Preview.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/ui/Toolbar.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 #: src/widgets/assistant/ui/Composer.tsx
 msgid "Build"
@@ -4275,6 +4276,10 @@ msgstr "Bereich schließen"
 #: src/pages/flow-editor/ui/FindBar.tsx
 msgid "Close the search"
 msgstr "Suche schließen"
+
+#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+msgid "Close the YAML"
+msgstr "YAML schließen"
 
 #: src/pages/model-detail/ui/ClusterList.tsx
 msgid "Cluster"
@@ -6526,6 +6531,10 @@ msgstr "Spalte suchen"
 msgid "Find a column…"
 msgstr "Spalte suchen…"
 
+#: src/pages/flow-editor/ui/FlowPicker.tsx
+msgid "Find a flow…"
+msgstr "Flow suchen…"
+
 #: src/pages/project-settings/ui/PythonSettings.tsx
 msgid "Find a package"
 msgstr "Paket suchen"
@@ -6743,6 +6752,11 @@ msgstr "Markierung"
 #: src/widgets/command-bar/ui/CommandBar.tsx
 msgid "Flow"
 msgstr "Flow"
+
+#. placeholder {0}: nameOf(value)
+#: src/pages/flow-editor/ui/FlowPicker.tsx
+msgid "Flow {0}"
+msgstr "Flow {0}"
 
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "Flow tests were not run"
@@ -7137,7 +7151,6 @@ msgid "Gone"
 msgstr "Weg"
 
 #: src/pages/changes/ui/ChangesPage.tsx
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Graph"
 msgstr "Graph"
@@ -7287,10 +7300,6 @@ msgstr "Ausblenden"
 #: src/widgets/data-table/ui/ColumnsMenu.tsx
 msgid "Hide all"
 msgstr "Alle ausblenden"
-
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
-msgid "Hide the assistant"
-msgstr "Assistenten ausblenden"
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Hide the characters of a value"
@@ -9639,12 +9648,9 @@ msgid "New filter"
 msgstr "Neuer Filter"
 
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/ui/FlowPicker.tsx
 msgid "New flow"
 msgstr "Neuer Flow"
-
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
-msgid "New flow…"
-msgstr "Neuer Flow…"
 
 #: src/pages/sign-in/ui/SignInPage.tsx
 msgid "New here? <0>Sign up</0>"
@@ -9929,6 +9935,10 @@ msgstr "Keine Datei {open} auf {branch}"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "No file uploaded yet. Drop one on the canvas."
 msgstr "Noch keine Datei hochgeladen. Legen Sie eine auf der Arbeitsfläche ab."
+
+#: src/pages/flow-editor/ui/FlowPicker.tsx
+msgid "No flow found"
+msgstr "Kein Flow gefunden"
 
 #: src/widgets/assistant/model/proof.ts
 msgid "No flow test covers it"
@@ -10517,8 +10527,8 @@ msgid "Nothing runs until you start the build."
 msgstr "Es läuft nichts, bevor Sie den Build starten."
 
 #: src/pages/sign-in/ui/LinkSent.tsx
-msgid "Nothing there? Look among the unwanted messages, or send it again."
-msgstr "Nichts da? Sehen Sie bei den unerwünschten Nachrichten nach oder senden Sie es noch einmal."
+msgid "Nothing there? Look in your spam folder too, or send it again."
+msgstr "Nichts da? Sehen Sie auch im Spam-Ordner nach oder senden Sie es noch einmal."
 
 #. placeholder {0}: ended.name
 #: src/pages/project-settings/model/packages.ts
@@ -11787,6 +11797,7 @@ msgid "Proposed flow tests"
 msgstr "Vorgeschlagene Flow-Tests"
 
 #: src/pages/changes/ui/ChangesPage.tsx
+#: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Publish"
 msgstr "Veröffentlichen"
 
@@ -14152,6 +14163,11 @@ msgstr "Wechseln Sie zu einem Branch, um einen hinzuzufügen, und veröffentlich
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "Switch to a branch to see its changes and publish them."
 msgstr "Wechseln Sie zu einem Branch, um seine Änderungen zu sehen und zu veröffentlichen."
+
+#. placeholder {0}: broken[1].line
+#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+msgid "Syntax error on line {0}"
+msgstr "Syntaxfehler in Zeile {0}"
 
 #. placeholder {0}: broken[1].line
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx

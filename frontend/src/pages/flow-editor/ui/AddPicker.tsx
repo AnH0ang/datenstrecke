@@ -148,8 +148,8 @@ export function AddButton({
 }) {
   const [open, setOpen] = useState(false);
   const button = (
-    <ActionButton size="sm" blocked={locked}>
-      <PlusIcon /> <Trans>Add</Trans>
+    <ActionButton size="sm" variant="outline" blocked={locked}>
+      <PlusIcon /> <Trans context="toolbar">Add</Trans>
     </ActionButton>
   );
   if (locked) return button;

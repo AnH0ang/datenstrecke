@@ -67,6 +67,6 @@ def test_every_page_fits_the_window_and_logs_no_error(page: Page, width: int, he
         fits(path)
     for path in EDITORS:
         page.goto(path)
-        expect(page.locator("#header-actions").get_by_role("button").first).to_be_visible()
+        expect(page.locator("#header-actions, [role=toolbar]").get_by_role("button").first).to_be_visible()
         fits(path)
     assert problems == []

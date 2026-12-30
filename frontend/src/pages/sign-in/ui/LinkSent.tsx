@@ -24,7 +24,7 @@ export const LinkSent = ({ children, pending, error, onAgain, onRestart }: Props
         {children}
       </p>
       <FieldDescription>
-        <Trans>Nothing there? Look among the unwanted messages, or send it again.</Trans>
+        <Trans>Nothing there? Look in your spam folder too, or send it again.</Trans>
       </FieldDescription>
       {error && <FieldError>{error}</FieldError>}
       <div className="flex flex-col gap-3">

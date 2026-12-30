@@ -64,13 +64,15 @@ def sign_up_link_send(*, email: str, language: str) -> None:
         mail_send(
             to=email,
             subject=gettext("Confirm your e-mail address for datenstrecke"),
-            text=gettext("Somebody wants to sign up with this address at {studio}.").format(studio=studio),
-            button=gettext("Confirm and go on"),
+            text=gettext("You are almost done. Confirm your address to create your account at {studio}.").format(
+                studio=studio
+            ),
+            button=gettext("Confirm your address"),
             # What is behind a # stays in the browser, so no log and no other site ever gets the secret.
             link=f"{studio}/sign-up/confirm#{signing.dumps(email, salt=SALT)}",
             note=gettext(
                 "The link works once, for {hours} hours. "
-                "If that was not you, ignore this message. There is no account without the link."
+                "If you did not sign up, ignore this message. There is no account without the link."
             ).format(hours=settings.SIGN_UP_TIMEOUT // 3600),
             language=language,
         )

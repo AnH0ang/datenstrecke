@@ -1,5 +1,7 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
+
+import { usePlace } from "../model/place";
 
 export const ACTIONS_ID = "header-actions";
 
@@ -11,8 +13,7 @@ type Props = {
 
 /** Puts the actions of a page into the header of the shell. */
 export function HeaderActions({ children, wrap = false }: Props) {
-  const [place, setPlace] = useState<HTMLElement | null>(null);
-  useEffect(() => setPlace(document.getElementById(ACTIONS_ID)), []);
+  const place = usePlace(ACTIONS_ID);
   useEffect(() => {
     place?.toggleAttribute("data-wrap", wrap);
     return () => place?.removeAttribute("data-wrap");

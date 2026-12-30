@@ -2,7 +2,7 @@ from playwright.sync_api import Page, expect
 
 from e2e.answers import calls, play_answers, says
 from e2e.api import PROJECT, Api
-from e2e.locators import check_passed
+from e2e.locators import assistant, check_passed
 from e2e.screenshots.pictures import open_page, shot
 
 SPEND = """
@@ -62,8 +62,7 @@ def test_the_assistant(page: Page, api: Api) -> None:
     )
     open_page(page, "")
     page.goto(f"{page.url}&flow=flows/features.yaml")
-    page.get_by_role("button", name="Assistant", exact=True).click()
-    pane = page.get_by_role("region", name="Assistant")
+    pane = assistant(page)
     pane.get_by_label("Message to the assistant").fill("How much did each customer spend? Count purchases only")
     page.keyboard.press("Enter")
     expect(pane.get_by_text("2 changes")).to_be_visible(timeout=60_000)

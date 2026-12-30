@@ -100,9 +100,6 @@ type Props = {
   toolbar?: ReactNode;
   /** Stands above the toolbar for as long as it is needed. */
   above?: ReactNode;
-  /** Shown at the top left. */
-  status?: ReactNode;
-  notice?: ReactNode;
   minimap?: boolean;
   onSelect: (ids: string[]) => void;
   onOpen?: (id: string) => void;
@@ -189,8 +186,6 @@ function Canvas(props: Props) {
     graphId,
     toolbar,
     above,
-    notice,
-    status,
     minimap = true,
     draft,
     ref,
@@ -664,11 +659,6 @@ function Canvas(props: Props) {
           nodeStrokeWidth={6}
         />
       )}
-      {status && (
-        <Panel position="top-left" className="hidden @2xl:block">
-          {status}
-        </Panel>
-      )}
       <Panel position="bottom-left" className="pointer-events-none right-0 space-y-2">
         {above && <Middle map={hasMap}>{above}</Middle>}
         <Middle
@@ -698,7 +688,6 @@ function Canvas(props: Props) {
           {toolbar}
         </Middle>
       </Panel>
-      {notice && <Panel position="top-center">{notice}</Panel>}
     </ReactFlow>
   );
 }

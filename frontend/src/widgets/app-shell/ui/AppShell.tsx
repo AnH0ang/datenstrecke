@@ -43,6 +43,7 @@ import {
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";
+import { PATH_ID, PathArrow } from "./HeaderPath";
 import { HelpMenu } from "./HelpMenu";
 import { type Entry, type Group, INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
 import { UnsavedFlow } from "./UnsavedFlow";
@@ -250,8 +251,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         >
           <SidebarTrigger className="-ml-1" />
-          <Breadcrumbs />
-          {project && <BranchSwitch />}
+          {/* The path to what is open. The branch comes first, because it holds for every page of the project. It
+              stays on one line, where long names get shorter. */}
+          <div className="flex min-w-0 items-center gap-2 max-md:flex-1">
+            {project && (
+              <>
+                <BranchSwitch />
+                <PathArrow />
+              </>
+            )}
+            <Breadcrumbs />
+            <div id={PATH_ID} className="flex min-w-0 items-center gap-2 empty:hidden" />
+          </div>
           <div
             id={ACTIONS_ID}
             className="ml-auto flex min-w-0 items-center gap-2 empty:hidden max-md:ml-0 max-md:w-full"

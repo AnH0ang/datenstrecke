@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 14:01+0000\n"
+"POT-Creation-Date: 2026-12-30 15:12+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -430,17 +430,17 @@ msgstr "Bestätigen Sie Ihre E-Mail-Adresse für datenstrecke"
 
 #: datenstrecke/authentication/services/sign_ups.py
 #, python-brace-format
-msgid "Somebody wants to sign up with this address at {studio}."
-msgstr "Jemand möchte sich mit dieser Adresse unter {studio} registrieren."
+msgid "You are almost done. Confirm your address to create your account at {studio}."
+msgstr "Sie haben es fast geschafft. Bestätigen Sie Ihre Adresse, um Ihr Konto unter {studio} anzulegen."
 
 #: datenstrecke/authentication/services/sign_ups.py
-msgid "Confirm and go on"
-msgstr "Bestätigen und weiter"
+msgid "Confirm your address"
+msgstr "Adresse bestätigen"
 
 #: datenstrecke/authentication/services/sign_ups.py
 #, python-brace-format
-msgid "The link works once, for {hours} hours. If that was not you, ignore this message. There is no account without the link."
-msgstr "Der Link funktioniert einmal, {hours} Stunden lang. Wenn Sie das nicht waren, ignorieren Sie diese Nachricht. Ohne den Link entsteht kein Konto."
+msgid "The link works once, for {hours} hours. If you did not sign up, ignore this message. There is no account without the link."
+msgstr "Der Link funktioniert einmal, {hours} Stunden lang. Wenn Sie sich nicht registriert haben, ignorieren Sie diese Nachricht. Ohne den Link entsteht kein Konto."
 
 #: datenstrecke/authentication/services/sign_ups.py
 msgid "This link does not work any more. Sign in, or ask for a new one"
@@ -941,6 +941,10 @@ msgstr "Der Trigger {name} hat auf main kein `webhook: true`"
 #: datenstrecke/users/services.py
 msgid "Triggers need this account"
 msgstr "Trigger brauchen dieses Konto"
+
+#, python-brace-format
+#~ msgid "Somebody wants to sign up with this address at {studio}."
+#~ msgstr "Jemand möchte sich mit dieser Adresse unter {studio} registrieren."
 
 #, python-brace-format
 #~ msgid "{principal} has no account. Ask them to sign up first"
