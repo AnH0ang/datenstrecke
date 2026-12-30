@@ -24,6 +24,7 @@ class Figure:
 
     title: str
     value: str
+    note: str = ""
 
 
 @dataclass(frozen=True)

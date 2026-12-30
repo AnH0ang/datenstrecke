@@ -1,11 +1,13 @@
-@layer theme, base, xyflow, components, utilities;
+@layer theme, base, xyflow, grid, components, utilities;
 
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@xyflow/react/base.css" layer(xyflow);
+@import "react-grid-layout/css/styles.css" layer(grid);
 @import "./fonts.css";
 @import "./colors.css";
 @import "./shape.css";
+@import "./report.css";
 
 @custom-variant dark (&:is(.dark *));
 

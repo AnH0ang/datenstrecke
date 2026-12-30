@@ -233,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* On a phone, the actions of a page get a line of their own. */}
         <header
           className={cn(
-            "flex min-h-14 shrink-0 items-center gap-2 border-b bg-card px-4 max-md:flex-wrap max-md:py-2 print:hidden",
+            "flex min-h-14 shrink-0 items-center gap-2 border-b bg-card px-4 has-data-wrap:flex-wrap has-data-wrap:py-2 max-md:flex-wrap max-md:py-2 print:hidden",
             full && "hidden",
           )}
         >

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from datenstrecke.core.exceptions import DefinitionError, StepError
 from datenstrecke.core.family import BaseTyped
+from datenstrecke.explorations.types.choice import Choice
 from datenstrecke.explorations.types.condition import Condition
 from datenstrecke.explorations.types.statement import statement_run, tables_named, tables_read
 from datenstrecke.runs.workspace import Workspace
@@ -40,6 +41,8 @@ class BaseExploration(BaseTyped, ABC):
     snapshot: str = ""
     """The fingerprint of a snapshot of the dataset, in the place of the current one."""
     filters: list[Condition] = []
+    choices: list[Choice] = []
+    """What a reader narrows it down to. It says nothing about a table without the column."""
 
     @abstractmethod
     def explore(self, workspace: Workspace) -> Found: ...
@@ -57,6 +60,8 @@ class BaseExploration(BaseTyped, ABC):
         frame = statement_run(workspace, self.query) if self.query else self.table(workspace)
         for condition in self.filters:
             frame = condition.apply(frame)
+        for choice in self.choices:
+            frame = choice.apply(frame)
         return frame
 
     def table(self, workspace: Workspace) -> pl.LazyFrame:

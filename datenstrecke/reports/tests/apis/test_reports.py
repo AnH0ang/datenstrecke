@@ -108,6 +108,36 @@ def test_viewers_see_the_numbers_of_a_report_that_was_published_for_them(shop, v
     assert status("gone", "prod") == 404
 
 
+def test_a_reader_filters_by_what_the_report_offers(shop, owner, viewer, inline, client_of):
+    opened = REPORT.replace("title: Sales\n", "title: Sales\nviewers: true\nfilters: [{column: kind}]\n")
+    write("main", opened)
+    build(shop, owner, inline)
+
+    def answer(choices):
+        query = {"env": "prod", "choices": choices}
+        return client_of(viewer).get(reverse("api:reports:report-get", args=["shop", "sales"], query=query))
+
+    found = answer('[{"column": "kind", "values": ["a"]}]').json()
+    assert found["filters"][0]["values"] == ["a", "b"]
+    assert [point["x"] for point in found["items"][1]["chart"]["points"]] == ["a"]
+    assert found["items"][2]["unfiltered"] == ["kind"]
+    refused = answer('[{"column": "amount", "low": "3"}]')
+    assert (refused.status_code, "no filter for amount" in str(refused.json())) == (400, True)
+    assert answer("kind=a").status_code == 400
+    assert answer('[{"values": ["a"]}]').status_code == 400
+
+
+def test_items_have_numbers_while_they_are_edited(shop, owner, viewer, inline, client_of):
+    address = reverse("api:reports:report-draft", args=["shop"], query={"env": "work"})
+    body = {"items": [{"type": "table", "query": "SELECT id FROM orders", "rows": 1}, {"type": "table"}]}
+    table, wrong = client_of(owner).post(address, body, format="json").json()["items"]
+    assert table["table"]["columns"] == [{"name": "id", "type": "Int64", "whole": None}]
+    assert wrong["error"] == "Give either dataset or query"
+    assert AuditEntry.objects.get(operation="report_draft").target == "orders"
+    # Whoever may not see rows could otherwise ask for any of them.
+    assert client_of(viewer).post(address, body, format="json").status_code == 403
+
+
 def test_a_report_is_saved_without_the_right_to_write_code(shop, client_of):
     analyst = UserFactory()
     BindingFactory(user=analyst, role_name="analyst", project=shop, environments="all")

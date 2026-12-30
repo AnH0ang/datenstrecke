@@ -221,6 +221,8 @@ The demo data ends on the day before you create the project. Some days later, th
 | A notebook that reads datasets and a model | `notebooks/explore_demand.py` |
 | Reports with every kind of chart, one of them for viewers | `reports/demand.yaml` and `reports/fleet.yaml` |
 | Tables with totals, subtotals, shares, and colors | `reports/demand.yaml` |
+| Filters for readers, and a key figure with a trend and a goal | `reports/demand.yaml` |
+| A page on which every item has its place | `reports/fleet.yaml` |
 | A report that goes out by email after a build | `reports/fleet.yaml` |
 | Owners, tags, and certified datasets | `trips` in `sources` and `station_days` in `demand` |
 | A dataset that [another project may read](operate/share-data.md) | `station_days` in `demand` |

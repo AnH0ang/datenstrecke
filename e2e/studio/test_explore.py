@@ -200,17 +200,13 @@ def test_put_a_chart_and_a_query_on_a_report_and_arrange_it(page: Page, branch: 
     expect(page.get_by_text("5,000")).to_be_visible()
     expect(page.get_by_role("cell", name="pro")).to_be_visible()
 
-    # With the keyboard, the second item becomes the first one.
-    page.get_by_role("button", name="Edit").click()
+    # The table takes the whole row, and then the keyboard puts it above the figure.
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_role("button", name="More for By plan").click()
+    page.get_by_role("menuitem", name="Whole row").click()
     page.get_by_role("button", name="Move By plan", exact=True).focus()
-    page.keyboard.press("Space")
-    expect(page.get_by_text("Picked up from place 2 of 2")).to_be_attached()
-    # The list measures its items now. Nobody is as fast as a test.
-    page.wait_for_timeout(200)
     page.keyboard.press("ArrowUp")
-    expect(page.get_by_text("Moved to place 1 of 2")).to_be_attached()
-    page.keyboard.press("Space")
-    choose(page.get_by_label("Width of item 1"), "Whole row")
+    expect(page.get_by_text(re.compile("Column 1, row 1, 12 columns wide"))).to_be_attached()
     page.get_by_role("button", name="Save", exact=True).click()
     expect(page.get_by_text(f"Saved to {branch}")).to_be_visible()
     page.reload()

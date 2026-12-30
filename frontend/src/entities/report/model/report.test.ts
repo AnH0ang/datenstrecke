@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
 import { itemsSet, reportSet, reportWrite } from "./edits";
-import { type ReportItem, reportName, reportRead, widthOf } from "./report";
+import { type ReportItem, reportName, reportRead } from "./report";
 
 const text = readFileSync("../examples/bikeshare/reports/demand.yaml", "utf8");
 const items = reportRead(text)?.items ?? [];
@@ -11,16 +11,17 @@ const items = reportRead(text)?.items ?? [];
 test("a report is read from its file, and what is none is left out", () => {
   expect(reportRead(text)).toMatchObject({ title: "Trips in the city", viewers: true });
   expect(items).toHaveLength(11);
-  expect(widthOf(items[6] as ReportItem)).toBe("full");
-  expect(widthOf({ type: "chart" })).toBe("half");
   expect(reportRead("title: [")).toBeNull();
   expect(reportRead("title: 5\nitems: [{type: pie}, null, {type: text, text: a}]")).toEqual({
     title: "",
     description: "",
     viewers: false,
     send_to: [],
+    filters: [],
     items: [{ type: "text", text: "a" }],
   });
+  const filters = "filters: [{column: day}, {column: kind, label: Kind}, {label: Nothing}, day]";
+  expect(reportRead(`title: a\n${filters}`)?.filters).toEqual([{ column: "day" }, { column: "kind", label: "Kind" }]);
 });
 
 test("a name for the file comes from the title", () => {

@@ -1,18 +1,23 @@
 """The numbers of a report."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
 import polars as pl
 from polars.exceptions import PolarsError
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from datenstrecke.core.exceptions import DefinitionError, StepError
 from datenstrecke.core.messages import message_of, suggest
 from datenstrecke.explorations.types import BaseExploration
 from datenstrecke.explorations.types.answer import ChartAnswer
+from datenstrecke.explorations.types.choice import Choice
 from datenstrecke.explorations.types.listing import ListingAnswer, Subtotal, TotalAnswer
+from datenstrecke.flows.loading import message_of as field_message
+from datenstrecke.reports.filters import FilterAnswer, filter_read
 from datenstrecke.reports.loading import reports_load
+from datenstrecke.reports.report import Report
 from datenstrecke.runs.workspace import Workspace
 
 
@@ -40,31 +45,61 @@ class ItemAnswer(BaseModel):
     """When the oldest snapshot behind it was built. None when everything is read now."""
     chart: ChartAnswer | None = None
     table: TableAnswer | None = None
+    unfiltered: list[str] = []
+    """The columns that a reader has filtered by, and that it does not have."""
     error: str = ""
 
 
 class ReportAnswer(BaseModel):
     items: list[ItemAnswer]
+    filters: list[FilterAnswer] = []
 
 
-def report_read(workspace: Workspace, name: str) -> ReportAnswer:
-    """The numbers of every item, in the order of the report. An item that fails does not stop the others."""
+def report_read(workspace: Workspace, name: str, choices: Sequence[Choice] = ()) -> ReportAnswer:
+    """The numbers of every item, in the order of the report. An item that fails does not stop the others.
+
+    A reader chooses only from the filters of the report. Any other column would tell more than its author shows.
+    """
     reports = reports_load(workspace.project)
     if name not in reports:
         raise DefinitionError(f"No report {name}{suggest(name, reports)}")
     loaded = reports[name]
     if loaded.report is None:
         raise DefinitionError(loaded.diagnostics[0].shown())
-    return ReportAnswer(items=[item_read(workspace, item.exploration()) for item in loaded.report.items])
+    items, filters = loaded.report.items, loaded.report.filters
+    for choice in choices:
+        if choice.column not in [wanted.column for wanted in filters]:
+            raise DefinitionError(f"This report has no filter for {choice.column}")
+    explorations = [item.exploration() for item in items]
+    return ReportAnswer(
+        items=[item_read(workspace, asked, choices) for asked in explorations],
+        filters=[filter_read(workspace, wanted, filter(None, explorations)) for wanted in filters],
+    )
 
 
-def item_read(workspace: Workspace, asked: BaseExploration | None) -> ItemAnswer:
+def draft_read(workspace: Workspace, items: list[dict[str, Any]]) -> ReportAnswer:
+    """The numbers of items that are not saved yet. One that is not complete says what it needs."""
+    return ReportAnswer(items=[draft_item_read(workspace, item) for item in items])
+
+
+def draft_item_read(workspace: Workspace, item: dict[str, Any]) -> ItemAnswer:
+    try:
+        # A report has the messages for what is wrong with an item.
+        parsed = Report.model_validate({"title": "Draft", "items": [item]}).items[0]
+    except ValidationError as error:
+        return ItemAnswer(error=field_message(error.errors()[0]))
+    return item_read(workspace, parsed.exploration())
+
+
+def item_read(workspace: Workspace, asked: BaseExploration | None, choices: Sequence[Choice] = ()) -> ItemAnswer:
     if asked is None:
         return ItemAnswer()
+    asked = asked.model_copy(update={"choices": [*choices]})
     datasets = asked.datasets(workspace)
     try:
         found = asked.explore(workspace)
         datasets = asked.datasets_read(workspace)
+        known = asked.frame(workspace).collect_schema() if choices else {}
     except (DefinitionError, StepError, PolarsError, OSError) as error:
         return ItemAnswer(datasets=datasets, error=message_of(error))
     ages = [age for age in (built_at(workspace, name) for name in datasets) if age]
@@ -75,6 +110,7 @@ def item_read(workspace: Workspace, asked: BaseExploration | None) -> ItemAnswer
         table=table_of(found.rows, found.answer)
         if found.rows is not None and isinstance(found.answer, ListingAnswer)
         else None,
+        unfiltered=[choice.column for choice in choices if choice.column not in known],
     )
 
 

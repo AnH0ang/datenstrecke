@@ -45,7 +45,7 @@ def file_edit(page: Page, branch: str) -> None:
 
 def report_edit(page: Page, branch: str) -> None:
     page.goto(f"/projects/{PROJECT}/reports/weekly?env={branch}&edit=true")
-    page.get_by_label("Title", exact=True).fill("Monthly")
+    page.get_by_role("textbox", name="Title of the report").fill("Monthly")
 
 
 @pytest.fixture

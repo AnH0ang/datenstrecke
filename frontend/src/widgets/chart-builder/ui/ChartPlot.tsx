@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { useMemo } from "react";
+import { type CSSProperties, useMemo } from "react";
 import {
   Area,
   AreaChart,
@@ -27,7 +27,7 @@ import {
   ChartTooltipContent,
 } from "@/shared/ui/chart";
 
-import { barsOf, type Box, boxesOf, dotsOf, logAxis, placeLabel } from "../model/shape";
+import { barsOf, type Box, boxesOf, dotsOf, logAxis, placeLabel, trendOf } from "../model/shape";
 import { type ChartSpec, isAdded, MEASURES, type Reference } from "../model/spec";
 import { colorOf } from "./colors";
 import { HeatMap } from "./HeatMap";
@@ -44,16 +44,21 @@ const LETTERS = 18;
 const besides = (labels: string[]) => Math.min(Math.max(...labels.map((label) => label.length), 1), LETTERS) * 6.7 + 12;
 
 /** A chart whose rows are the places. It grows with them, and long names stay readable. */
-const tall = (places: number, lines = 1) => ({ height: Math.max(places * Math.max(LINE, lines * 14 + 8), 80) + 56 });
+const tall = (places: number, lines = 1) =>
+  ({ "--tall": `${Math.max(places * Math.max(LINE, lines * 14 + 8), 80) + 56}px` }) as CSSProperties;
+/** In a tile, a chart takes the height that is there. Only one with many rows takes more, and the tile scrolls. */
+const FILL = { chart: "h-64 @2xl:h-full", rows: "h-(--tall) @2xl:h-[max(100%,var(--tall))]" };
 
 type Props = {
   spec: ChartSpec;
   answer: ChartCreateOutput;
   /** How tall a chart is that does not grow with its places. */
   height?: string;
+  /** Whether it fills the tile of a report, once the page has the room for tiles. */
+  fill?: boolean;
 };
 
-export function ChartPlot({ spec, answer, height = "h-96" }: Props) {
+export function ChartPlot({ spec, answer, height = "h-96", fill = false }: Props) {
   const names = answer.series;
   const colored = names.length > 1 || names[0] !== "";
   const config = useMemo<ChartConfig>(() => {
@@ -64,10 +69,11 @@ export function ChartPlot({ spec, answer, height = "h-96" }: Props) {
   }, [names, colored, spec.kind, spec.measure]);
   // Above the plot, where it is clear of the name of the axis. `value` holds the key of the series in every chart.
   const legend = colored && <ChartLegend verticalAlign="top" content={<ChartLegendContent nameKey="value" />} />;
-  const size = cn("aspect-auto w-full", height);
-  if (spec.kind === "figure") return <NumberCard value={answer.points[0]?.y ?? null} />;
-  if (spec.kind === "heatmap") return <HeatMap spec={spec} answer={answer} />;
-  if (spec.kind === "box") return <Boxes spec={spec} boxes={boxesOf(answer)} />;
+  const size = cn("aspect-auto w-full", fill ? FILL.chart : height);
+  const rows = cn("aspect-auto w-full", fill ? FILL.rows : "h-(--tall)");
+  if (spec.kind === "figure") return <NumberCard trend={trendOf(answer, spec)} goal={spec.references?.[0]} />;
+  if (spec.kind === "heatmap") return <HeatMap spec={spec} answer={answer} fill={fill} />;
+  if (spec.kind === "box") return <Boxes spec={spec} boxes={boxesOf(answer)} className={rows} />;
   if (spec.kind === "scatter") {
     const time = answer.axis === "time";
     const label = (value: number) =>
@@ -196,7 +202,7 @@ export function ChartPlot({ spec, answer, height = "h-96" }: Props) {
   return (
     <ChartContainer
       config={config}
-      className={lying ? "aspect-auto w-full" : size}
+      className={lying ? rows : size}
       {...(lying ? { style: tall(data.length, stacked ? 1 : names.length) } : {})}
     >
       <BarChart
@@ -338,9 +344,9 @@ function BoxShape({ x, y, width, height, payload }: BarShapeProps) {
   );
 }
 
-function Boxes({ spec, boxes }: { spec: ChartSpec; boxes: Box[] }) {
+function Boxes({ spec, boxes, className }: { spec: ChartSpec; boxes: Box[]; className: string }) {
   return (
-    <ChartContainer config={{}} className="aspect-auto w-full" style={tall(boxes.length)}>
+    <ChartContainer config={{}} className={className} style={tall(boxes.length)}>
       <BarChart data={boxes} layout="vertical" margin={{ left: 8, right: 24, top: 8, bottom: 16 }}>
         <CartesianGrid horizontal={false} />
         <XAxis
