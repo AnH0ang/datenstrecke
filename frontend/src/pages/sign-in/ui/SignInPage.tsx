@@ -79,11 +79,6 @@ export function SignInPage() {
               <FieldDescription className="text-center">
                 <Link to="/forgot-password">Forgot your password?</Link>
               </FieldDescription>
-              {session.sign_up && (
-                <FieldDescription className="text-center">
-                  New here? <Link to="/sign-up">Sign up</Link>
-                </FieldDescription>
-              )}
             </FieldGroup>
           </Form>
         )}
@@ -92,6 +87,9 @@ export function SignInPage() {
             No way to sign in is configured. Set an identity provider in the environment of the server.
           </p>
         )}
+        <FieldDescription className="text-center">
+          New here? <Link to="/sign-up">Sign up</Link>
+        </FieldDescription>
       </FieldGroup>
     </Entrance>
   );

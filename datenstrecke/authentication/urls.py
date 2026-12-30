@@ -1,13 +1,23 @@
 from django.urls import path
 
-from datenstrecke.authentication.apis import invitations, passwords, second_factors, service_accounts, session, tokens
+from datenstrecke.authentication.apis import (
+    invitations,
+    passwords,
+    second_factors,
+    service_accounts,
+    session,
+    sign_ups,
+    tokens,
+)
 
 urlpatterns = [
     path("session", session.SessionGetApi.as_view(), name="session-get"),
     path("session/create", session.SessionCreateApi.as_view(), name="session-create"),
     path("session/confirm", session.SessionConfirmApi.as_view(), name="session-confirm"),
     path("session/delete", session.SessionDeleteApi.as_view(), name="session-delete"),
-    path("account/create", session.AccountCreateApi.as_view(), name="account-create"),
+    path("account/sign-up", sign_ups.SignUpGetApi.as_view(), name="sign-up-get"),
+    path("account/sign-up/begin", sign_ups.SignUpBeginApi.as_view(), name="sign-up-begin"),
+    path("account/create", sign_ups.AccountCreateApi.as_view(), name="account-create"),
     path("account/password/change", passwords.PasswordChangeApi.as_view(), name="password-change"),
     path("account/password/forget", passwords.PasswordForgetApi.as_view(), name="password-forget"),
     path("account/password/reset", passwords.PasswordResetApi.as_view(), name="password-reset"),

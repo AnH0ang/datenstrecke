@@ -6,8 +6,8 @@ paths:
   /account/create:
     post:
       operationId: account_create
-      description: Sign up and in with a password. The account sees no project of
-        others until somebody gives it a role.
+      description: Sign up with the link from a mail, and sign in with the new account.
+        The link works once.
       tags:
       - authentication
       requestBody:
@@ -174,6 +174,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SecondFactorRemoveOutput'
+          description: ''
+  /account/sign-up:
+    post:
+      operationId: sign_up_get
+      description: Which address a link is for. It takes a POST, because an address
+        ends up in logs.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpGetInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignUpGetOutput'
+          description: ''
+  /account/sign-up/begin:
+    post:
+      operationId: sign_up_begin
+      description: Ask for a link to make an account. The answer is the same whether
+        the address has an account or not.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpBeginInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignUpBeginOutput'
           description: ''
   /catalog/search:
     get:
@@ -5450,13 +5496,13 @@ components:
     AccountCreateInputRequest:
       type: object
       properties:
-        name:
+        secret:
           type: string
           minLength: 1
-          maxLength: 150
-        email:
+          description: 'What the link has behind its #'
+          maxLength: 1024
+        name:
           type: string
-          format: email
           minLength: 1
           maxLength: 150
         password:
@@ -5464,9 +5510,9 @@ components:
           minLength: 1
           maxLength: 128
       required:
-      - email
       - name
       - password
+      - secret
     AccountCreateOutput:
       type: object
       properties:
@@ -14164,6 +14210,8 @@ components:
           description: Whether a forgotten password can be replaced by e-mail
         sign_up:
           type: boolean
+          description: Whether anybody can make an account with a password, once a
+            mail has proven the address
         sign_up_projects:
           type: boolean
           description: Whether who signs up can create projects
@@ -14189,9 +14237,13 @@ components:
         url:
           type: string
           description: Where a form of the sign-in page posts to
+        sign_up:
+          type: boolean
+          description: Whether it also lets in who has no account yet
       required:
       - id
       - name
+      - sign_up
       - url
     SessionGetOutputUser:
       type: object
@@ -14449,6 +14501,40 @@ components:
       - description
       - name
       - type
+    SignUpBeginInputRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 150
+      required:
+      - email
+    SignUpBeginOutput:
+      type: object
+      properties:
+        asked:
+          type: boolean
+      required:
+      - asked
+    SignUpGetInputRequest:
+      type: object
+      properties:
+        secret:
+          type: string
+          minLength: 1
+          description: 'What the link has behind its #'
+          maxLength: 1024
+      required:
+      - secret
+    SignUpGetOutput:
+      type: object
+      properties:
+        email:
+          type: string
+      required:
+      - email
     SnapshotGetOutput:
       type: object
       properties:

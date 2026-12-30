@@ -9,6 +9,7 @@ import requests
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.models import SocialAccount
+from django.core import signing
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -20,6 +21,7 @@ from datenstrecke.access.selectors import scopes_effective
 from datenstrecke.access.services import instance_admin_setup
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.models import SecondFactor
+from datenstrecke.authentication.services.sign_ups import SALT, account_create
 from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.users.models import User
 from datenstrecke.users.services import user_create
@@ -28,6 +30,7 @@ pytestmark = pytest.mark.django_db
 
 SERVERS = {"oidc": "https://login.test", "google": "https://accounts.google.com", "gitlab": "https://gitlab.com"}
 PUBLIC = ["google", "gitlab", "github"]
+NONE = {"openid_connect": {"APPS": []}, "github": {"APPS": []}}
 
 
 class Web(BaseAdapter):
@@ -282,7 +285,7 @@ def bearer(user, project):
 
 @pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
 def test_whoever_signed_up_with_the_address_of_somebody_else_keeps_no_token(come, shop, provider):
-    """Nobody checks the address that a person signs up with. The password and the sessions end as well."""
+    """Up to version 0.6, nobody checked the address of a sign-up. The password and the sessions end as well."""
     early = user_create(email="pat@example.com", password="correct-horse")
     token, session = bearer(early, shop), Client()
     session.force_login(early)
@@ -307,6 +310,19 @@ def test_whoever_took_an_address_at_a_provider_before_loses_the_account_to_its_o
     assert taken.get(session).json()["user"] is None
     assert token.get(reverse("api:projects:project-get", args=["shop"])).status_code == 401
     assert come("oidc", email, verified=verified, sub="7")[1] == "/sign-in?refused=true"
+
+
+@pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
+def test_a_provider_takes_nothing_from_who_has_signed_up_with_a_link(come, settings, provider):
+    """The mail has shown that the address is theirs, so nobody else has chosen the password."""
+    apps, settings.SOCIALACCOUNT_PROVIDERS = settings.SOCIALACCOUNT_PROVIDERS, {**NONE}
+    secret = signing.dumps("pat@example.com", salt=SALT)
+    pat = account_create(secret=secret, name="Pat Doe", password="correct-horse")
+    settings.SOCIALACCOUNT_PROVIDERS = apps
+    client, end = come(provider, verified=True)
+    assert (end, client.get(reverse("api:authentication:session-get")).json()["user"]["id"]) == ("/inbox", str(pat.id))
+    pat.refresh_from_db()
+    assert pat.check_password("correct-horse")
 
 
 def test_a_second_provider_ends_nothing_that_the_owner_has(come, shop):

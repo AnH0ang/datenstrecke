@@ -15,8 +15,9 @@ DATENSTRECKE_SIGN_UP_PROJECTS = env.bool("DATENSTRECKE_SIGN_UP_PROJECTS", defaul
 DATENSTRECKE_ADMIN_EMAIL = env.str("DATENSTRECKE_ADMIN_EMAIL", default="")
 DATENSTRECKE_ADMIN_PASSWORD = env.str("DATENSTRECKE_ADMIN_PASSWORD", default="")
 
-# In seconds: how long the link in a mail works with which somebody chooses a new password.
+# In seconds: how long the link in a mail works with which somebody chooses a new password, or makes an account.
 PASSWORD_RESET_TIMEOUT = 60 * 60
+SIGN_UP_TIMEOUT = 24 * 60 * 60
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",

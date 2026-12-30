@@ -14,9 +14,10 @@ def owner_tell(*, user: User, what: str) -> None:
     for it."""
     if not mail_ready():
         return
-    lines = [
-        f"{what}. This is about your account at {settings.STUDIO_URL}.",
-        "If that was not you, tell an administrator, and choose a new password here:\n"
-        f"{settings.STUDIO_URL}/forgot-password",
-    ]
-    transaction.on_commit(partial(mail_later, mail_send, to=user.email, subject=what, text="\n\n".join(lines)))
+    text = (
+        f"{what}. This is about your account at {settings.STUDIO_URL}.\n\n"
+        "If that was not you, tell an administrator, and choose a new password."
+    )
+    link = f"{settings.STUDIO_URL}/forgot-password"
+    mail = partial(mail_later, mail_send, to=user.email, subject=what, text=text, button="New password", link=link)
+    transaction.on_commit(mail)

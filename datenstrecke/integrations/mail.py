@@ -6,10 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import structlog
+from anymail.exceptions import AnymailError
 from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import mailers, send_mail
 from django.db import connection
+from django.template.loader import render_to_string
 
 logger = structlog.get_logger(__name__)
 
@@ -21,7 +23,7 @@ LATER = ThreadPoolExecutor(2, thread_name_prefix="mail")
 
 
 def mail_ready() -> bool:
-    """Whether a link can reach somebody: there is a mail server, and the installation knows its own address."""
+    """Whether a link can reach somebody: there is a way to send mail, and the installation knows its own address."""
     return "default" in mailers and bool(settings.STUDIO_URL)
 
 
@@ -36,12 +38,18 @@ def mail_allowed(*, to: str) -> bool:
     return allowed
 
 
-def mail_send(*, to: str, subject: str, text: str) -> bool:
-    """Whether the mail server took the message. A failure is logged and never raised."""
+def mail_send(*, to: str, subject: str, text: str, button: str = "", link: str = "", note: str = "") -> bool:
+    """Whether the mail server or the provider took the message. A failure is logged and never raised.
+
+    `button` says what the `link` is for, and `note` stands below both of them.
+    """
+    # A name in the subject can hold a line break, which would start another header.
+    subject = " ".join(subject.split())
+    values = {"subject": subject, "text": text, "button": button, "link": link, "note": note}
+    plain = "\n\n".join(part for part in (text, link and f"{button}:\n{link}", note) if part)
     try:
-        # A name in the subject can hold a line break, which would start another header.
-        send_mail(" ".join(subject.split()), text, None, [to])
-    except (OSError, ValueError) as error:
+        send_mail(subject, plain, None, [to], html_message=render_to_string("integrations/mail.html", values))
+    except (AnymailError, OSError, ValueError) as error:
         # The errors of `smtplib` are an `OSError` too, and an address that no mail can go to is a `ValueError`. Some
         # quote the address.
         logger.warning("mail failed", error=str(error).replace(to, "…"))

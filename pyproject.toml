@@ -46,6 +46,8 @@ mcp = ["mcp>=2.4"]
 # the API server and the Temporal workers
 server = [
   "django-allauth[socialaccount]>=65.23",
+  # sends mail through the API of a provider, such as Resend
+  "django-anymail>=15.3",
   "django-environ>=0.14",
   "django-fernet-encrypted-fields>=0.4",
   "django-filter>=26.2",

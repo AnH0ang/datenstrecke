@@ -1,7 +1,68 @@
+import json
 import threading
 import time
 
+import pytest
+import requests
+
+from datenstrecke.integrations.checks import mail_check
 from datenstrecke.integrations.mail import mail_later, mail_ready, mail_send
+
+RESEND = "anymail.backends.resend.EmailBackend"
+
+
+@pytest.fixture
+def resend(settings, monkeypatch):
+    """What the API of Resend is asked, and what it answers."""
+    settings.MAILERS = {"default": {"BACKEND": RESEND, "OPTIONS": {"api_key": "re_secret"}}}
+    asked, answer = [], requests.Response()
+    answer.status_code, answer._content = 200, b'{"id": "1"}'
+
+    def request(self, **values):
+        asked.append(values)
+        return answer
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    return asked, answer
+
+
+def test_a_provider_takes_a_mail_through_its_api(resend):
+    [asked, _] = resend
+    values = {"button": "Open it", "link": "https://studio.test/x#a.b", "note": "It works once."}
+    assert mail_send(to="pat@example.com", subject="Hello", text="<b>Olga</b> says hello.", **values)
+    [request] = asked
+    assert (request["url"], request["headers"]["Authorization"]) == (
+        "https://api.resend.com/emails",
+        "Bearer re_secret",
+    )
+    sent = json.loads(request["data"])
+    assert (sent["to"], sent["subject"]) == (["pat@example.com"], "Hello")
+    assert sent["text"] == "<b>Olga</b> says hello.\n\nOpen it:\nhttps://studio.test/x#a.b\n\nIt works once."
+    assert 'href="https://studio.test/x#a.b"' in sent["html"]
+    # People choose their names themselves.
+    assert "&lt;b&gt;Olga&lt;/b&gt;" in sent["html"]
+
+
+def test_a_provider_that_refuses_raises_nothing(resend, caplog):
+    _, answer = resend
+    answer.status_code, answer._content = 403, b'{"message": "You cannot write to pat@example.com"}'
+    assert not mail_send(to="pat@example.com", subject="Hello", text="")
+    assert "You cannot write to" in caplog.text
+    assert "pat@example.com" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("mailer", "problem"),
+    [
+        ({"BACKEND": RESEND, "OPTIONS": {"api_key": "x"}}, ""),
+        ({"BACKEND": RESEND}, "OPTIONS must define 'api_key'"),
+        ({"BACKEND": "anymail.backends.recent.EmailBackend"}, "Could not find BACKEND"),
+    ],
+)
+def test_a_wrong_provider_stops_the_start(settings, mailer, problem):
+    settings.MAILERS = {"default": mailer}
+    found = [error.msg for error in mail_check()]
+    assert (problem in found[0]) if problem else found == []
 
 
 def test_a_line_break_in_a_name_starts_no_header(mailoutbox):

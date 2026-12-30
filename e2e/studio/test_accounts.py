@@ -1,4 +1,4 @@
-"""How people come in who have no account yet. The stack has no mail server, so whoever adds them gets the link."""
+"""How people come in who have no account yet, or who have forgotten the password. The links come by mail."""
 
 import hmac
 import re
@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
-from e2e.api import Api
+from e2e.api import Api, mail_link, mail_text, person
 from e2e.locators import choose
 
 PASSWORD = "correct-horse-battery"
@@ -46,11 +46,11 @@ def test_somebody_makes_an_account_with_an_invitation(page: Page, stranger: Page
     page.keyboard.press("Enter")
     choose(sheet.get_by_role("combobox").nth(1), re.compile("^project-creator"))
     sheet.get_by_role("button", name="Add", exact=True).click()
-    link = page.get_by_role("textbox", name="Invitation")
-    join(stranger, link.input_value())
+    link = mail_link(email, "You have a role")
+    join(stranger, link)
 
     # It worked once. The person has an account now, and no invitation is left.
-    page.goto(link.input_value())
+    page.goto(link)
     expect(page.get_by_text("This link does not work any more")).to_be_visible()
     page.goto("/access")
     page.get_by_role("row", name=email).get_by_role("button").click()
@@ -68,8 +68,8 @@ def test_somebody_makes_an_account_with_an_invitation(page: Page, stranger: Page
 def test_a_second_factor_asks_for_a_code(page: Page, stranger: Page, api: Api) -> None:
     email = f"{uuid4().hex}@example.com"
     [role] = [role["id"] for role in api.get("/instance/members")["roles"] if role["name"] == "project-creator"]
-    added = api.post("/instance/members/create", {"kind": "person", "principal": email, "role": role})
-    join(stranger, added["link"])
+    api.post("/instance/members/create", {"kind": "person", "principal": email, "role": role})
+    join(stranger, mail_link(email, "You have a role"))
 
     stranger.goto("/account")
     stranger.get_by_role("button", name="Set up").click()
@@ -107,7 +107,30 @@ def code_of(key: str) -> str:
     return f"{(int.from_bytes(digest[start : start + 4]) & 0x7FFF_FFFF) % 1_000_000:06}"
 
 
-def test_a_forgotten_password_needs_an_administrator_here(stranger: Page) -> None:
+def test_somebody_who_forgot_the_password_gets_a_new_one(stranger: Page) -> None:
+    email = f"{uuid4().hex}@example.com"
+    person("Nina New", email, "forgotten-horse-battery")
     stranger.goto("/sign-in")
     stranger.get_by_role("link", name="Forgot your password?").click()
-    expect(stranger.get_by_text("Ask an administrator for a new password")).to_be_visible()
+    expect(stranger.get_by_role("heading", name="Forgot your password?")).to_be_visible()
+    stranger.get_by_label("E-mail").fill(email)
+    stranger.get_by_role("button", name="Send the link").click()
+    expect(stranger.get_by_role("heading", name="Check your inbox")).to_be_visible()
+
+    stranger.goto(mail_link(email, "Choose a new password"))
+    stranger.get_by_label("New password").fill(PASSWORD)
+    stranger.get_by_role("button", name="Change password").click()
+    expect(stranger.get_by_text("Your password is changed")).to_be_visible()
+    sign_in(stranger, email, PASSWORD)
+    expect(stranger.get_by_role("heading", name="Welcome, Nina")).to_be_visible()
+
+
+def test_who_signs_up_again_hears_about_the_account(stranger: Page) -> None:
+    """The page says the same as to everybody else, so that nobody can ask it who has an account."""
+    email = f"{uuid4().hex}@example.com"
+    person("Nina New", email, PASSWORD)
+    stranger.goto("/sign-up")
+    stranger.get_by_label("E-mail").fill(email)
+    stranger.get_by_role("button", name="Go on").click()
+    expect(stranger.get_by_text(f"A link is on its way to {email}")).to_be_visible()
+    assert "/sign-in" in mail_text(email, "You have an account")

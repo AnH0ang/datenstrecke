@@ -1313,6 +1313,7 @@ oracle = [
 ]
 server = [
     { name = "django-allauth", extra = ["socialaccount"] },
+    { name = "django-anymail" },
     { name = "django-environ" },
     { name = "django-fernet-encrypted-fields" },
     { name = "django-filter" },
@@ -1383,6 +1384,7 @@ requires-dist = [
     { name = "deltalake", marker = "extra == 'lakes'", specifier = ">=1.7" },
     { name = "django", specifier = ">=6.1,<6.2" },
     { name = "django-allauth", extras = ["socialaccount"], marker = "extra == 'server'", specifier = ">=65.23" },
+    { name = "django-anymail", marker = "extra == 'server'", specifier = ">=15.3" },
     { name = "django-environ", marker = "extra == 'server'", specifier = ">=0.14" },
     { name = "django-fernet-encrypted-fields", marker = "extra == 'server'", specifier = ">=0.4" },
     { name = "django-filter", marker = "extra == 'server'", specifier = ">=26.2" },
@@ -1529,6 +1531,21 @@ socialaccount = [
     { name = "oauthlib" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "requests" },
+]
+
+[[package]]
+name = "django-anymail"
+version = "15.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+    { name = "idna" },
+    { name = "requests" },
+    { name = "urllib3" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/33/54/9bdd14efe04826a16f46eefb1a555017b64f73907087a2da1feec47949aa/django_anymail-15.3.tar.gz", hash = "sha256:37b8731308a5f181d359a896ea8981d787936c37d1b95f473f514b0e648fbf8b", size = 110793, upload-time = "2026-11-24T17:18:30.603Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/db/10/e1bd7ff01ddbf4353d0ad46919883e08902b26ddc04d90300d9ee964880b/django_anymail-15.3-py3-none-any.whl", hash = "sha256:b2a27c5129a3cedaebe93348839aa4776e238ddcd040ca4e0ae5f5bb15fb10a7", size = 151000, upload-time = "2026-11-24T17:18:29.255Z" },
 ]
 
 [[package]]

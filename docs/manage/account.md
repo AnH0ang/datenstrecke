@@ -1,6 +1,6 @@
 ---
 title: "Your account"
-description: "Change your password, choose a new one when you forgot it, and sign in with a second factor."
+description: "Sign up, change your password, choose a new one when you forgot it, and sign in with a second factor."
 ---
 
 The **Account** page shows your name, your email address, and your groups. Below, you manage how you sign in, and your [tokens](tokens.md).
@@ -8,6 +8,17 @@ The **Account** page shows your name, your email address, and your groups. Below
 To open it, click your name in the lower-left corner, and then click **Account and tokens**.
 
 If you sign in through an identity provider, Google, GitHub, or GitLab, you manage your password there, and the parts of this page about passwords don't apply to you.
+
+## Sign up
+
+1. On the sign-in page, click **Sign up**.
+1. Enter your email address, and click **Go on**. Where the page has a button for Google, GitHub, or GitLab, you can also use that and skip the rest.
+1. Open the link in the email. It works once, for one day.
+1. Enter your name, choose a password, and click **Create account**.
+
+If you have an account already, the email says so. If no email arrives, check the address, look among the unwanted messages, and click **Send it again**.
+
+If the page says that you need an invitation, ask an administrator, or somebody who can [add members](members.md#invite-somebody-without-an-account) to a project.
 
 ## Change your password
 

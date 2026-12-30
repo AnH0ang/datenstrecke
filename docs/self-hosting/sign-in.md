@@ -119,11 +119,17 @@ If a person had a password before, it stops working when they sign in through a 
 
 | Somebody whom nobody added | Open | Closed |
 | --- | --- | --- |
-| Uses the sign-up form, which only exists without a provider | Gets an account | The form and its link are gone, and the API refuses |
+| Signs up with an email address and a password | Gets an account, once they opened the link in an email | The page asks for an invitation, and the API refuses |
 | Signs in with Google, GitHub, or GitLab | Gets an account | Isn't let in |
 | Signs in through your identity provider | Gets an account | Gets an account, because the provider decides who belongs to your company |
 
 People who were added as a member come in either way, and so does the first administrator.
+
+The sign-in page always links to the sign-up page, which shows the ways that are open: the providers, the form for an email address, or a note that it takes an invitation. The form needs all of the following:
+
+- Password sign-in is on, and the sign-up is open.
+- The installation can [send email](configuration.md#email).
+- No identity provider of your own is connected. It decides who belongs to your company, so its button stands on the page instead.
 
 !!! note
 
@@ -178,13 +184,21 @@ DATENSTRECKE_PASSWORD_SIGN_IN=true
 
 People come in when a member adds them. They get a link with which they choose a password, by email or from that member. See [Invite somebody without an account](../manage/members.md#invite-somebody-without-an-account).
 
-Without a provider, the sign-in page can also link to a sign-up form, where anyone who reaches the Studio can create an account, and with it [projects of their own](#decide-who-can-create-projects). [Close the form](#decide-who-can-make-an-account) on a server that other people can reach.
+Where the [sign-up is open](#decide-who-can-make-an-account), anyone who reaches the Studio can also create an account, and with it [projects of their own](#decide-who-can-create-projects):
+
+1. The person enters their email address on the sign-up page.
+1. They get a link by email, which works once, for one day.
+1. Behind the link, they enter their name and choose a password. That makes the account and signs them in.
+
+So nobody gets an account with the address of somebody else. The page says the same for every address. If there's an account already, only its owner hears about it, in the email. If somebody gave a role to the address before, the new account has it.
 
 !!! warning
 
-    Nobody checks the address that a person signs up with. Before you give a role to an account that you didn't invite, ask the person whether it's theirs.
+    Up to version 0.6, nobody checked the address that a person signed up with. Before you give a role to such an older account, ask the person whether it's theirs.
 
-People [change their password](../manage/account.md) on the **Account** page. If they forgot it, they get a link for a new one by email, if you set up a [mail server](configuration.md#email).
+People [change their password](../manage/account.md) on the **Account** page. If they forgot it, they get a link for a new one by email.
+
+Both links need a way to [send email](configuration.md#email). Without one, the pages say so, and an administrator helps: with an [invitation](../manage/members.md#pass-on-a-link-without-a-mail-server) or a [new password](#new-passwords-without-a-mail-server).
 
 They can also set up a [second factor](../manage/account.md#sign-in-with-a-second-factor), whose codes the sign-in then asks for. It's for passwords only: people who come through a provider have the second factor of that provider. A person with a second factor can't change to Google, GitHub, or GitLab before they turn it off. See [What it covers](../manage/account.md#what-it-covers).
 

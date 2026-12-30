@@ -180,7 +180,7 @@ def test_who_did_not_get_it_gets_it_with_the_next_run(shop, owner, inline, repor
 def test_new_data_takes_the_place_of_a_report_that_did_not_arrive(shop, owner, inline, report, mailoutbox, settings):
     mailers, settings.MAILERS = settings.MAILERS, {}
     prod(shop, owner, inline)
-    assert shop.channels.get(name="boss").send_error == "No mail server is set up. An administrator can set SMTP_HOST"
+    assert shop.channels.get(name="boss").send_error.startswith("No mail server is set up.")
     old = Alert.objects.get()
     settings.MAILERS = mailers
     prod(shop, owner, inline, targets=["totals"], force=True)

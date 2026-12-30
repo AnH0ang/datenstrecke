@@ -112,13 +112,14 @@ def member_tell(*, binding: RoleBinding, actor: User) -> Welcome:
     mail = "none"
     if mail_ready():
         place = f"the project {binding.project.slug}" if binding.project else "the whole installation"
-        lines = [
-            f"{giver_name(actor)} gave you the role {binding.role.name} in {place}{WHERE[binding.environments]}.",
-            f"Choose a password to make your account:\n{link}" if invitation else f"Open it here:\n{link}",
-            *([f"The link works once, for {DAYS} days."] if invitation else []),
-        ]
-        subject = f"You have a role in {binding.project.slug}" if binding.project else "You have a role in datenstrecke"
-        sent = mail_allowed(to=person.email) and mail_send(to=person.email, subject=subject, text="\n\n".join(lines))
+        sent = mail_allowed(to=person.email) and mail_send(
+            to=person.email,
+            subject=f"You have a role in {binding.project.slug if binding.project else 'datenstrecke'}",
+            text=f"{giver_name(actor)} gave you the role {binding.role.name} in {place}{WHERE[binding.environments]}.",
+            button="Choose a password to make your account" if invitation else "Open it here",
+            link=link,
+            note=f"The link works once, for {DAYS} days." if invitation else "",
+        )
         mail = "sent" if sent else "failed"
     if invitation is None or mail == "sent" or not trusted:
         return Welcome(binding, mail, stuck=waits and mail != "sent")

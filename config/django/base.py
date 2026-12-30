@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount",
     "allauth.socialaccount.providers.github",
     "allauth.socialaccount.providers.openid_connect",
+    "anymail",
     "rest_framework",
     "drf_spectacular",
     "drf_standardized_errors",

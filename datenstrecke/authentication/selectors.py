@@ -20,6 +20,8 @@ class Provider:
     name: str
     url: str
     """Where the button of the sign-in page posts to."""
+    sign_up: bool
+    """Whether it also lets in who has no account yet. The one of the company knows who belongs to it."""
 
 
 def provider_list() -> list[Provider]:
@@ -31,17 +33,22 @@ def provider_list() -> list[Provider]:
                 id=app["provider_id"],
                 name=app["name"],
                 url=reverse("openid_connect_login", args=[app["provider_id"]]),
+                sign_up=app["provider_id"] == "oidc" or settings.DATENSTRECKE_SIGN_UP,
             )
             for app in openid
         ),
-        *(Provider(id="github", name=app["name"], url=reverse("github_login")) for app in github),
+        *(
+            Provider(id="github", name=app["name"], url=reverse("github_login"), sign_up=settings.DATENSTRECKE_SIGN_UP)
+            for app in github
+        ),
     ]
 
 
 def sign_up_open() -> bool:
-    """Whether there is a form to sign up. A provider makes the accounts itself, and next to it, a form would let
-    anybody take a colleague's address."""
-    return settings.DATENSTRECKE_SIGN_UP and settings.DATENSTRECKE_PASSWORD_SIGN_IN and not provider_list()
+    """Whether anybody can make an account with a password. It takes a mail, because without the link in it, somebody
+    could take the address of a colleague. Where the company has a provider, that one decides who comes in."""
+    company = any(provider.id == "oidc" for provider in provider_list())
+    return settings.DATENSTRECKE_SIGN_UP and password_reset_open() and not company
 
 
 def newcomers_create() -> bool:

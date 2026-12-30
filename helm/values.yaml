@@ -15,6 +15,9 @@ config: {}
   # Members come in by an invitation either way.
   # DATENSTRECKE_SIGN_UP: "false"
   # DATENSTRECKE_STORE: gs://acme-datenstrecke/store
+  # The key goes into the Secret, as MAIL_OPTIONS: api_key=re_...
+  # MAIL_PROVIDER: resend
+  # MAIL_FROM: datenstrecke@example.com
   # OIDC_SERVER_URL: https://login.example.com
   # OIDC_CLIENT_ID: datenstrecke
 

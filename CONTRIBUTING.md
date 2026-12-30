@@ -13,6 +13,8 @@ just dev       # the whole stack, with live reload
 
 `just dev` prints the address of the Studio. Sign in with `DATENSTRECKE_ADMIN_EMAIL` and `DATENSTRECKE_ADMIN_PASSWORD` from `.env`.
 
+It also prints the address of a mailbox, [Mailpit](https://mailpit.axllent.org), where every mail of the stack ends, such as the link to sign up. Nothing leaves your computer. To send through a real provider, set `MAIL_PROVIDER` in `.env`.
+
 The stack is behind [portless](https://portless.sh), so that several checkouts can run side by side. For one plain port, `http://localhost:8080`, start it with `PORTLESS=0 just dev`. To change the port, set `DATENSTRECKE_PORT` in `.env`.
 
 ## Repository
@@ -212,6 +214,7 @@ uv run playwright install chromium
 
 To look around in the stack, open `http://localhost:8090` and sign in with `admin@example.com` and `only-for-e2e`.
 
+- **Mails** end in a Mailpit of the stack, at `http://localhost:8091`. `mail_link` in `e2e/api.py` waits for one and gives the link in it.
 - **Sample projects** are fixtures: `churn`, `bikeshare` and `playground`. The first test that asks for one creates it through the API, which takes a minute or two. After that it stays in the stack, so run `just e2e-down` after a change to an example or to `e2e/samples.py`.
 - **Tests only read them**, and the screenshots show them too. A test that writes takes the fixture `branch`, a branch of `churn` that no other test uses, so tests run side by side.
 

@@ -57,13 +57,15 @@ def password_link_send(*, email: str) -> None:
         return
     # What is behind a # stays in the browser, so no log and no other site ever gets the secret.
     link = f"{settings.STUDIO_URL}/new-password#{user.id}.{default_token_generator.make_token(link_owner(user))}"
-    lines = [
-        f"Somebody asked for a new password for your account at {settings.STUDIO_URL}.",
-        f"Choose one here:\n{link}",
-        f"The link works once, for {settings.PASSWORD_RESET_TIMEOUT // 60} minutes. "
+    mail_send(
+        to=user.email,
+        subject="Choose a new password for datenstrecke",
+        text=f"Somebody asked for a new password for your account at {settings.STUDIO_URL}.",
+        button="Choose a new password",
+        link=link,
+        note=f"The link works once, for {settings.PASSWORD_RESET_TIMEOUT // 60} minutes. "
         "If you did not ask for it, ignore this message. Your password stays as it is.",
-    ]
-    mail_send(to=user.email, subject="Choose a new password for datenstrecke", text="\n\n".join(lines))
+    )
 
 
 @transaction.atomic

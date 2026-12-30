@@ -50,4 +50,4 @@ def test_without_a_mail_server_the_channel_says_so(shop, settings):
     settings.MAILERS = {}
     channel = channel_set(project=shop, name="team", kind="email", target="team@example.com", url="")
     assert not channel_send(channel=channel, title="Hello", text="World", event={})
-    assert channel.send_error == "No mail server is set up. An administrator can set SMTP_HOST"
+    assert channel.send_error == "No mail server is set up. An administrator can set MAIL_PROVIDER or SMTP_HOST"
