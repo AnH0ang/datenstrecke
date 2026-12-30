@@ -10,6 +10,7 @@ from django.db import transaction
 from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.selectors import instance_admin
 from datenstrecke.access.services import binding_set
+from datenstrecke.assistant.services.language_models import ollama_connect
 from datenstrecke.catalog.selectors.offers import key_awaited
 from datenstrecke.catalog.selectors.sharing import reader_list
 from datenstrecke.common.services import model_update
@@ -64,6 +65,7 @@ def project_create(
         raise
     project_describe(project=project)
     project_members_create(project=project, actor=actor)
+    ollama_connect(project=project)
     logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
     return project
 
