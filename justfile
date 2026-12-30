@@ -9,7 +9,6 @@ export PORTLESS_PORT := env("PORTLESS_PORT", "1355")
 project := env("COMPOSE_PROJECT_NAME", lowercase(file_name(justfile_directory())))
 just := quote(just_executable()) + " --justfile " + quote(justfile())
 compose := "portless compose -p " + project + " -f docker-compose.yml -f docker-compose.dev.yml"
-ollama := "-f docker-compose.ollama.yml"
 
 # List available recipes
 default:
@@ -40,10 +39,9 @@ upgrade: && sync
 # --- dev ----------------------------------------------------------------
 
 # Run the app with hot reload
-[arg("with", long="ollama", value=ollama, help="Also run a small language model for the assistant")]
 [group('dev')]
-dev with="" *args: welcome
-    DATENSTRECKE_STUDIO_URL="${DATENSTRECKE_STUDIO_URL:-$({{ just }} address studio "${DATENSTRECKE_PORT:-8080}")}" {{ compose }} {{ with }} up --build --watch --remove-orphans "${@:2}"
+dev *args: welcome
+    DATENSTRECKE_STUDIO_URL="${DATENSTRECKE_STUDIO_URL:-$({{ just }} address studio "${DATENSTRECKE_PORT:-8080}")}" {{ compose }} up --build --watch --remove-orphans "$@"
 
 # Where a service of the stack is. The port is for a start without portless
 [private]
@@ -76,7 +74,7 @@ welcome:
 # Stop the app
 [group('dev')]
 down *args:
-    {{ compose }} {{ ollama }} down --remove-orphans "$@"
+    {{ compose }} down --remove-orphans "$@"
 
 # Stop the app and delete its volumes
 [group('dev')]

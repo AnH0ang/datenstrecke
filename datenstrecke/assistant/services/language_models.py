@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Any
 
 import structlog
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -15,7 +14,6 @@ from datenstrecke.projects.models import Project
 
 logger = structlog.get_logger(__name__)
 
-OLLAMA = "ollama"
 WORD = "datenstrecke"
 PATIENCE = 90
 """Seconds for a test. A server that has to load the model first takes a while."""
@@ -37,20 +35,6 @@ def language_model_set(
     found.full_clean()
     found.save()
     return found
-
-
-def ollama_connect(*, project: Project) -> None:
-    """Connect the model of `just dev --ollama`, if it runs and the project has none of that name yet."""
-    if not settings.OLLAMA_URL or project.language_models.filter(name=OLLAMA).exists():
-        return
-    language_model_set(
-        project=project,
-        name=OLLAMA,
-        type="openai",
-        config={"model": settings.OLLAMA_MODEL, "base_url": settings.OLLAMA_URL},
-        secrets={},
-        sees_rows=True,  # They stay on the machine.
-    )
 
 
 @transaction.atomic
