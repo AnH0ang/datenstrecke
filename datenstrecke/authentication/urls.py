@@ -8,6 +8,7 @@ from datenstrecke.authentication.apis import (
     session,
     sign_ups,
     tokens,
+    usage,
 )
 
 urlpatterns = [
@@ -27,6 +28,7 @@ urlpatterns = [
         "account/second-factor/confirm", second_factors.SecondFactorConfirmApi.as_view(), name="second-factor-confirm"
     ),
     path("account/second-factor/remove", second_factors.SecondFactorRemoveApi.as_view(), name="second-factor-remove"),
+    path("account/usage/answer", usage.UsageAnswerApi.as_view(), name="usage-answer"),
     path("instance/second-factors", second_factors.SecondFactorListApi.as_view(), name="second-factor-list"),
     path(
         "instance/second-factors/<uuid:account>/remove",

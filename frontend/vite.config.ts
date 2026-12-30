@@ -28,6 +28,8 @@ export default defineConfig({
     target: "es2023",
     chunkSizeWarningLimit: 4000,
     manifest: "manifest.json",
+    // The code is public anyway. With them, an error that a browser reports says where it is in the source.
+    sourcemap: true,
     rolldownOptions: { input: "src/app/main.tsx" },
   },
   test: { include: ["src/**/*.test.{ts,tsx}"], setupFiles: ["src/app/test-setup.ts"] },

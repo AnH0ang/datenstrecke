@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:12+0000\n"
+"POT-Creation-Date: 2026-12-30 16:14+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -292,6 +292,10 @@ msgstr "Die E-Mail-Adresse oder das Passwort ist falsch"
 #: datenstrecke/authentication/apis/tokens.py
 msgid "A token cannot create tokens"
 msgstr "Ein Token kann keine Tokens anlegen"
+
+#: datenstrecke/authentication/apis/usage.py
+msgid "A token cannot agree for a person"
+msgstr "Ein Token kann nicht für eine Person zustimmen"
 
 #: datenstrecke/authentication/forms.py
 msgid "Too many attempts. Try again later."

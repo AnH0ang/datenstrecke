@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { GuideTour } from "@/features/guide";
+import { UsageTracking } from "@/features/usage-consent";
 import { sessionGetOptions } from "@/shared/api";
 import { AppShell, RunNotice } from "@/widgets/app-shell";
 import { CommandBar } from "@/widgets/command-bar";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_app")({
       <CommandBar />
       <RunNotice />
       <GuideTour />
+      <UsageTracking />
     </AppShell>
   ),
 });

@@ -14,9 +14,10 @@ from datenstrecke.common.services import model_update
 from datenstrecke.core.durations import duration_parse
 from datenstrecke.core.exceptions import ApplicationError, DefinitionError
 from datenstrecke.integrations import temporal
+from datenstrecke.integrations.posthog import usage_record
 from datenstrecke.integrations.runtime import runtime_run
 from datenstrecke.projects import repositories
-from datenstrecke.projects.models import Project
+from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
 from datenstrecke.reports.services.sending import reports_dispatch
 from datenstrecke.runs.models import Approval, NodeExecution, Run
@@ -206,6 +207,16 @@ def run_finish(*, run_id: str, cancelled: bool) -> str:
         environment=run.environment,
         status=run.status,
         duration=round(run.duration or 0, 2),
+    )
+    usage_record(
+        user=run.created_by,
+        event="run_finish",
+        status=run.status,
+        # Branches can have the name of a person.
+        environment=PROD if run.environment == PROD else "dev",
+        duration=round(run.duration or 0, 2),
+        steps=run.nodes.count(),
+        models_trained=run.nodes.filter(status=status.BUILT, type__startswith="train").count(),
     )
     run_end_notify(run=run)
     reports_dispatch(run=run)

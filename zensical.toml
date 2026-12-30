@@ -90,6 +90,7 @@ nav = [
       "self-hosting/shared-connections.md",
       "self-hosting/pools.md",
       "self-hosting/metrics.md",
+      "self-hosting/usage-data.md",
     ] },
   ] },
   { "Reference" = [

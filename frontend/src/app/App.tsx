@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 
 import { isMissing, isSignedOut, sessionGetQueryKey } from "@/shared/api";
 import { Loading, Page } from "@/shared/kit";
+import { errorReport } from "@/shared/usage";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 
 import "./messages";
@@ -27,6 +28,7 @@ const queryClient: QueryClient = new QueryClient({
 const router = createRouter({
   routeTree,
   context: { queryClient },
+  defaultOnCatch: errorReport,
   defaultPreload: "intent",
   defaultPendingMs: 300,
   defaultPendingComponent: () => (

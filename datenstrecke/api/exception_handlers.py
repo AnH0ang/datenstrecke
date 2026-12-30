@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.serializers import as_serializer_error
 
 from datenstrecke.core.exceptions import ApplicationError, NotFoundError
+from datenstrecke.integrations.posthog import error_record
 
 
 def translated(error: ApplicationError) -> str:
@@ -31,3 +32,9 @@ class ExceptionHandler(StandardExceptionHandler):
         if isinstance(self.exc, ApplicationError):
             response.data["errors"] += self.exc.extra
         return response
+
+    def report_exception(self, exc: exceptions.APIException, response: Response) -> None:
+        super().report_exception(exc, response)
+        if response.status_code >= 500:
+            user = getattr(self.context["request"], "user", None)
+            error_record(user=user, error=self.exc, operation=getattr(self.context["view"], "operation", ""))
