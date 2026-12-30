@@ -44,6 +44,12 @@ DATENSTRECKE_ENCRYPTION_KEYS=new-key,datenstrecke
 | `DATENSTRECKE_TRUSTED_PROXIES` | `127.0.0.1/32` | The address ranges of your own proxies in front of the stack, separated by spaces. The proxy of the stack trusts the client address and the scheme that they forward. Name no range that people come from, because the limit on tries to sign in counts for each client address. |
 | `DATENSTRECKE_PROXY_HOPS` | `2` | How many proxies a request passes at most, with the one of the stack. The limits on tries count the client in front of them. The default fits an installation without a proxy of your own and one with a single proxy in front. Set it to `3` if there are two in a row, such as a content delivery network and a load balancer. With a number that's too high, a client can make its address up. |
 
+## Version
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_IMAGE_TAG` | The release of the Compose file | The tag of the image that the API and the workers run. Leave it out, so that each Compose file starts the image that it belongs to. To try a commit of `main` before its release, take `docker-compose.yml` from that commit and set `sha-` with the full ID of the commit. |
+
 ## Storage
 
 | Variable | Default | Description |
