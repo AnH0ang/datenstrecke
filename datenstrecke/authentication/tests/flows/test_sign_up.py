@@ -24,7 +24,17 @@ def sign_up(client=None, **values):
     return (client or APIClient()).post(reverse("api:authentication:account-create"), body, format="json")
 
 
-def test_a_new_account_sees_no_project_before_it_has_a_role(shop):
+def test_a_new_account_creates_a_project_and_owns_it(server):
+    client = APIClient()
+    sign_up(client)
+    assert client.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == ["project:create"]
+    created = client.post(reverse("api:projects:project-create"), {"slug": "mine", "template": "empty"}, format="json")
+    assert created.status_code == 200
+    pat = User.objects.get(email="pat@example.com")
+    assert {"project:delete", "member:write"} <= set(scopes_effective(user=pat, project="mine", environment=""))
+
+
+def test_a_new_account_sees_no_project_of_others_before_it_has_a_role(shop):
     client = APIClient()
     assert sign_up(client).json()["user"]["name"] == "Pat Doe"
     assert client.get(reverse("api:projects:project-list")).json()["projects"] == []
@@ -69,7 +79,7 @@ def test_the_address_of_the_administrator_gives_no_role_away(settings):
     settings.DATENSTRECKE_ADMIN_EMAIL, settings.DATENSTRECKE_ADMIN_PASSWORD = "boss@example.com", "of-the-operator"
     early = APIClient()
     sign_up(early, email="boss@example.com")
-    assert early.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == []
+    assert early.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == ["project:create"]
     call_command("setup")
     boss = User.objects.get(email="boss@example.com")
     assert "instance:admin" in scopes_effective(user=boss, project="", environment="")

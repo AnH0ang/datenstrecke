@@ -134,12 +134,27 @@ def test_a_provider_asks_for_no_second_factor_of_ours(come):
 
 
 @pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
-def test_somebody_new_gets_an_account_without_access(come, provider):
+def test_somebody_new_gets_an_account_that_can_create_projects(come, provider):
     client, end = come(provider, email="Pat@example.com", verified=True)
     assert end == "/inbox"
     session = client.get(reverse("api:authentication:session-get")).json()
     assert (session["user"]["email"], session["user"]["name"]) == ("pat@example.com", "Pat Doe")
-    assert session["instance_scopes"] == []
+    assert session["instance_scopes"] == ["project:create"]
+
+
+@pytest.mark.parametrize("provider", ["oidc", *PUBLIC])
+def test_who_was_added_gets_no_more_than_that(come, provider):
+    """Whoever adds somebody may not be able to create projects, and so must not give that away."""
+    user_create(email="pat@example.com")
+    client, _ = come(provider, verified=True)
+    assert client.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == []
+
+
+def test_a_role_that_was_taken_away_does_not_come_back(come):
+    come(verified=True)
+    User.objects.get().bindings.all().delete()
+    client, _ = come(verified=True)
+    assert client.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == []
 
 
 def test_the_same_address_is_the_same_person_at_every_provider(come):
@@ -203,7 +218,9 @@ class TestClosedSignUp:
         assert come(provider, verified=True)[1] == "/inbox"
 
     def test_the_company_decides_about_its_own_people(self, come):
-        assert come("oidc")[1] == "/inbox"
+        client, end = come("oidc")
+        assert end == "/inbox"
+        assert client.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == []
 
     def test_the_administrator_comes_in_first(self, come):
         assert come("google", email="Boss@example.com", verified=False)[1] == "/sign-in?refused=true"
@@ -215,7 +232,7 @@ def test_the_operator_can_vouch_for_the_provider_of_the_company_only(come, setti
     company["settings"]["verified_email"] = True
     assert come("google", email="boss@example.com")[1] == "/sign-in?refused=true"
     come(email="boss@example.com")
-    assert scopes_effective(user=User.objects.get(), project="", environment="")
+    assert "instance:admin" in scopes_effective(user=User.objects.get(), project="", environment="")
 
 
 @pytest.mark.parametrize("process", ["connect", "redirect", "anything"])
@@ -337,7 +354,7 @@ def test_a_letter_that_becomes_another_one_as_a_small_one_opens_nothing(come):
 def test_nobody_becomes_the_administrator_with_a_new_address_that_looks_like_theirs(come):
     come("google", "stranger@example.com", verified=True)
     assert come("google", "bo\u017fs@example.com", verified=True)[1] == "/sign-in?refused=true"
-    assert not scopes_effective(user=User.objects.get(), project="", environment="")
+    assert "instance:admin" not in scopes_effective(user=User.objects.get(), project="", environment="")
 
 
 class TestSecondFactor:

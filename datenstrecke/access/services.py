@@ -208,6 +208,11 @@ def instance_admin_ensure(*, user: User) -> None:
     binding_set(role=role, project=None, environments=RoleBinding.Environments.ALL, actor=None, user=user)
 
 
+def project_creator_ensure(*, user: User) -> None:
+    role = Role.objects.get(name="project-creator")
+    binding_set(role=role, project=None, environments=RoleBinding.Environments.ALL, actor=None, user=user)
+
+
 @transaction.atomic
 def instance_admin_setup(*, email: str, password: str) -> User:
     """The administrator that the operator configured. Only a password that they have chosen since then wins over the

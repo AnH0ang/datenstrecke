@@ -48,7 +48,7 @@ Names are unique across all flows of a project, so a transform in one flow can r
 
 ## Create a project
 
-In the Studio, click **New project** on the **Projects** page and choose where to start from:
+In the Studio, click **New project** on the **Projects** page and choose where to start from. If you can't click it, ask an administrator for the role [`project-creator`](../self-hosting/access.md#give-access-on-the-instance).
 
 | Start from | Creates |
 | --- | --- |

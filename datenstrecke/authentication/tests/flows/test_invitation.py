@@ -99,6 +99,7 @@ def test_a_person_makes_the_account_with_the_link_in_the_mail(add, mailoutbox):
     assert accept(secret, client).json()["user"]["name"] == "Nina New"
     projects = client.get(reverse("api:projects:project-list")).json()["projects"]
     assert [project["slug"] for project in projects] == ["shop"]
+    assert client.get(reverse("api:authentication:session-get")).json()["instance_scopes"] == []
     assert User.objects.get(email="new@example.com").check_password(PASSWORD)
     entry = AuditEntry.objects.get(operation="invitation_accept")
     assert (entry.principal, entry.project) == ("new@example.com", "shop")

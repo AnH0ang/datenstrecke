@@ -36,6 +36,26 @@ def join(page: Page, link: str) -> None:
     expect(page.get_by_role("heading", name="Projects")).to_be_visible()
 
 
+def test_who_signs_up_creates_a_project(stranger: Page, api: Api) -> None:
+    slug = f"new-{uuid4().hex[:8]}"
+    stranger.goto("/sign-in")
+    stranger.get_by_role("link", name="Sign up").click()
+    stranger.get_by_label("Name").fill("Nina New")
+    stranger.get_by_label("E-mail").fill(f"{slug}@example.com")
+    stranger.get_by_label("Password").fill(PASSWORD)
+    stranger.get_by_role("button", name="Sign up").click()
+    expect(stranger.get_by_text("No projects yet")).to_be_visible()
+
+    stranger.get_by_role("button", name="New project").first.click()
+    stranger.get_by_role("radio", name=re.compile("^Empty")).click()
+    stranger.get_by_label("Key").fill(slug)
+    stranger.get_by_role("button", name="Create project").click()
+    stranger.wait_for_url(f"**/projects/{slug}*")
+    stranger.goto(f"/projects/{slug}/settings/members")
+    expect(stranger.get_by_role("row", name=f"{slug}@example.com")).to_contain_text("admin")
+    api.post(f"/projects/{slug}/delete", {"confirm": slug})
+
+
 def test_somebody_makes_an_account_with_an_invitation(page: Page, stranger: Page) -> None:
     email = f"{uuid4().hex}@example.com"
     page.goto("/access")

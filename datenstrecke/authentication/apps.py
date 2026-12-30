@@ -8,12 +8,17 @@ class AuthenticationConfig(AppConfig):
 
     def ready(self) -> None:
         from allauth.account.signals import user_logged_in as provider_logged_in
+        from allauth.account.signals import user_signed_up as provider_signed_up
         from django.contrib import admin
         from django.contrib.auth.signals import user_logged_in
 
         from datenstrecke.authentication import schema  # noqa: F401
         from datenstrecke.authentication.forms import AdminSignInForm
-        from datenstrecke.authentication.services.accounts import provider_claims_apply, sign_in_record
+        from datenstrecke.authentication.services.accounts import (
+            provider_claims_apply,
+            sign_in_record,
+            sign_up_complete,
+        )
 
         admin.site.login_form = AdminSignInForm
 
@@ -25,5 +30,10 @@ class AuthenticationConfig(AppConfig):
         def on_provider_sign_in(sender: Any, user: Any, sociallogin: Any, **kwargs: Any) -> None:
             provider_claims_apply(user=user, login=sociallogin)
 
+        # Only for an account that did not exist before. Somebody who was added has one already.
+        def on_provider_sign_up(sender: Any, user: Any, **kwargs: Any) -> None:
+            sign_up_complete(user=user)
+
         user_logged_in.connect(on_sign_in, weak=False, dispatch_uid="datenstrecke_sign_in")
         provider_logged_in.connect(on_provider_sign_in, weak=False, dispatch_uid="datenstrecke_provider_sign_in")
+        provider_signed_up.connect(on_provider_sign_up, weak=False, dispatch_uid="datenstrecke_provider_sign_up")

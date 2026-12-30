@@ -6,8 +6,8 @@ paths:
   /account/create:
     post:
       operationId: account_create
-      description: Sign up and in with a password. The account sees no project until
-        somebody gives it a role.
+      description: Sign up and in with a password. The account can create projects,
+        and sees those of others once it has a role.
       tags:
       - authentication
       requestBody:

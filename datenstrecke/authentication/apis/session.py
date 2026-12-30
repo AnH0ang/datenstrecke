@@ -142,7 +142,7 @@ class SessionConfirmApi(BaseApi):
 
 
 class AccountCreateApi(BaseApi):
-    """Sign up and in with a password. The account sees no project until somebody gives it a role."""
+    """Sign up and in with a password. The account can create projects, and sees those of others once it has a role."""
 
     public = True
     throttle_classes = [ClientThrottle]

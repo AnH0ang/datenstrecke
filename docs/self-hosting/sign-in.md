@@ -87,7 +87,7 @@ The sign-in page then shows a button for each provider.
 
 !!! note
 
-    Anybody can have an account at these providers, so anybody who reaches the Studio can sign in, unless you [close the sign-up](#decide-who-can-make-an-account). A new account sees no project until somebody gives it a role. To let in only the people of your Google Workspace organization, set the audience of the Google application to **Internal**.
+    Anybody can have an account at these providers, so anybody who reaches the Studio can sign in, unless you [close the sign-up](#decide-who-can-make-an-account). A new account can create projects, and sees no project of others until somebody gives it a role. To let in only the people of your Google Workspace organization, set the audience of the Google application to **Internal**.
 
 These providers differ from an identity provider of your own in two ways:
 
@@ -102,7 +102,7 @@ With any provider, there's nothing to create by hand:
 
 - **Accounts.** A person gets an account when they sign in for the first time. Their email address identifies them, so somebody who uses the same verified address at two providers has one account.
 - **Groups.** The groups of a person come from the `groups` claim of your identity provider and are updated each time that they sign in through it. You can give a role to a group in a project or on the instance. See [Members and roles](../manage/members.md#groups).
-- **Access.** A new account has no access. Somebody must give the person, or one of their groups, a role.
+- **Access.** A new account sees no project until somebody gives the person, or one of their groups, a role. If the sign-up is open, it can [create projects of its own](#what-a-new-account-can-do).
 
 To give a role to somebody before their first sign-in, add them by their email address.
 Their first sign-in opens that account only if the provider verified the address. Otherwise, the sign-in page says that they weren't let in.
@@ -119,9 +119,9 @@ If a person had a password before, it stops working when they sign in through a 
 
 | Somebody whom nobody added | Open | Closed |
 | --- | --- | --- |
-| Uses the sign-up form, which only exists without a provider | Gets an account | The form and its link are gone, and the API refuses |
-| Signs in with Google, GitHub, or GitLab | Gets an account | Isn't let in |
-| Signs in through your identity provider | Gets an account | Gets an account, because the provider decides who belongs to your company |
+| Uses the sign-up form, which only exists without a provider | Gets an account that can create projects | The form and its link are gone, and the API refuses |
+| Signs in with Google, GitHub, or GitLab | Gets an account that can create projects | Isn't let in |
+| Signs in through your identity provider | Gets an account that can create projects | Gets an account without a role, because the provider decides who belongs to your company |
 
 People who were added as a member come in either way, and so does the first administrator.
 
@@ -134,6 +134,16 @@ Existing accounts stay as they are. To close the sign-up of a running installati
 ```bash title=".env"
 DATENSTRECKE_SIGN_UP=false
 ```
+
+### What a new account can do
+
+While the sign-up is open, everybody who makes an account gets the role `project-creator` on the instance. They can create projects, and become the `admin` of each one. They see no project of others until somebody gives them a role in it.
+
+People whom somebody added get only the roles that they were given. The same is true for accounts that were made with version 0.5.0 or earlier, and for people who come through your identity provider while the sign-up is closed. To let them create projects, give them or one of their groups the role `project-creator` on the [**Access** page](access.md#give-access-on-the-instance). To take it away from somebody, remove it there. It doesn't come back at their next sign-in.
+
+!!! warning
+
+    Whoever can create a project can run Python code on your workers, and that code can open whatever a worker can reach, such as the snapshots of other projects. They can also use what is shared with every project on the server. So open the sign-up only if you trust everybody who can reach the Studio. [Pools](pools.md) don't protect you here, because a flow chooses its pool itself.
 
 ## The first administrator
 
@@ -156,7 +166,7 @@ DATENSTRECKE_PASSWORD_SIGN_IN=true
 
 People come in when a member adds them. They get a link with which they choose a password, by email or from that member. See [Invite somebody without an account](../manage/members.md#invite-somebody-without-an-account).
 
-Without a provider, the sign-in page can also link to a sign-up form, where anyone who reaches the Studio can create an account. A new account sees no project until somebody gives it a role. [Close the form](#decide-who-can-make-an-account) on a server that other people can reach.
+Without a provider, the sign-in page can also link to a sign-up form, where anyone who reaches the Studio can create an account and then [create projects](#what-a-new-account-can-do). [Close the form](#decide-who-can-make-an-account) on a server that other people can reach.
 
 !!! warning
 

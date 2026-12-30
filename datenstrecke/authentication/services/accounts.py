@@ -7,7 +7,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 
 from datenstrecke.access.selectors import instance_admin_known
-from datenstrecke.access.services import access_revoke, audit_record, instance_admin_ensure
+from datenstrecke.access.services import access_revoke, audit_record, instance_admin_ensure, project_creator_ensure
 from datenstrecke.authentication.models import SecondFactor
 from datenstrecke.authentication.selectors import address_denied, sign_up_open
 from datenstrecke.common.utils import email_normalize
@@ -18,13 +18,23 @@ from datenstrecke.users.services import group_sync, user_create, user_name_set, 
 
 @transaction.atomic
 def account_create(*, name: str, email: str, password: str) -> User:
-    """Sign up. The account sees no project until somebody gives it a role."""
+    """Sign up. The account can create projects, and sees those of others once somebody gives it a role."""
     if not sign_up_open():
         raise ApplicationError("Nobody can sign up here. Ask an administrator for an invitation", code="sign_up_closed")
     person = User(username=email, email=email)
     user_name_set(user=person, name=name)
     validate_password(password, user=person)
-    return user_create(name=name, email=email, password=password)
+    user = user_create(name=name, email=email, password=password)
+    sign_up_complete(user=user)
+    return user
+
+
+@transaction.atomic
+def sign_up_complete(*, user: User) -> None:
+    """What somebody gets who makes an account without having been added, whatever the way: they can create projects.
+    With the sign-up closed, only the people of the company still come like this, and an administrator decides."""
+    if settings.DATENSTRECKE_SIGN_UP:
+        project_creator_ensure(user=user)
 
 
 @transaction.atomic

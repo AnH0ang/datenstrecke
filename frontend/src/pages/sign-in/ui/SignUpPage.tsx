@@ -21,7 +21,7 @@ export function SignUpPage() {
     onSubmit: ({ value }) => signUp.mutate({ body: value }),
   });
   return (
-    <Entrance title="Sign up" description="You see a project once somebody gives you a role in it.">
+    <Entrance title="Sign up" description="Create projects of your own, and see those of others once they add you.">
       <Form form={form}>
         <FieldGroup>
           {FIELDS.map(({ name, check, ...input }) => (

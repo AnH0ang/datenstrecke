@@ -19,7 +19,7 @@ A role that you give here counts in every project. Two preset roles are meant fo
 
 | Role | Can |
 | --- | --- |
-| `project-creator` | Create projects. The creator of a project becomes its `admin`. |
+| `project-creator` | Create projects. The creator of a project becomes its `admin`. If the sign-up is open, everybody who [makes an account](sign-in.md#what-a-new-account-can-do) gets this role. |
 | `instance-admin` | Everything, on the instance and in every project. |
 
 Give `instance-admin` to few people. The first administrator gets it through `DATENSTRECKE_ADMIN_EMAIL`. See [Sign-in](sign-in.md#the-first-administrator).
