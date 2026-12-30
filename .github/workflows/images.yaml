@@ -1,26 +1,67 @@
 name: Images
-# The Release workflow starts it on the tag of a new release.
+# Every commit on main becomes an image. The Release workflow starts it once more on the tag of a new release, and only that
+# run gives the image a version and latest. A pull request only shows that the image still builds.
 on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .dockerignore
+      - .github/workflows/images.yaml
+      - Dockerfile
+      - README.md
+      - config/**
+      - datenstrecke/**
+      - examples/**
+      - frontend/**
+      - manage.py
+      - pyproject.toml
+      - uv.lock
   workflow_dispatch:
 
 permissions: {}
 
+# A new push replaces the run of its pull request. On main and on a tag, each run is a group of its own, so every commit
+# gets its image.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # Whoever re-runs the workflow of an old release must not take latest back from the newest one.
+  newest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # reads the releases
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - run: echo "tag=$(gh release view --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+        id: release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+
   # Docker's own workflow: a native runner for each platform, one manifest for both, and signed attestations.
   build:
-    if: github.ref_type == 'tag'
+    needs: newest
     permissions:
       contents: read
-      id-token: write # signs the attestations
+      id-token: write # signs the attestations and the cache
       packages: write # pushes to ghcr.io
-    uses: docker/github-builder/.github/workflows/build.yml@v1
+    uses: docker/github-builder/.github/workflows/build.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
     with:
       platforms: linux/amd64,linux/arm64
       output: image
-      push: true
+      push: ${{ github.ref_type == 'tag' || github.ref == 'refs/heads/main' }}
       sbom: true
+      cache: true # commits with the same lockfile share the layer with the dependencies, which is by far the largest
       meta-images: ghcr.io/anh0ang/datenstrecke
-      meta-tags: type=semver,pattern={{raw}} # the tag of the release, and latest
+      meta-tags: |
+        type=sha,enable=${{ github.ref_type != 'tag' }}
+        type=semver,pattern={{raw}}
+      meta-flavor: latest=${{ github.ref_name == needs.newest.outputs.tag }}
       set-meta-labels: true
     secrets:
       registry-auths: |
@@ -32,19 +73,23 @@ jobs:
   # one, with the passwords filled in, so that it starts without a .env file. Only its port stays a variable.
   compose:
     needs: build
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write # adds the file to the release
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-compose-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
         with:
           version: latest # without it, the action keeps the runner's own Compose, which doesn't know pre_start
       - run: |
+          # shellcheck disable=SC2016 # the variable belongs into the file, for the person who starts it
           docker compose -f docker-compose.yml -f docker-compose.local.yml config |
             sed -E 's#(published: "|http://localhost:)8080#\1${DATENSTRECKE_PORT:-8080}#' > "$RUNNER_TEMP/docker-compose.local.yml"
-          grep -q 'published: "${DATENSTRECKE_PORT:-8080}"' "$RUNNER_TEMP/docker-compose.local.yml"
+          grep -q 'published: .*DATENSTRECKE_PORT' "$RUNNER_TEMP/docker-compose.local.yml"
         env:
           DJANGO_SECRET_KEY: only-for-this-computer
           POSTGRES_PASSWORD: datenstrecke

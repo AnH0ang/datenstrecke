@@ -136,7 +136,7 @@ imports *args:
 
 # Check lint, types, imports and formatting, and that no function or class is private, as CI does
 [group('lint')]
-verify: lint typecheck imports verify-chart
+verify: lint typecheck imports verify-chart verify-workflows
     uv run --no-sync ruff format --check
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
 
@@ -146,6 +146,12 @@ verify-chart:
     helm lint --strict --quiet ./helm
     set -o pipefail; helm template datenstrecke ./helm | kubeconform -strict
     set -o pipefail; helm template datenstrecke ./helm --values helm/ci/all.yaml | kubeconform -strict -skip HTTPRoute
+
+# Check the workflows of GitHub for mistakes and for holes in their security
+[group('lint')]
+verify-workflows:
+    actionlint
+    zizmor --offline --quiet .github
 
 # --- test ---------------------------------------------------------------
 
