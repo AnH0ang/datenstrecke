@@ -22,7 +22,7 @@ export function Screenshot({ picture, alt, crop = WHOLE, className, first = fals
           loading="lazy"
           fetchPriority={first ? "high" : "auto"}
           decoding="async"
-          className={cn("h-auto max-w-none min-w-lg", mode === "dark" ? "hidden dark:block" : "dark:hidden")}
+          className={cn("h-auto max-w-none", mode === "dark" ? "hidden dark:block" : "dark:hidden")}
           style={{ width: share(1 / crop.width), transform: `translate(-${share(crop.left)}, -${share(crop.top)})` }}
         />
       ))}

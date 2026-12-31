@@ -38,7 +38,7 @@ export function Line() {
               picture={picture}
               alt={alt}
               crop={crop}
-              className="col-span-full aspect-4/3 shadow-lg sm:aspect-3/2 lg:col-span-1"
+              className="col-span-full aspect-3/2 shadow-lg lg:col-span-1"
             />
           </li>
         ))}

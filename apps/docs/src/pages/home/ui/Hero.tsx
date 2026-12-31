@@ -39,7 +39,7 @@ export function Hero() {
           first
           picture={{ light: flow, dark: flowDark }}
           alt="The Studio with a flow on its canvas: tables in green, the steps between them in white, a model in pink. Beside it are the settings of the selected table."
-          className="mt-12 aspect-4/3 rounded-b-none border-b-0 shadow-xl sm:aspect-2/1"
+          className="mt-12 aspect-3/2 rounded-b-none border-b-0 shadow-xl sm:aspect-2/1"
         />
       </div>
     </section>
