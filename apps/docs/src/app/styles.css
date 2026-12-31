@@ -1,0 +1,110 @@
+@import "@datenstrecke/ui/styles.css";
+@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/preset.css";
+@import "fumadocs-openapi/css/preset.css";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/geist-mono";
+
+:root {
+  --sans: "DM Sans Variable";
+  --mono: "Geist Mono Variable";
+}
+
+/* The blue of the Studio is a fill. Text in it, such as the page that is open, needs the darker one to be readable. */
+:root,
+.dark {
+  --color-fd-primary: var(--info-ink);
+  --color-fd-primary-foreground: var(--background);
+}
+
+/* The frame of the site: solid areas with a line between them, like in the Studio. */
+#nd-subnav,
+#nd-nav > nav,
+[data-toc-popover] > * {
+  background-color: var(--background);
+  backdrop-filter: none;
+}
+#nd-sidebar-mobile {
+  background-color: var(--sidebar);
+}
+#nd-sidebar {
+  border-inline-end: var(--line) solid var(--sidebar-border);
+}
+#nd-sidebar [data-active="true"],
+#nd-sidebar-mobile [data-active="true"] {
+  @apply font-semibold shadow-sm on-main outline-(length:--line) -outline-offset-2 outline-border;
+  &::before {
+    display: none;
+  }
+  /* Such as the method of an operation, which has a color of its own. */
+  & * {
+    color: inherit;
+  }
+}
+
+/* The start page. */
+@utility wrap {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: --spacing(5);
+  @variant sm {
+    padding-inline: --spacing(8);
+  }
+}
+/* The logo stands above the headline. */
+#nd-nav > nav > div {
+  @apply wrap;
+}
+@utility title {
+  font-size: var(--text-4xl);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  @variant sm {
+    font-size: var(--text-5xl);
+  }
+}
+
+/* A stop on the line, and the wire from its tile to the next one. The wire runs behind the tiles and the pictures. */
+.stop:not(:last-child) {
+  padding-bottom: --spacing(20);
+  @variant lg {
+    padding-bottom: --spacing(28);
+  }
+}
+.stop:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: --spacing(6);
+  left: calc(--spacing(6) - 1.5px);
+  width: 3px;
+  height: 100%;
+  background: var(--wire);
+}
+
+/* The rail with its sleepers, on which the dog of the footer stands. It wags when the pointer is on it. */
+@utility rails {
+  height: --spacing(2);
+  border-top: var(--line) solid var(--wire);
+  background: repeating-linear-gradient(to right, var(--wire) 0 --spacing(2), transparent 0 --spacing(6));
+  @variant md {
+    height: --spacing(3.5);
+    border-top-width: 4px;
+    background: repeating-linear-gradient(to right, var(--wire) 0 --spacing(4), transparent 0 --spacing(12));
+  }
+}
+.tail {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    svg:hover > g & {
+      animation: wag 0.28s ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes wag {
+  to {
+    rotate: 28deg;
+  }
+}

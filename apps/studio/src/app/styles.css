@@ -1,0 +1,45 @@
+@layer theme, base, xyflow, grid, components, utilities;
+
+@import "@datenstrecke/ui/styles.css";
+@import "@xyflow/react/base.css" layer(xyflow);
+@import "react-grid-layout/css/styles.css" layer(grid);
+@import "./fonts.css";
+@import "./report.css";
+
+/* What is laid out in pixels, such as the cards of a flow, keeps its text and its room, or they would not fit. */
+@utility in-pixels {
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+}
+.react-flow__viewport {
+  @apply in-pixels;
+}
+
+/* Two files of Monaco set this margin, one of them to none, and which one is last changes with the build. */
+.monaco-hover p + p {
+  margin-top: 8px;
+}
+
+/* A chart is drawn for the width of the screen. On paper it takes the width of its place. */
+@media print {
+  [data-slot="chart"],
+  .recharts-responsive-container,
+  .recharts-responsive-container > div,
+  .recharts-wrapper,
+  .recharts-surface,
+  svg[data-plot] {
+    width: 100% !important;
+    height: auto !important;
+  }
+  /* Browsers leave out what they take for a background, such as the colors of a legend. */
+  [data-slot="chart"] {
+    print-color-adjust: exact;
+  }
+  .recharts-legend-wrapper {
+    left: 0 !important;
+    width: 100% !important;
+  }
+}

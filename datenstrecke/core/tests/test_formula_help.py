@@ -8,7 +8,7 @@ from typing import Any
 import polars as pl
 import pytest
 
-HELP = Path(__file__).parents[3] / "frontend/src/widgets/node-form/model/functions.json"
+HELP = Path(__file__).parents[3] / "apps/studio/src/widgets/node-form/model/functions.json"
 ROWS = pl.LazyFrame({"amount": [10, 20, 60], "plan": ["basic", "pro", "pro"]})
 EXAMPLES = [
     (group["title"], item["example"], item["result"])

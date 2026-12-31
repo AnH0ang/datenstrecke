@@ -5,7 +5,7 @@ import pytest
 from config.env import BASE_DIR
 from datenstrecke.assistant.tools import TOOLS
 
-STUDIO = (BASE_DIR / "frontend/src/widgets/assistant/model/tools.ts").read_text()
+STUDIO = (BASE_DIR / "apps/studio/src/widgets/assistant/model/tools.ts").read_text()
 
 
 @pytest.mark.parametrize("tool", TOOLS, ids=lambda tool: tool.label())

@@ -1,0 +1,81 @@
+---
+title: "Welcome to datenstrecke"
+description: "The low-code studio for Polars pipelines and machine learning, with every step in git."
+icon: House
+---
+
+import { BookOpen, BrainCircuit, ChartColumn, CircleCheckBig, Fingerprint, FolderGit2, GitBranch, GitCompare, MousePointerClick, PencilRuler, Play, Server, Sheet, Terminal, Workflow } from "lucide-react";
+
+datenstrecke builds data pipelines and machine learning models from files that you keep in git.
+You describe a pipeline as a flow of datasets and transforms in YAML, add Python where YAML isn't enough, and let the engine work out what to run.
+
+![The Studio with the flow of the churn example: datasets and transforms on the canvas, and the inspector of the selected node](images/flow-canvas.png)
+
+Three ideas carry the rest of this documentation:
+
+- **A project is a git repository.** It holds flows in YAML, Python functions, and marimo notebooks. The Studio, the command line, and a text editor all work on the same files.
+- **A flow is a graph of datasets and transforms.** A dataset holds a result: a table, a model, or an evaluation. A transform reads datasets and writes datasets. The graph follows from the inputs and outputs that each transform names.
+- **Every result is a snapshot.** The engine identifies a snapshot by a fingerprint of everything it was made from. A build runs only what changed, and a branch shares every snapshot that it didn't touch.
+
+## Get started
+
+A demo of the Studio runs at [demo.datenstrecke.com](https://demo.datenstrecke.com). Anybody can sign up there, and look around in a demo project or start one of their own.
+To try everything right away, start with a quickstart:
+
+<Cards>
+<Card icon={<MousePointerClick />} title="Quickstart in the Studio" href="/docs/quickstart">
+Start the Studio with one command, and build your first flow in the browser.
+</Card>
+<Card icon={<Terminal />} title="Quickstart on a laptop" href="/docs/quickstart-cli">
+Create a project folder and build it with the command line. No server needed.
+</Card>
+<Card icon={<GitCompare />} title="Coming from KNIME" href="/docs/guides/coming-from-knime">
+Find the counterpart of each node, and run pipelines on a schedule.
+</Card>
+<Card icon={<Sheet />} title="Coming from Excel" href="/docs/guides/coming-from-excel">
+Turn a workbook that you update by hand into a flow.
+</Card>
+</Cards>
+
+## Learn the concepts
+
+<Cards>
+<Card icon={<FolderGit2 />} title="Projects" href="/docs/concepts/projects">
+See which files make up a project and what each one is for.
+</Card>
+<Card icon={<Workflow />} title="Flows and nodes" href="/docs/concepts/flows-and-nodes">
+Learn what datasets and transforms are and how ports connect them.
+</Card>
+<Card icon={<Fingerprint />} title="Snapshots and builds" href="/docs/concepts/snapshots">
+Understand why a build skips work that is already done.
+</Card>
+<Card icon={<GitBranch />} title="Branches and environments" href="/docs/concepts/environments">
+Work on a branch without touching production data.
+</Card>
+</Cards>
+
+## Explore the product
+
+<Cards>
+<Card icon={<PencilRuler />} title="Build flows" href="/docs/build/edit-flows">
+Edit a flow on the canvas, in forms, or as YAML.
+</Card>
+<Card icon={<CircleCheckBig />} title="Check your data" href="/docs/build/checks">
+Stop bad data before it reaches the transforms that read it.
+</Card>
+<Card icon={<ChartColumn />} title="Explore data" href="/docs/operate/explore-data">
+Filter rows, draw charts, find correlations, and query every dataset with SQL.
+</Card>
+<Card icon={<BrainCircuit />} title="Train models" href="/docs/models/train">
+Compare algorithms, evaluate the best one, and keep its versions.
+</Card>
+<Card icon={<Play />} title="Run and publish" href="/docs/operate/builds">
+Plan a build, review a branch, and publish it to production.
+</Card>
+<Card icon={<Server />} title="Self-host" href="/docs/self-hosting/docker-compose">
+Run datenstrecke on your own server with Docker Compose, or on Kubernetes.
+</Card>
+<Card icon={<BookOpen />} title="Reference" href="/docs/reference/transforms">
+Look up every field of every dataset, transform, op, check, and command.
+</Card>
+</Cards>

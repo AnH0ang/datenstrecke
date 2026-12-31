@@ -31,13 +31,14 @@ services:
       target: studio-dev
     restart: unless-stopped
     volumes:
-      - node-modules:/studio/node_modules
+      - node-modules:/repo/node_modules
     develop:
       watch:
-        - { action: sync, path: ./frontend/src, target: /studio/src, ignore: ["shared/api/generated"] }
-        - { action: sync+restart, path: ./frontend/openapi.yaml, target: /studio/openapi.yaml }
-        - { action: sync+restart, path: ./frontend/vite.config.ts, target: /studio/vite.config.ts }
-        - { action: rebuild, path: ./frontend/package.json }
+        - { action: sync, path: ./apps/studio/src, target: /repo/apps/studio/src }
+        - { action: sync, path: ./packages/ui/src, target: /repo/packages/ui/src }
+        - { action: sync+restart, path: ./packages/api-client/openapi.yaml, target: /repo/packages/api-client/openapi.yaml }
+        - { action: sync+restart, path: ./apps/studio/vite.config.ts, target: /repo/apps/studio/vite.config.ts }
+        - { action: rebuild, path: ./pnpm-lock.yaml }
 
   api:
     image: ${COMPOSE_PROJECT_NAME:-datenstrecke}-server

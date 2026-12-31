@@ -1,0 +1,36 @@
+/* What the appearance settings change besides colours and typefaces. */
+:root {
+  --radius: 5px;
+  --line: 2px;
+  --shade: var(--border);
+  /* How far a button sinks into its shadow. */
+  --press: 3px;
+}
+
+[data-corners="square"] {
+  --radius: 0px;
+}
+[data-corners="round"] {
+  --radius: 12px;
+}
+
+[data-outlines="fine"] {
+  --line: 1px;
+  --shade: color-mix(in oklab, var(--border) 16%, transparent);
+  --press: 1px;
+}
+
+/* Every length of Tailwind follows the size of the text, so the room around it grows along. */
+[data-text-size="small"] {
+  font-size: 87.5%;
+}
+[data-text-size="large"] {
+  font-size: 112.5%;
+}
+[data-text-size="larger"] {
+  font-size: 125%;
+}
+
+[data-density="compact"] {
+  --spacing: 0.21875rem;
+}

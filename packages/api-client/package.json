@@ -1,0 +1,21 @@
+{
+  "name": "@datenstrecke/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./generated/index.ts",
+    "./client": "./generated/client.gen.ts",
+    "./react-query": "./generated/@tanstack/react-query.gen.ts",
+    "./openapi.yaml": "./openapi.yaml"
+  },
+  "scripts": {
+    "generate": "openapi-ts"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@tanstack/react-query": "catalog:"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "catalog:"
+  }
+}

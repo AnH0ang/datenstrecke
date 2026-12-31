@@ -1,0 +1,16 @@
+{
+  "title": "Run and publish",
+  "icon": "Play",
+  "pages": [
+    "builds",
+    "datasets",
+    "explore-data",
+    "compare-data",
+    "share-data",
+    "reports",
+    "publish",
+    "triggers",
+    "approvals",
+    "notifications"
+  ]
+}

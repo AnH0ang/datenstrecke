@@ -1,0 +1,10 @@
+{
+  "title": "Concepts",
+  "icon": "Lightbulb",
+  "pages": [
+    "projects",
+    "flows-and-nodes",
+    "snapshots",
+    "environments"
+  ]
+}

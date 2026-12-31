@@ -1,0 +1,23 @@
+{
+  "name": "@datenstrecke/config",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.json": "./tsconfig.json",
+    "./oxfmt": "./oxfmt.ts",
+    "./oxlint": "./oxlint.ts",
+    "./steiger": "./steiger.ts"
+  },
+  "scripts": {
+    "format": "oxfmt -c oxfmt.ts",
+    "format:check": "oxfmt -c oxfmt.ts --check"
+  },
+  "dependencies": {
+    "@feature-sliced/steiger-plugin": "^0.9.0",
+    "eslint-plugin-better-tailwindcss": "catalog:"
+  },
+  "devDependencies": {
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:"
+  }
+}

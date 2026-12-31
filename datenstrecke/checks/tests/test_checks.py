@@ -182,7 +182,7 @@ def test_a_failure_never_looks_like_a_pass() -> None:
      (1234567.8, "1,234,568"), (100, "100"), (0, "0"), (-2.5, "-2.5")],
 )  # fmt: skip
 def test_a_number_is_rounded_as_the_studio_does(value: float, text: str) -> None:
-    # The same numbers are in `frontend/src/shared/lib/format.test.ts`, because a chart names the bounds as well.
+    # The same numbers are in `apps/studio/src/shared/lib/format.test.ts`, because a chart names the bounds as well.
     assert figure(value) == text
 
 

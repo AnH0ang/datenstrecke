@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  "tasks": {
+    // Code that is written from another file, such as the API client from the schema. Everything below needs it.
+    "generate": { "outputs": ["generated/**"] },
+    "build": { "dependsOn": ["^generate", "^build"], "outputs": ["dist/**"] },
+    "dev": { "dependsOn": ["^generate"], "cache": false, "persistent": true },
+    "test": { "dependsOn": ["^generate"] },
+    "lint": { "dependsOn": ["^generate"] },
+    "typecheck": { "dependsOn": ["^generate"] },
+    "layers": {},
+    "messages:check": {},
+    "format:check": {},
+    "format": { "cache": false }
+  }
+}

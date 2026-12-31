@@ -1,0 +1,26 @@
+{
+  "title": "Reference",
+  "icon": "BookOpen",
+  "pages": [
+    "---Project files---",
+    "manifest",
+    "datasets",
+    "transforms",
+    "ops",
+    "checks",
+    "reports",
+    "expressions",
+    "connections",
+    "file-formats",
+    "---Tools---",
+    "cli",
+    "python-api",
+    "http-api",
+    "api",
+    "mcp",
+    "---Access---",
+    "scopes",
+    "---Releases---",
+    "changelog"
+  ]
+}

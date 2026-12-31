@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 REPOSITORY = Path(__file__).parents[3]
-PAGE = REPOSITORY / "docs/build/plugins.md"
+PAGE = REPOSITORY / "apps/docs/content/docs/build/plugins.md"
 RUN = "from datenstrecke.cli.main import main; main()"
 DESCRIBE = """
 import json
