@@ -1,0 +1,7 @@
+@import "@datenstrecke/ui/styles.css";
+@import "@fontsource-variable/dm-sans";
+
+:root {
+  --sans: "DM Sans Variable";
+  --mono: "SF Mono";
+}

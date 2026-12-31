@@ -23,6 +23,7 @@
       "extra-files": [
         { "type": "generic", "path": "docker-compose.yml" },
         { "type": "generic", "path": "helm/Chart.yaml" },
+        { "type": "json", "path": "apps/desktop/package.json", "jsonpath": "$.version" },
         {
           "type": "toml",
           "path": "uv.lock",

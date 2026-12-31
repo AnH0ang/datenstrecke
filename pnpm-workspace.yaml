@@ -29,6 +29,7 @@ catalog:
   vite: ^8.4.6
   vitest: ^5.1.2
   yaml: ^2.9.1
-# It only prints an advertisement.
+# The first only prints an advertisement, and the second makes installers for Windows, which the desktop app has none of.
 allowBuilds:
   core-js: false
+  electron-winstaller: false
