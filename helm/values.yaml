@@ -7,7 +7,7 @@ host: localhost
 existingSecret: datenstrecke
 
 # More environment variables of the API and the workers, without the secret ones. They win over what the chart sets.
-# https://anh0ang.github.io/datenstrecke/docs/self-hosting/configuration/
+# https://datenstrecke.com/docs/self-hosting/configuration/
 config: {}
   # DATENSTRECKE_ADMIN_EMAIL: you@example.com
   # DATENSTRECKE_PASSWORD_SIGN_IN: "true"

@@ -1,5 +1,5 @@
 /** Where GitHub Pages serves the site. */
-export const SITE = "https://anh0ang.github.io";
+export const SITE = "https://datenstrecke.com";
 export const REPOSITORY = "https://github.com/AnH0ang/datenstrecke";
 export const DEMO = "https://demo.datenstrecke.com";
 export const DOCS = "/docs";

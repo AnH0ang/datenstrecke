@@ -19,4 +19,4 @@ class Release(BaseModel):
     def guide(self) -> str:
         """The page that says how to update this installation. Kubernetes tells every container that it runs there."""
         page = "kubernetes" if "KUBERNETES_SERVICE_HOST" in os.environ else "docker-compose"
-        return f"https://anh0ang.github.io/datenstrecke/docs/self-hosting/{page}/#update"
+        return f"https://datenstrecke.com/docs/self-hosting/{page}/#update"

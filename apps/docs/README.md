@@ -1,6 +1,6 @@
 # Website and documentation
 
-The site <https://anh0ang.github.io/datenstrecke/>, built with [Fumadocs](https://www.fumadocs.dev) on [TanStack Start](https://tanstack.com/start). The start page shows the product, and the user documentation is below `/docs`.
+The site <https://datenstrecke.com/>, built with [Fumadocs](https://www.fumadocs.dev) on [TanStack Start](https://tanstack.com/start). The start page shows the product, and the user documentation is below `/docs`.
 
 | Path                                         | What it holds                                                                                               |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -18,7 +18,7 @@ The site <https://anh0ang.github.io/datenstrecke/>, built with [Fumadocs](https:
 just docs
 ```
 
-The preview opens at `http://localhost:5174/datenstrecke/docs/` and reloads when a file changes. The search works in the built site as well as here. Before you commit, build the site. The build fails on a link to a page, a heading or a picture that doesn't exist:
+The preview opens at `http://localhost:5174/docs/` and reloads when a file changes. The search works in the built site as well as here. Before you commit, build the site. The build fails on a link to a page, a heading or a picture that doesn't exist:
 
 ```bash
 just docs-build
@@ -63,7 +63,9 @@ Every page becomes a file while the site is built, so there is no server. That i
 
 Until version 0.6, the pages had no `/docs` in their address. The site still has a small page at each of these addresses that leads on, because the Studio, the command line, and the page on PyPI of these versions link there.
 
-If the repository gets another name, or the site a domain of its own, change `base` in `vite.config.ts`, `src/shared/config/site.ts`, and `scripts/check-links.ts`.
+The site has its own domain, `datenstrecke.com`. The domain is set in **Settings** > **Pages** of the repository, not by a `CNAME` file, which GitHub ignores for sites that a workflow publishes. Its DNS records are at Cloudflare: the apex has the four `A` and four `AAAA` records of GitHub Pages, and `www` is a `CNAME` for `anh0ang.github.io`. Leave the proxy of Cloudflare off for them, because GitHub renews the certificate itself. The old addresses below `https://anh0ang.github.io/datenstrecke/` lead to the domain.
+
+For another domain, change `src/shared/config/site.ts` and `scripts/check-links.ts` too.
 
 ## Screenshots
 
