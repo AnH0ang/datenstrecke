@@ -13,7 +13,9 @@ export const reportsOf = (project: string) => reportListOptions({ path: { projec
 /** Where a step is in a project. */
 export function addressOf({ step }: Stop, project: string, subjects: Subjects) {
   const { page, search } = step.place(subjects);
-  return { to: `/projects/${encodeURIComponent(project)}${page}`, search: { env: "prod", ...search } };
+  // Where the canvas has no room beside it, the settings of a card open over the page, and over the step as well.
+  const narrow = window.matchMedia("(max-width: 1023px)").matches && { node: undefined };
+  return { to: `/projects/${encodeURIComponent(project)}${page}`, search: { env: "prod", ...search, ...narrow } };
 }
 
 async function subjectsRead(client: QueryClient, project: string): Promise<Subjects> {

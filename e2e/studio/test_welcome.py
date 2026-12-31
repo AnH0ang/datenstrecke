@@ -40,8 +40,14 @@ def demo(newcomer: Page, api: Api) -> Iterator[Page]:
 
 
 def guide(page: Page) -> Locator:
-    """The step of the guide that shows now, below the page."""
+    """The card with the step of the guide that shows now."""
     return page.get_by_role("region", name="Guide")
+
+
+APART = """([a, b]) => {
+  const [card, other] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+  return card.right <= other.left || other.right <= card.left || card.bottom <= other.top || other.bottom <= card.top;
+}"""
 
 
 def test_somebody_who_signs_up_starts_a_project(newcomer: Page, api: Api) -> None:
@@ -87,18 +93,53 @@ def test_a_page_without_data_has_a_picture_until_it_is_built(demo: Page) -> None
     expect(demo.get_by_text("roc_auc, validation")).to_be_visible()
 
 
+def test_a_card_stands_beside_what_it_explains(demo: Page) -> None:
+    step = guide(demo)
+    build = demo.get_by_role("main").get_by_role("button", name="Build", exact=True)
+    for _ in range(2):
+        step.get_by_role("button", name="Next", exact=True).click()
+    expect(build).to_be_visible()
+    # It glides there.
+    demo.wait_for_function(APART, arg=[step.element_handle(), build.element_handle()])
+    expect(step).to_have_attribute("data-corner", "false")
+    # It has gone to another place with the next page, and the page can be used around it.
+    step.get_by_role("button", name="Next", exact=True).click()
+    run = demo.get_by_role("table").get_by_role("link").first
+    expect(run).to_be_visible()
+    run.click()
+    expect(demo).to_have_url(re.compile(r"/runs/\w+"))
+    # Next to nothing that it explains, it goes to the corner.
+    expect(step).to_have_attribute("data-corner", "true")
+
+
+def test_nothing_covers_the_guide_on_a_phone(demo: Page) -> None:
+    demo.set_viewport_size({"width": 390, "height": 844})
+    step = guide(demo)
+    forward = step.get_by_role("button", name="Next", exact=True)
+    expect(forward).to_be_visible()
+    while forward.count():
+        title = step.get_by_role("heading").inner_text()
+        # Playwright clicks only what nothing else covers.
+        forward.click()
+        expect(step.get_by_role("heading")).not_to_have_text(title)
+    expect(step.get_by_role("button", name="Done")).to_be_in_viewport(ratio=1)
+
+
 def test_the_guide_stays_until_somebody_closes_it(demo: Page) -> None:
     step = guide(demo)
     for _ in range(2):
         step.get_by_role("button", name="Next", exact=True).click()
     expect(step.get_by_text("3 of 3")).to_be_visible()
-    # Whoever looks around on their own finds the way back, also after a reload.
+    # Whoever looks around on their own finds the way back, also after a reload. The card gets small in the meantime.
     demo.get_by_role("link", name="Runs", exact=True).click()
     expect(demo.get_by_role("heading", name="Runs")).to_be_visible()
     demo.reload()
     expect(step.get_by_text("3 of 3")).to_be_visible()
+    expect(step.get_by_text("You see the plan before anything runs")).to_have_count(0)
     step.get_by_role("button", name="Show this step").click()
     expect(demo).to_have_url(re.compile("flow="))
+    expect(step.get_by_text("You see the plan before anything runs")).to_be_visible()
+    expect(step.get_by_role("button", name="Next", exact=True)).to_be_focused()
     step.get_by_role("button", name="Close the guide").click()
     expect(step).to_have_count(0)
 

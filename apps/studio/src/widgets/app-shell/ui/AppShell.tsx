@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { useInstanceAllowed } from "@/entities/session";
 import { BranchSwitch } from "@/features/branch-switch";
-import { GuideBar, GuideMenu } from "@/features/guide";
+import { GuideHint, GuideMenu } from "@/features/guide";
 import { inboxListOptions, projectListOptions } from "@/shared/api";
 import { useCommandRegistry, useCommands } from "@/shared/lib/commands";
 import { useStored } from "@/shared/lib/storage";
@@ -271,7 +271,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="min-h-0 flex-1 overflow-auto print:overflow-visible">
           <Outlet />
         </div>
-        {!full && <GuideBar />}
+        {!full && <GuideHint />}
       </SidebarInset>
       {children}
     </SidebarProvider>

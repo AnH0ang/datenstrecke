@@ -18,10 +18,10 @@
   @apply in-pixels;
 }
 
-/* Messages stand above the bar of the guide, or they would cover its buttons. */
-:root:has([data-slot="guide-bar"]) [data-sonner-toaster] {
-  --offset-bottom: 13rem !important;
-  --mobile-offset-bottom: 18rem !important;
+/* Messages stand above a card of the guide in their corner, or they would cover its buttons. */
+:root:has([data-slot="guide-hint"][data-corner="true"]) [data-sonner-toaster] {
+  --offset-bottom: 25rem !important;
+  --mobile-offset-bottom: 25rem !important;
 }
 
 /* Two files of Monaco set this margin, one of them to none, and which one is last changes with the build. */

@@ -622,7 +622,7 @@ msgstr "{0} trên {1, plural, other {# hàng}}, kém chắc chắn nhất đứn
 #. placeholder {1}: chapter.steps.length
 #. placeholder {1}: hits.length
 #. placeholder {1}: shown.checks.length
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/model-detail/ui/ModelDetailPage.tsx
 #: src/widgets/chart-builder/model/spec.ts
@@ -2673,7 +2673,7 @@ msgstr "Mọi giá trị khác"
 msgid "all others"
 msgstr "tất cả lớp khác"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "All parts of the guide"
 msgstr "Tất cả các phần của hướng dẫn"
 
@@ -3229,7 +3229,7 @@ msgstr "Độ lớn trung bình của tác động"
 msgid "Axis"
 msgstr "Trục"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Back"
 msgstr "Quay lại"
 
@@ -4267,7 +4267,7 @@ msgstr "Cắt các số quá nhỏ hoặc quá lớn về giới hạn"
 msgid "Close"
 msgstr "Đóng"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Close the guide"
 msgstr "Đóng hướng dẫn"
 
@@ -5528,7 +5528,7 @@ msgstr "không chứa"
 msgid "Don't allow"
 msgstr "Không cho phép"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/features/guide/ui/GuideList.tsx
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/node-editor/ui/NodeEditorPage.tsx
@@ -7229,7 +7229,7 @@ msgstr "Nhóm"
 msgid "Groups of similar rows"
 msgstr "Các nhóm hàng giống nhau"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Guide"
 msgstr "Hướng dẫn"
 
@@ -7318,10 +7318,6 @@ msgstr "Bạn giúp cải thiện Studio nhé?"
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Here"
 msgstr "Bên này"
-
-#: src/features/guide/model/chapters.ts
-msgid "Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too."
-msgstr "Đây là cài đặt, các cột và những kiểm tra mà nó phải đạt. Trên một nhánh, bạn cũng sửa chúng ở đây."
 
 #: src/features/guide/ui/GuideParts.tsx
 msgid "Hide"
@@ -9800,7 +9796,7 @@ msgid "Newest snapshots per dataset and environment"
 msgstr "Số bản chụp mới nhất cho mỗi tập dữ liệu và môi trường"
 
 #: src/app/labels.ts
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Next"
 msgstr "Tiếp"
 
@@ -10513,7 +10509,7 @@ msgstr "Phía sau không có gì"
 msgid "Nothing is before it"
 msgstr "Phía trước không có gì"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Nothing is built here yet."
 msgstr "Ở đây chưa có gì được dựng."
 
@@ -13572,7 +13568,7 @@ msgstr "Hiện toàn bộ tập dữ liệu"
 msgid "Show these"
 msgstr "Hiện các cột này"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Show this step"
 msgstr "Hiện bước này"
 
@@ -13865,7 +13861,7 @@ msgstr "Chuẩn hóa nếu cần"
 msgid "Standardize numbers, or bring them between 0 and 1"
 msgstr "Chuẩn hóa các số, hoặc đưa chúng về giữa 0 và 1"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/features/guide/ui/GuideList.tsx
 msgid "Start a project of your own"
 msgstr "Bắt đầu dự án của riêng bạn"
@@ -14630,7 +14626,7 @@ msgstr "Lượt dựng thất bại"
 msgid "The build has started"
 msgstr "Lượt dựng đã bắt đầu"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "The build is still running. The page fills by itself, so just go on."
 msgstr "Lượt dựng vẫn đang chạy. Trang sẽ tự hiện dữ liệu, bạn cứ tiếp tục."
 
@@ -17720,6 +17716,10 @@ msgstr "Bạn đã lưu một phiên bản mới hơn của <0>{branch}</0>."
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You see a project once somebody gives you a role in it."
 msgstr "Bạn sẽ thấy một dự án khi có người cấp cho bạn vai trò trong đó."
+
+#: src/features/guide/model/chapters.ts
+msgid "You see its settings, its columns, and the checks that it has to pass. On a branch, you edit them there too."
+msgstr "Bạn sẽ thấy cài đặt, các cột và những kiểm tra mà nó phải đạt. Trên một nhánh, bạn cũng sửa chúng ở đó."
 
 #. placeholder {0}: moment(snapshot.built_at)
 #: src/pages/datasets/dataset-detail/ui/OlderSnapshot.tsx
