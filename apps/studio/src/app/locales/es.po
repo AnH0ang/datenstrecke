@@ -17557,8 +17557,8 @@ msgid "What the project is for"
 msgstr "Para qué sirve el proyecto"
 
 #: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "What the project is, where it is mirrored, and how long it keeps data."
-msgstr "Qué es el proyecto, dónde se replica y cuánto tiempo conserva los datos."
+msgid "What the project is, which git host has the same branches, and how long it keeps data."
+msgstr "Qué es el proyecto, qué servidor de Git tiene las mismas ramas y cuánto tiempo conserva los datos."
 
 #: src/pages/project-settings/ui/PackageForm.tsx
 msgid "What the project uses of datenstrecke, such as <0>ml</0> or the driver of a connection, such as <1>snowflake</1>. Its version comes from the server."

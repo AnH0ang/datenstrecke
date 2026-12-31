@@ -90,7 +90,7 @@ export function GeneralSettings() {
     <Page>
       <PageHeader
         title={t`General`}
-        description={t`What the project is, where it is mirrored, and how long it keeps data.`}
+        description={t`What the project is, which git host has the same branches, and how long it keeps data.`}
       />
       <Loaded query={found}>
         {(data) => (

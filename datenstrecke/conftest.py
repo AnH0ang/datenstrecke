@@ -210,6 +210,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Calla
         return flows.task_execute(request=args[0], beat=lambda: None)
 
     monkeypatch.setattr(temporal, "workflow_run", workflow_run)
+    monkeypatch.setattr(temporal, "workflow_wait", lambda id, **options: None)
 
     def walk(run_id: str) -> str:
         """What the workflow does, one step after the other."""

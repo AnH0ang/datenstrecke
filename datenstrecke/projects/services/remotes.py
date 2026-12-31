@@ -46,6 +46,8 @@ def remote_sync_start(*, project: Project, sent_only: bool = False) -> None:
 
 def remote_sync_now(*, project: Project) -> None:
     """Bring both sides together and wait for it. What could not be done before is tried again."""
+    # One that goes on already may have begun before the last change here, and tries nothing again.
+    temporal.workflow_wait(sync_id(project), timeout=120)
     temporal.workflow_run(
         "remote_sync", str(project.id), True, id=sync_id(project), pool=temporal.GIT, timeout=120, fair=project.space
     )

@@ -16,6 +16,7 @@ import {
   runSettleMutation,
 } from "@/shared/api";
 import { ActionButton } from "@/shared/kit";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   Command,
   CommandEmpty,
@@ -23,7 +24,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from "@datenstrecke/ui/components/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
@@ -86,15 +86,20 @@ export function AssigneePicker({ run, problem }: Props) {
                 </CommandItem>
               )}
             </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup>
-              <CommandItem value="settle" onSelect={() => settle.mutate({ path, query })}>
-                <CheckIcon />
-                <Trans>This failure is done with</Trans>
-              </CommandItem>
-            </CommandGroup>
           </CommandList>
         </Command>
+        {/* Not in the list, where Enter would choose it as long as nobody else is found. */}
+        <div className="border-t p-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start"
+            disabled={settle.isPending}
+            onClick={() => settle.mutate({ path, query })}
+          >
+            <CheckIcon /> <Trans>This failure is done with</Trans>
+          </Button>
+        </div>
       </PopoverContent>
     </Popover>
   );
