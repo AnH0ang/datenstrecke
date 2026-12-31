@@ -4,7 +4,6 @@ from threading import BoundedSemaphore
 from typing import TYPE_CHECKING, Any
 
 import structlog
-from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.utils.translation import gettext_noop as _
 from pydantic import ValidationError
@@ -46,9 +45,10 @@ def answer_stream(
     answer that calls tools ends there. The Studio runs them and asks again with the results. `rules` are the ones of
     the project. They change what the model is told, and never which tools it gets.
     """
-    from pydantic_ai import UsageLimits
+    from pydantic_ai import RunUsage, UsageLimits
 
     from datenstrecke.assistant.adapter import StudioAdapter
+    from datenstrecke.assistant.meter import MeteredModel
     from datenstrecke.assistant.store import DatabaseStore
 
     provider = provider_get(type=language_model.type, config=language_model.config, secrets=language_model.secrets)
@@ -62,22 +62,17 @@ def answer_stream(
         raise ApplicationError(message, code="rows_in_conversation", values={"name": language_model.name})
     if language_model.provided:
         limit_tokens_check(organization=project.organization)
-    relay = Relay()
-
-    async def spent_record(result: Any) -> None:
-        spent = result.usage
-        await sync_to_async(usage_add)(
-            project=project,
-            kind=UsageRecord.Kind.TOKENS,
-            detail=language_model.name,
-            amount=spent.input_tokens + spent.output_tokens,
-            metered=language_model.provided,
-        )
+    relay, spent = Relay(), RunUsage()
 
     async def pieces() -> AsyncIterator[str]:
         async with provider.connect(provided=language_model.provided) as model:
             adapter = StudioAdapter(
-                agent=agent_build(model=model, editing=editing, sees_rows=language_model.sees_rows, rules=rules),
+                agent=agent_build(
+                    model=MeteredModel(model, spent),
+                    editing=editing,
+                    sees_rows=language_model.sees_rows,
+                    rules=rules,
+                ),
                 run_input=run_input,
                 sdk_version=7,
                 # Nobody can attach files, so nobody can make the server fetch one either.
@@ -91,9 +86,7 @@ def answer_stream(
                 ),
             )
             # The Studio counts the steps of one message. This limit would count those of the whole conversation.
-            steps = adapter.run_stream(
-                usage_limits=UsageLimits(request_limit=None), on_complete=spent_record, on_cancel=spent_record
-            )
+            steps = adapter.run_stream(usage_limits=UsageLimits(request_limit=None))
             async for piece in adapter.encode_stream(steps):
                 yield piece
 
@@ -106,6 +99,15 @@ def answer_stream(
             yield from relay.read(pieces())
         finally:
             SEATS.release()
+            # Here, a reader that went away has paid for what it got as well.
+            if spent.total_tokens:
+                usage_add(
+                    project=project,
+                    kind=UsageRecord.Kind.TOKENS,
+                    detail=language_model.name,
+                    amount=spent.total_tokens,
+                    metered=language_model.provided,
+                )
 
     logger.info("assistant answers", project=project.slug, language_model=language_model.name, editing=editing)
     return seated()
