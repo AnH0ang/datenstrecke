@@ -15,3 +15,69 @@
   --color-fd-primary: var(--info-ink);
   --color-fd-primary-foreground: var(--background);
 }
+
+/* The start page. */
+@utility wrap {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: --spacing(5);
+  @variant sm {
+    padding-inline: --spacing(8);
+  }
+}
+@utility title {
+  font-size: var(--text-4xl);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  @variant sm {
+    font-size: var(--text-5xl);
+  }
+}
+
+/* A stop on the line, and the wire from its tile to the next one. The wire runs behind the tiles and the pictures, and
+   turns blue as far as somebody has read. */
+.stop:not(:last-child) {
+  padding-bottom: --spacing(20);
+  @variant lg {
+    padding-bottom: --spacing(28);
+  }
+}
+.stop:not(:last-child)::before,
+.stop:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: --spacing(6);
+  left: calc(--spacing(6) - 1.5px);
+  width: 3px;
+  height: 100%;
+  background: var(--wire);
+}
+.stop:not(:last-child)::after {
+  background: var(--main);
+  transform-origin: top;
+  scale: 1 0;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stop {
+      view-timeline: --stop block;
+      view-timeline-inset: 55% 45%;
+    }
+    .stop:not(:last-child)::after {
+      animation: read linear both;
+      animation-timeline: --stop;
+    }
+    @keyframes read {
+      from {
+        scale: 1 0;
+      }
+      to {
+        scale: 1 1;
+      }
+    }
+  }
+}

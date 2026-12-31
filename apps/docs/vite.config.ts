@@ -6,6 +6,7 @@ import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
 import { globSync } from "node:fs";
 import { defineConfig, runnerImport } from "vite";
+import { imagetools } from "vite-imagetools";
 
 import { CONTENT, dataAddress, pictureAddress } from "./src/shared/source/addresses.ts";
 
@@ -25,6 +26,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true, alias: { tslib: "tslib/tslib.es6.js" } },
   plugins: [
     fumadocsMdx(),
+    // Makes the pictures of the start page from the ones of the documentation, by what stands behind their name.
+    imagetools(),
     tailwindcss(),
     tanstackStart({
       router: { entry: "app/router", routesDirectory: "app/routes", generatedRouteTree: "app/routeTree.gen.ts" },

@@ -2,7 +2,7 @@
   "extends": "@datenstrecke/config/tsconfig.json",
   "compilerOptions": {
     "types": ["vite/client", "node"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"], "@images/*": ["./content/docs/images/*"] }
   },
   "include": ["src", "*.ts"]
 }

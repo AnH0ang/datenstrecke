@@ -17,6 +17,7 @@
     "@fontsource-variable/geist-mono": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "^1.170.3",
+    "cn": "catalog:",
     "fumadocs-core": "^17.0.8",
     "fumadocs-mdx": "^16.1.7",
     "fumadocs-ui": "^17.0.8",
@@ -45,6 +46,7 @@
     "typescript": "catalog:",
     "unist-util-visit": "^5.2.0",
     "vfile": "^6.0.3",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-imagetools": "^12.0.2"
   }
 }

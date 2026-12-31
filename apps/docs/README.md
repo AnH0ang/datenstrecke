@@ -1,6 +1,6 @@
 # Website and documentation
 
-The site <https://anh0ang.github.io/datenstrecke/>, built with [Fumadocs](https://www.fumadocs.dev) on [TanStack Start](https://tanstack.com/start). It holds the user documentation below `/docs`. The start page leads there until there is a page that shows the product.
+The site <https://anh0ang.github.io/datenstrecke/>, built with [Fumadocs](https://www.fumadocs.dev) on [TanStack Start](https://tanstack.com/start). The start page shows the product, and the user documentation is below `/docs`.
 
 | Path                                         | What it holds                                                                                               |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -8,6 +8,7 @@ The site <https://anh0ang.github.io/datenstrecke/>, built with [Fumadocs](https:
 | `content/docs/**/meta.json`                  | The order and the sections of the navigation                                                                |
 | `content/docs/images`                        | The pictures                                                                                                |
 | `src`                                        | The site around the pages, in Feature-Sliced Design. The components and the colours come from `packages/ui` |
+| `src/pages/home`                             | The start page. `model/stops.ts` and `model/features.ts` hold its texts and pictures                        |
 | `scripts/check-links.ts`                     | The check for broken links, which is a part of the build                                                    |
 | `CHANGELOG.md`, at the top of the repository | The changelog. The page `reference/changelog.md` includes it                                                |
 
@@ -38,6 +39,12 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 A page that needs more than Markdown ends in `.mdx`: tabs with text in them (`<Tabs>`), cards (`<Cards>`), or keys (`<kbd>`). In such a file, `{` and `<` outside of code start an expression or a component, so keep to `.md` where it's enough.
 
 [Markdown in Fumadocs](https://www.fumadocs.dev/docs/markdown) lists the rest.
+
+## Change the start page
+
+The start page takes its pictures from `content/docs/images`, so `just screenshots` takes them again for both. What stands behind the name of a picture, such as `flow-canvas.png?w=2400&format=webp`, makes a smaller copy of it while the site is built. A `crop` says which part of a picture shows: where it begins and how wide it is, as shares of the whole.
+
+Say only what is true, and link each claim to the page of the documentation that explains it. The lists of what fits and what doesn't are also in the `README.md` at the top of the repository, so change both.
 
 ## Publish
 
