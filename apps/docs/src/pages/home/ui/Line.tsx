@@ -35,7 +35,7 @@ export function Line() {
               </p>
             </div>
             <Screenshot
-              src={picture}
+              picture={picture}
               alt={alt}
               crop={crop}
               className="col-span-full aspect-4/3 shadow-lg sm:aspect-3/2 lg:col-span-1"

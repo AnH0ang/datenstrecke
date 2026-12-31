@@ -1,4 +1,5 @@
 import plan from "@images/changes.png?w=2680&format=webp";
+import planDark from "@images/changes-dark.png?w=2680&format=webp";
 
 import { PageLink } from "./PageLink";
 import { Screenshot } from "./Screenshot";
@@ -21,7 +22,7 @@ export function Builds() {
         </div>
         <figure>
           <Screenshot
-            src={plan}
+            picture={{ light: plan, dark: planDark }}
             alt="The plan for production after one changed line: it builds one dataset, has one already, leaves six as they are, and keeps the model."
             crop={{ left: 0.7335, top: 0.4635, width: 0.2435 }}
             className="aspect-653/860 shadow-lg"

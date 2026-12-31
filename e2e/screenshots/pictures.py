@@ -1,6 +1,7 @@
 import time
 from io import BytesIO
 from pathlib import Path
+from typing import Literal
 
 from PIL import Image, ImageChops
 from playwright.sync_api import Locator, Page, expect
@@ -24,10 +25,18 @@ def open_page(page: Page, path: str, env: str = BRANCH, project: str = PROJECT) 
 
 
 def shot(page: Page, name: str, ready: Locator) -> None:
-    """Writes <name>.png for the documentation once `ready` shows and nothing loads or moves any more."""
+    """Writes <name>.png and <name>-dark.png for the documentation, once `ready` shows and nothing loads or moves."""
     expect(ready).to_be_visible()
     # Nothing is pointed at.
     page.mouse.move(0, 0)
+    # The Studio follows the system, so both show the same moment.
+    write(page, f"{name}-dark", "dark")
+    write(page, name, "light")
+
+
+def write(page: Page, name: str, mode: Literal["light", "dark"]) -> None:
+    page.emulate_media(color_scheme=mode)
+    expect(page.locator("html.dark")).to_have_count(1 if mode == "dark" else 0)
     expect(page.locator("[aria-busy=true]")).to_have_count(0)
     path = IMAGES / f"{name}.png"
     picture = still(page)
