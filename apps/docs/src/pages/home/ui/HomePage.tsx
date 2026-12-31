@@ -3,6 +3,7 @@ import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { layout } from "@/shared/ui";
 
 import { Builds } from "./Builds";
+import { Demo } from "./Demo";
 import { Features } from "./Features";
 import { Fit } from "./Fit";
 import { Footer } from "./Footer";
@@ -25,6 +26,7 @@ export function HomePage() {
       <Features />
       <Fit />
       <Start />
+      <Demo />
       <Footer />
     </HomeLayout>
   );

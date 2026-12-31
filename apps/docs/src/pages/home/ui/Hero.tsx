@@ -20,12 +20,12 @@ export function Hero() {
         </p>
         <div className="mt-9 flex flex-wrap items-center gap-4">
           <Button asChild size="lg">
+            <a href={DEMO}>Try the demo</a>
+          </Button>
+          <Button asChild size="lg" variant="outline">
             <Link to="/docs/$/" params={{ _splat: "quickstart" }}>
               Get started
             </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <a href={DEMO}>Try the demo</a>
           </Button>
           <Button asChild size="lg" variant="outline">
             <Link to="/docs/$/" params={{ _splat: "" }}>
