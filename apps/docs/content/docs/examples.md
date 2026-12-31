@@ -29,11 +29,11 @@ The demo project is the churn example, ready to look at. Everybody who may [crea
 
 The first time, the Studio creates the project and starts to build it in `prod`, which takes about a minute. After that, the same button opens the project that you have. It has the badge **Demo** and is a normal project otherwise: change what you like, and delete it when you don't need it anymore. The next click makes a new one.
 
-A guide starts with it, in a bar below the page. Click **Next** to go through all of it, at your own pace. The page behind each step opens by itself, with a line around what the step is about:
+A guide starts with it. Each step is a card beside what it explains, which has a line around it. Click **Next** to go through all of it, at your own pace. The page of the next step opens by itself:
 
-![The canvas of the demo project, and below it the first step of the guide, which says how to read a flow](images/guide.png)
+![The canvas of the demo project, and beside it the first card of the guide, which says how to read a flow](images/guide.png)
 
-You don't have to wait for the first build. As long as a page has no data yet, the bar shows a picture of what will be there, and the page fills by itself when the data is built.
+You don't have to wait for the first build. As long as a page has no data yet, the card shows a picture of what will be there, and the page fills by itself when the data is built.
 
 | Part | Shows |
 | --- | --- |
@@ -46,7 +46,7 @@ You don't have to wait for the first build. As long as a page has no data yet, t
 | **Let it run by itself** | Triggers and notifications |
 | **Start a project of your own** | The way to your own data |
 
-To jump to another part, click the name of the part in the bar. You can use the page in the meantime, and go somewhere else in the project: **Show this step** brings you back. When you close the bar, **Getting started** in the sidebar and on the **Overview** page still lists the parts, and shows which ones you have seen. To put that away too, click **Getting started** in the sidebar, and then click **Hide**. **Help** brings it back.
+To jump to another part, click the name of the part on the card. You can use the page in the meantime, and go somewhere else in the project: the card waits in the corner, and **Show this step** brings you back. When you close the card, **Getting started** in the sidebar and on the **Overview** page still lists the parts, and shows which ones you have seen. To put that away too, click **Getting started** in the sidebar, and then click **Hide**. **Help** brings it back.
 
 Somebody who can't create projects, such as a colleague who was invited to one, gets the guide in the project that is open: **Help** calls it **Guide through this project**. The browser remembers how far you are.
 

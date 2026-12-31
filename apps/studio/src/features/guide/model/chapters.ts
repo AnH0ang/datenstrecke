@@ -66,7 +66,7 @@ export const CHAPTERS: Chapter[] = [
         target: "inspector",
         pane: true,
         title: t`Click a card to see what it does`,
-        text: t`Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too.`,
+        text: t`You see its settings, its columns, and the checks that it has to pass. On a branch, you edit them there too.`,
       },
       {
         place: ({ flow }) => ({ page: "", search: search({ flow }) }),

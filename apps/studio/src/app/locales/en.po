@@ -622,7 +622,7 @@ msgstr "{0} of {1, plural, one {# row} other {# rows}}, the least certain first"
 #. placeholder {1}: chapter.steps.length
 #. placeholder {1}: hits.length
 #. placeholder {1}: shown.checks.length
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/model-detail/ui/ModelDetailPage.tsx
 #: src/widgets/chart-builder/model/spec.ts
@@ -2673,7 +2673,7 @@ msgstr "All other values"
 msgid "all others"
 msgstr "all others"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "All parts of the guide"
 msgstr "All parts of the guide"
 
@@ -3229,7 +3229,7 @@ msgstr "Average size of the effect"
 msgid "Axis"
 msgstr "Axis"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Back"
 msgstr "Back"
 
@@ -4267,7 +4267,7 @@ msgstr "Clip numbers that are too small or too large"
 msgid "Close"
 msgstr "Close"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Close the guide"
 msgstr "Close the guide"
 
@@ -5528,7 +5528,7 @@ msgstr "does not contain"
 msgid "Don't allow"
 msgstr "Don't allow"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/features/guide/ui/GuideList.tsx
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/node-editor/ui/NodeEditorPage.tsx
@@ -7229,7 +7229,7 @@ msgstr "Groups"
 msgid "Groups of similar rows"
 msgstr "Groups of similar rows"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Guide"
 msgstr "Guide"
 
@@ -7318,10 +7318,6 @@ msgstr "Help to improve the Studio?"
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Here"
 msgstr "Here"
-
-#: src/features/guide/model/chapters.ts
-msgid "Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too."
-msgstr "Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too."
 
 #: src/features/guide/ui/GuideParts.tsx
 msgid "Hide"
@@ -9800,7 +9796,7 @@ msgid "Newest snapshots per dataset and environment"
 msgstr "Newest snapshots per dataset and environment"
 
 #: src/app/labels.ts
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Next"
 msgstr "Next"
 
@@ -10513,7 +10509,7 @@ msgstr "Nothing is after it"
 msgid "Nothing is before it"
 msgstr "Nothing is before it"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Nothing is built here yet."
 msgstr "Nothing is built here yet."
 
@@ -13572,7 +13568,7 @@ msgstr "Show the whole dataset"
 msgid "Show these"
 msgstr "Show these"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Show this step"
 msgstr "Show this step"
 
@@ -13865,7 +13861,7 @@ msgstr "Standard if needed"
 msgid "Standardize numbers, or bring them between 0 and 1"
 msgstr "Standardize numbers, or bring them between 0 and 1"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/features/guide/ui/GuideList.tsx
 msgid "Start a project of your own"
 msgstr "Start a project of your own"
@@ -14630,7 +14626,7 @@ msgstr "The build failed"
 msgid "The build has started"
 msgstr "The build has started"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "The build is still running. The page fills by itself, so just go on."
 msgstr "The build is still running. The page fills by itself, so just go on."
 
@@ -17720,6 +17716,10 @@ msgstr "You saved a newer version of <0>{branch}</0>."
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You see a project once somebody gives you a role in it."
 msgstr "You see a project once somebody gives you a role in it."
+
+#: src/features/guide/model/chapters.ts
+msgid "You see its settings, its columns, and the checks that it has to pass. On a branch, you edit them there too."
+msgstr "You see its settings, its columns, and the checks that it has to pass. On a branch, you edit them there too."
 
 #. placeholder {0}: moment(snapshot.built_at)
 #: src/pages/datasets/dataset-detail/ui/OlderSnapshot.tsx

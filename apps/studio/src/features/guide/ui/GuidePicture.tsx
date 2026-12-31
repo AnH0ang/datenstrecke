@@ -108,12 +108,12 @@ const PICTURES: Record<Picture, ReactNode> = {
   ),
 };
 
-/** Stands in for a page that has no data yet. The bar says so in words, because a phone has no room for a picture. */
+/** Stands in for a page that has no data yet. The card says so in words, because a low window has no room for it. */
 export const GuidePicture = ({ picture }: { picture: Picture }) => (
   <div
     aria-hidden
     data-slot="guide-picture"
-    className="relative h-34 w-64 shrink-0 overflow-hidden rounded-md border bg-background font-mono text-[0.6875rem] max-md:hidden"
+    className="relative h-34 shrink-0 overflow-hidden rounded-md border bg-background font-mono text-[0.6875rem] [@media(max-height:34rem)]:hidden"
   >
     {PICTURES[picture]}
     <span className="absolute right-1.5 bottom-1.5 rounded-sm border bg-card px-1.5 py-0.5 font-sans font-bold">

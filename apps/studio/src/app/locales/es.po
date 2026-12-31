@@ -622,7 +622,7 @@ msgstr "{0} de {1, plural, one {# fila} other {# filas}}, primero las menos segu
 #. placeholder {1}: chapter.steps.length
 #. placeholder {1}: hits.length
 #. placeholder {1}: shown.checks.length
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/model-detail/ui/ModelDetailPage.tsx
 #: src/widgets/chart-builder/model/spec.ts
@@ -2673,7 +2673,7 @@ msgstr "Todos los demás valores"
 msgid "all others"
 msgstr "todas las demás"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "All parts of the guide"
 msgstr "Todas las partes de la guía"
 
@@ -3229,7 +3229,7 @@ msgstr "Tamaño medio del efecto"
 msgid "Axis"
 msgstr "Eje"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Back"
 msgstr "Atrás"
 
@@ -4267,7 +4267,7 @@ msgstr "Recortar números demasiado pequeños o demasiado grandes"
 msgid "Close"
 msgstr "Cerrar"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Close the guide"
 msgstr "Cerrar la guía"
 
@@ -5528,7 +5528,7 @@ msgstr "no contiene"
 msgid "Don't allow"
 msgstr "No permitir"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/features/guide/ui/GuideList.tsx
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/node-editor/ui/NodeEditorPage.tsx
@@ -7229,7 +7229,7 @@ msgstr "Grupos"
 msgid "Groups of similar rows"
 msgstr "Grupos de filas parecidas"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Guide"
 msgstr "Guía"
 
@@ -7318,10 +7318,6 @@ msgstr "¿Ayudas a mejorar el Studio?"
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Here"
 msgstr "Aquí"
-
-#: src/features/guide/model/chapters.ts
-msgid "Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too."
-msgstr "Aquí están sus ajustes, sus columnas y las comprobaciones que tiene que superar. En una rama, también los editas aquí."
 
 #: src/features/guide/ui/GuideParts.tsx
 msgid "Hide"
@@ -9800,7 +9796,7 @@ msgid "Newest snapshots per dataset and environment"
 msgstr "Instantáneas más recientes por conjunto de datos y entorno"
 
 #: src/app/labels.ts
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Next"
 msgstr "Siguiente"
 
@@ -10513,7 +10509,7 @@ msgstr "No hay nada después"
 msgid "Nothing is before it"
 msgstr "No hay nada antes"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Nothing is built here yet."
 msgstr "Aquí todavía no se ha construido nada."
 
@@ -13572,7 +13568,7 @@ msgstr "Mostrar todo el conjunto de datos"
 msgid "Show these"
 msgstr "Mostrar estas"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "Show this step"
 msgstr "Mostrar este paso"
 
@@ -13865,7 +13861,7 @@ msgstr "Estándar si hace falta"
 msgid "Standardize numbers, or bring them between 0 and 1"
 msgstr "Estandarizar números o llevarlos entre 0 y 1"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 #: src/features/guide/ui/GuideList.tsx
 msgid "Start a project of your own"
 msgstr "Empezar tu propio proyecto"
@@ -14630,7 +14626,7 @@ msgstr "La construcción ha fallado"
 msgid "The build has started"
 msgstr "La construcción ha empezado"
 
-#: src/features/guide/ui/GuideBar.tsx
+#: src/features/guide/ui/GuideHint.tsx
 msgid "The build is still running. The page fills by itself, so just go on."
 msgstr "La construcción sigue en marcha. La página se llena sola, así que sigue adelante."
 
@@ -17720,6 +17716,10 @@ msgstr "Has guardado una versión más reciente de <0>{branch}</0>."
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You see a project once somebody gives you a role in it."
 msgstr "Ves un proyecto cuando alguien te da un rol en él."
+
+#: src/features/guide/model/chapters.ts
+msgid "You see its settings, its columns, and the checks that it has to pass. On a branch, you edit them there too."
+msgstr "Verás sus ajustes, sus columnas y las comprobaciones que tiene que superar. En una rama, también los editas allí."
 
 #. placeholder {0}: moment(snapshot.built_at)
 #: src/pages/datasets/dataset-detail/ui/OlderSnapshot.tsx
