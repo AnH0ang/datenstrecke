@@ -10,7 +10,7 @@ This is off until you name a project of PostHog. The data then goes to that proj
 
 :::warning
 
-You decide what is collected about your people, so you are the one who has to tell them. In the EU, you usually also need an agreement on data processing with PostHog, and a mention in your privacy policy. This page is no legal advice.
+You decide what is collected about your people, so you are the one who has to tell them. In the EU, you usually also need an agreement on data processing with PostHog, and a mention in your [privacy policy](configuration.md#imprint-and-privacy-policy). This page is no legal advice.
 
 :::
 

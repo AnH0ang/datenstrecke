@@ -47,6 +47,8 @@ class SessionGetApi(BaseApi):
             help_text="Where usage data goes of people who agree. Null when the installation collects none",
             fields={"token": serializers.CharField(), "host": serializers.CharField()},
         )
+        imprint = serializers.CharField(help_text="Where the imprint of the operator is. Empty when none is set")
+        privacy_policy = serializers.CharField(help_text="The same for their privacy policy")
         instance_scopes = serializers.ListField(child=serializers.CharField())
         password_sign_in = serializers.BooleanField()
         password_reset = serializers.BooleanField(help_text="Whether a forgotten password can be replaced by e-mail")
@@ -72,6 +74,8 @@ class SessionGetApi(BaseApi):
                 "posthog": {"token": settings.POSTHOG_TOKEN, "host": settings.POSTHOG_HOST}
                 if settings.POSTHOG_TOKEN
                 else None,
+                "imprint": settings.DATENSTRECKE_IMPRINT_URL,
+                "privacy_policy": settings.DATENSTRECKE_PRIVACY_URL,
                 "instance_scopes": scopes_effective(user=user, project="", environment="") if user else [],
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
                 "password_reset": password_reset_open(),

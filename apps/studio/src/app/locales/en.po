@@ -7570,6 +7570,11 @@ msgstr "Importance"
 msgid "Importance inside the estimator"
 msgstr "Importance inside the estimator"
 
+#: src/pages/sign-in/ui/Entrance.tsx
+#: src/widgets/app-shell/ui/HelpMenu.tsx
+msgid "Imprint"
+msgstr "Imprint"
+
 #: src/widgets/node-form/ui/CheckForm.tsx
 msgid "in"
 msgstr "in"
@@ -11733,6 +11738,11 @@ msgstr "previous snapshot"
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Print"
 msgstr "Print"
+
+#: src/pages/sign-in/ui/Entrance.tsx
+#: src/widgets/app-shell/ui/HelpMenu.tsx
+msgid "Privacy policy"
+msgstr "Privacy policy"
 
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Probabilities"

@@ -223,6 +223,15 @@ MLflow sends anonymous data on how it's used to its developers by default. daten
 | `DATENSTRECKE_POSTHOG_HOST` | `https://eu.i.posthog.com` | Where that project is. |
 | `MLFLOW_DISABLE_TELEMETRY` | `true` | Whether MLflow keeps its usage data to itself. Set it to `false` to send the data. On the command line, set it in your shell. |
 
+## Imprint and privacy policy
+
+If people outside of your company can open the Studio, you usually have to tell them who runs it and what happens with their data. Write both pages yourself, because they're about your installation, and set where they are. The sign-in pages and the **Help** menu then link to them.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_IMPRINT_URL` | | The address of your imprint, such as `https://example.com/imprint`. Without it, there's no link. |
+| `DATENSTRECKE_PRIVACY_URL` | | The address of your privacy policy. Without it, there's no link. |
+
 ## Development
 
 These variables matter for the development stack that `just dev` starts:

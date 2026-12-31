@@ -119,6 +119,7 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 
 from config.settings.assistant import *  # noqa: E402, F403
 from config.settings.frontend import *  # noqa: E402, F403
+from config.settings.legal import *  # noqa: E402, F403
 from config.settings.logging import *  # noqa: E402, F403
 from config.settings.mail import *  # noqa: E402, F403
 from config.settings.mlflow import *  # noqa: E402, F403
