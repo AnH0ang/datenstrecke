@@ -1,4 +1,5 @@
 import welcome from "@images/welcome.png?w=2000&format=webp";
+import welcomeDark from "@images/welcome-dark.png?w=2000&format=webp";
 import { Button } from "@datenstrecke/ui/components/button";
 
 import { DEMO } from "@/shared/config";
@@ -20,7 +21,7 @@ export function Demo() {
           </Button>
         </div>
         <Screenshot
-          src={welcome}
+          picture={{ light: welcome, dark: welcomeDark }}
           alt="The page that a new account sees: it can explore the demo project, use its own data, or bring a repository."
           crop={{ left: 0.2015, top: 0, width: 0.7985 }}
           className="aspect-8/5 shadow-lg"
