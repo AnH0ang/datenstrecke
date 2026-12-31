@@ -11,7 +11,7 @@ from datenstrecke.integrations.networks import address_allowed, networks_closed
 def services(settings, monkeypatch):
     """The database, Temporal and MLflow, each with an address of its own."""
     known = {"postgres": "172.18.0.2", "temporal": "172.18.0.3", "mlflow": "203.0.113.9"}
-    settings.DATABASES = {"default": {"HOST": "postgres"}}
+    settings.DATABASES, settings.REACHABLE_NETWORKS = {"default": {"HOST": "postgres"}}, []
     settings.TEMPORAL_ADDRESS, settings.MLFLOW_TRACKING_URI = "temporal:7233", "http://mlflow:5000/mlflow"
 
     def found(host, *_, **options):

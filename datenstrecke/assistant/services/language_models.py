@@ -12,6 +12,7 @@ from datenstrecke.assistant.models import LanguageModel
 from datenstrecke.assistant.providers import BaseProvider
 from datenstrecke.assistant.selectors import provider_get
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.outgoing import address_check
 from datenstrecke.projects.models import Project
 
 logger = structlog.get_logger(__name__)
@@ -31,7 +32,7 @@ def language_model_set(
     same = (found.type, found.config.get("base_url", "")) == (type, config.get("base_url", ""))
     given = {field: value for field, value in secrets.items() if value}
     kept = {**(found.secrets if same else {}), **given}
-    provider_get(type=type, config=dict(config), secrets=kept)
+    address_check(provider_get(type=type, config=dict(config), secrets=kept).address)
     found.type, found.config, found.secrets, found.sees_rows = type, dict(config), kept, sees_rows
     found.tested_at, found.test_error = None, ""
     found.full_clean()
@@ -56,7 +57,7 @@ class LanguageModelTest:
 def language_model_test(*, language_model: LanguageModel) -> LanguageModelTest:
     """Ask the model to use a tool, as the assistant does, and remember how it went for a model of the project."""
     provider = provider_get(type=language_model.type, config=language_model.config, secrets=language_model.secrets)
-    error = asyncio.run(tool_try(provider))
+    error = asyncio.run(tool_try(provider, provided=language_model.provided))
     if not language_model.provided:
         language_model.tested_at, language_model.test_error = timezone.now(), error[:500]
         language_model.save(update_fields=["tested_at", "test_error", "updated_at"])
@@ -64,7 +65,7 @@ def language_model_test(*, language_model: LanguageModel) -> LanguageModelTest:
     return LanguageModelTest(ok=not error, error=error)
 
 
-async def tool_try(provider: BaseProvider) -> str:
+async def tool_try(provider: BaseProvider, *, provided: bool = False) -> str:
     """What is wrong with a model, or nothing."""
     from pydantic_ai import Agent
     from pydantic_ai.exceptions import AgentRunError
@@ -83,7 +84,7 @@ async def tool_try(provider: BaseProvider) -> str:
         # As a stream, because the assistant needs one.
         async with (
             asyncio.timeout(PATIENCE),
-            provider.connect() as model,
+            provider.connect(provided=provided) as model,
             agent.run_stream(f"Say the word {WORD} with word_say.", model=model) as answer,
         ):
             await answer.get_output()

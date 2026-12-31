@@ -22,6 +22,8 @@ POSTHOG_TOKEN = ""  # no usage data leaves a test
 SOCIALACCOUNT_PROVIDERS = {"openid_connect": {"APPS": []}, "github": {"APPS": []}}
 ASSISTANT_PROVIDER = ""
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = False
+# Tests start servers on this machine, where no project may go otherwise.
+REACHABLE_NETWORKS = ["127.0.0.0/8", "::1"]
 # Tests never send mail: Django replaces the backend of every mailer that is there.
 MAILERS = {"default": {}}
 

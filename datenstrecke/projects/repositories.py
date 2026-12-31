@@ -15,6 +15,7 @@ from django.utils.translation import gettext_noop as _
 from pygit2.enums import FileMode, SortMode
 
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.outgoing import proxy_get
 from datenstrecke.projects.models import MAIN
 from datenstrecke.users.models import User
 
@@ -81,7 +82,9 @@ def callbacks(token: str | None) -> pygit2.RemoteCallbacks:
 def repository_clone(folder: str, url: str, token: str | None) -> None:
     settings.REPOS_DIR.mkdir(parents=True, exist_ok=True)
     try:
-        repo = pygit2.clone_repository(url, str(repository_path(folder)), bare=True, callbacks=callbacks(token))
+        repo = pygit2.clone_repository(
+            url, str(repository_path(folder)), bare=True, callbacks=callbacks(token), proxy=proxy_get()
+        )
     except pygit2.GitError as error:
         raise ApplicationError(
             _("Cannot clone {url}: {error}"), code="clone_failed", values={"url": url, "error": error}
@@ -104,7 +107,7 @@ def repository_push(folder: str, url: str, token: str | None) -> None:
     repo = repository_open(folder)
     remote = repo.remotes.create_anonymous(url)
     refs = [f"+refs/heads/{name}:refs/heads/{name}" for name in repo.branches.local]
-    remote.push(refs, callbacks=callbacks(token))
+    remote.push(refs, callbacks=callbacks(token), proxy=proxy_get())
 
 
 def branch_check(name: str) -> None:

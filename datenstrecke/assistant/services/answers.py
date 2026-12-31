@@ -60,9 +60,7 @@ def answer_stream(
     if not language_model.sees_rows and held.exists():
         message = _("This chat can hold rows, which {name} may not see. Start a new chat")
         raise ApplicationError(message, code="rows_in_conversation", values={"name": language_model.name})
-    # A provided model is stored nowhere, and the installation pays for it.
-    provided = language_model._state.adding
-    if provided:
+    if language_model.provided:
         limit_tokens_check(organization=project.organization)
     relay = Relay()
 
@@ -73,11 +71,11 @@ def answer_stream(
             kind=UsageRecord.Kind.TOKENS,
             detail=language_model.name,
             amount=spent.input_tokens + spent.output_tokens,
-            metered=provided,
+            metered=language_model.provided,
         )
 
     async def pieces() -> AsyncIterator[str]:
-        async with provider.connect() as model:
+        async with provider.connect(provided=language_model.provided) as model:
             adapter = StudioAdapter(
                 agent=agent_build(model=model, editing=editing, sees_rows=language_model.sees_rows, rules=rules),
                 run_input=run_input,

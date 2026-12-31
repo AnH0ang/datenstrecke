@@ -8,6 +8,7 @@ from django.conf import settings
 from pydantic import Field, model_validator
 
 from datenstrecke.core.family import BaseTyped
+from datenstrecke.integrations.outgoing import proxy_get
 
 if TYPE_CHECKING:
     from httpx2 import AsyncClient
@@ -47,11 +48,13 @@ class BaseProvider(BaseTyped, ABC):
         return self
 
     @asynccontextmanager
-    async def connect(self) -> AsyncGenerator["Model"]:
-        """The model, for as long as the block runs."""
+    async def connect(self, *, provided: bool = False) -> AsyncGenerator["Model"]:
+        """The model, for as long as the block runs. One that the installation provides can be in a network that is
+        closed to projects."""
         from httpx2 import AsyncClient, Timeout
 
-        async with AsyncClient(timeout=Timeout(PATIENCE, connect=10), headers=self.headers) as http:
+        proxy = None if provided else proxy_get()
+        async with AsyncClient(timeout=Timeout(PATIENCE, connect=10), headers=self.headers, proxy=proxy) as http:
             yield self.build(http)
 
     @abstractmethod
