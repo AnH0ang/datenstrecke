@@ -60,14 +60,7 @@ Say only what is true, and link each claim to the page of the documentation that
 
 Both cover this site and the demo, and nothing else. Whoever runs an installation needs texts of their own.
 
-- **The name and the postal address** are not in the repository, because its history would keep them for good. The build reads them from `VITE_OPERATOR`, one line for each line of the address. The workflow takes them from the secret `OPERATOR`, and doesn't publish without it. To set it, run this, type the lines, and press Ctrl+D:
-
-  ```bash
-  cat | gh secret set OPERATOR
-  ```
-
-  Then run the workflow **Docs** again. A pull request from a fork doesn't get the secret, so its build says that the address is missing.
-
+- **The name** is in both texts. The postal address is left out on purpose: the repository is public, and its history would keep it for good.
 - **The email address** is `CONTACT` in `src/shared/config/site.ts`.
 - **The privacy policy** has to say what is really done. Change it together with whatever changes that: another provider for the demo, a cookie, a font or a script from another server, or a new table that holds something about a person.
 

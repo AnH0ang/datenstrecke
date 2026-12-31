@@ -1,11 +1,7 @@
 {
   "extends": ["//"],
   "tasks": {
-    // One page is the changelog, and the imprint has the name and the address of the operator.
-    "build": {
-      "env": ["VITE_OPERATOR"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/CHANGELOG.md"],
-      "outputs": [".output/public/**"]
-    }
+    // One page is the changelog.
+    "build": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/CHANGELOG.md"], "outputs": [".output/public/**"] }
   }
 }
