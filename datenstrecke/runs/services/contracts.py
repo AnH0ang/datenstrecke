@@ -11,7 +11,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.project import Project as Definition
 from datenstrecke.flows.services import task_run
 from datenstrecke.projects import repositories
-from datenstrecke.projects.models import MAIN, PROD, Project
+from datenstrecke.projects.models import MAIN, PROD, Project, environment_of
 from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.selectors.snapshots import snapshot_current
 
@@ -139,7 +139,7 @@ def contract_check(*, project: Project, branch: str, commit: str, checked: dict[
     unsure, schemas = guessed(checked, today, coming), dict(checked["schemas"])
     if unsure & {*touched}:
         # The branch may have built what the check cannot tell.
-        built = task_run(project=project, environment=branch, commit=commit, task="inspect")
+        built = task_run(project=project, environment=environment_of(branch), commit=commit, task="inspect")
         schemas |= {name: built["schemas"].get(name) for name in unsure}
         unsure = guessed(built, today, coming)
     for name in touched:

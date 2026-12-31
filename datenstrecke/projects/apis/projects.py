@@ -11,13 +11,14 @@ from datenstrecke.access.selectors import organization_creatable, scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
-from datenstrecke.projects.models import PROD
+from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.selectors.projects import project_get
+from datenstrecke.projects.selectors.remotes import remote_get
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.demos import demo_open
 from datenstrecke.projects.services.exports import project_export
 from datenstrecke.projects.services.projects import project_create, project_delete, project_update
-from datenstrecke.projects.services.remotes import remote_push
+from datenstrecke.projects.services.remotes import remote_sync_now
 from datenstrecke.projects.templates import TEMPLATES
 from datenstrecke.runs.selectors.health import project_health, project_overview_list
 
@@ -87,6 +88,8 @@ class ProjectCreateApi(BaseApi):
         slug = serializers.CharField()
         description = serializers.CharField()
         remote_url = serializers.CharField()
+        remote_kind = serializers.CharField(help_text="Empty if the address says it")
+        remote_pull = serializers.BooleanField(help_text="Whether commits of the git host come here as well")
         remote_synced_at = serializers.DateTimeField(allow_null=True)
         remote_error = serializers.CharField()
         keep_snapshots = serializers.IntegerField()
@@ -141,6 +144,8 @@ class ProjectGetApi(BaseApi):
         slug = serializers.CharField()
         description = serializers.CharField()
         remote_url = serializers.CharField()
+        remote_kind = serializers.CharField(help_text="Empty if the address says it")
+        remote_pull = serializers.BooleanField(help_text="Whether commits of the git host come here as well")
         remote_synced_at = serializers.DateTimeField(allow_null=True)
         remote_error = serializers.CharField()
         keep_snapshots = serializers.IntegerField()
@@ -187,6 +192,12 @@ class ProjectUpdateApi(BaseApi):
     class InputSerializer(serializers.Serializer):
         remote_url = serializers.CharField(max_length=500, allow_blank=True, required=False)
         remote_token = serializers.CharField(max_length=1000, required=False, write_only=True)
+        remote_kind = serializers.ChoiceField(
+            choices=Project.RemoteKind.choices, required=False, help_text="Whose API takes the checks of a commit"
+        )
+        remote_pull = serializers.BooleanField(
+            required=False, help_text="Whether commits of the git host come here as well, also the ones on `main`"
+        )
         keep_snapshots = serializers.IntegerField(min_value=1, max_value=1000, required=False)
         keep_days = serializers.IntegerField(min_value=0, max_value=3650, required=False)
 
@@ -195,6 +206,8 @@ class ProjectUpdateApi(BaseApi):
         slug = serializers.CharField()
         description = serializers.CharField()
         remote_url = serializers.CharField()
+        remote_kind = serializers.CharField(help_text="Empty if the address says it")
+        remote_pull = serializers.BooleanField(help_text="Whether commits of the git host come here as well")
         remote_synced_at = serializers.DateTimeField(allow_null=True)
         remote_error = serializers.CharField()
         keep_snapshots = serializers.IntegerField()
@@ -265,8 +278,25 @@ class ProjectCopyApi(BaseApi):
         return Response(data)
 
 
+class RemoteGetApi(BaseApi):
+    """What keeps the branches here and on the git host from being the same."""
+
+    scope = Scope.PROJECT_READ
+
+    class OutputSerializer(serializers.Serializer):
+        checks = serializers.BooleanField(help_text="Whether the git host gets the result of the check of each branch")
+        problems = inline_serializer(
+            many=True,
+            fields={"branch": serializers.CharField(source="name"), "problem": serializers.CharField(source="text")},
+        )
+
+    def get(self, request: Request, project: str) -> Response:
+        data = self.OutputSerializer(remote_get(project=project_get(slug=project))).data
+        return Response(data)
+
+
 class ProjectSyncApi(BaseApi):
-    """Push every branch to the connected git host."""
+    """Bring the branches here and on the connected git host together, and try again what did not work before."""
 
     scope = Scope.PROJECT_UPDATE
 
@@ -275,6 +305,8 @@ class ProjectSyncApi(BaseApi):
         slug = serializers.CharField()
         description = serializers.CharField()
         remote_url = serializers.CharField()
+        remote_kind = serializers.CharField(help_text="Empty if the address says it")
+        remote_pull = serializers.BooleanField(help_text="Whether commits of the git host come here as well")
         remote_synced_at = serializers.DateTimeField(allow_null=True)
         remote_error = serializers.CharField()
         keep_snapshots = serializers.IntegerField()
@@ -283,7 +315,7 @@ class ProjectSyncApi(BaseApi):
 
     def post(self, request: Request, project: str) -> Response:
         found = project_get(slug=project)
-        remote_push(project=found)
+        remote_sync_now(project=found)
         data = self.OutputSerializer(found).data
         return Response(data)
 

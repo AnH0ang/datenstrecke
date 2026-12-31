@@ -15,16 +15,15 @@ import {
   projectDeleteMutation,
   projectGetOptions,
   projectListQueryKey,
-  projectSyncMutation,
   projectUpdateMutation,
   readerListOptions,
 } from "@/shared/api";
-import { url, useAppForm, useStore, wholeNumber } from "@/shared/form";
-import { ActionButton, Ago, Confirm, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { FieldGroup } from "@datenstrecke/ui/components/field";
+import { useAppForm, useStore, wholeNumber } from "@/shared/form";
+import { Confirm, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { Input } from "@datenstrecke/ui/components/input";
 
 import { ExportSection } from "./ExportSection";
+import { RemoteSection } from "./RemoteSection";
 import { Section } from "./Section";
 import { listed } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
@@ -44,15 +43,6 @@ export function GeneralSettings() {
     ...projectUpdateMutation(),
     onSuccess: () => {
       toast.success(t`Saved`);
-      void refresh();
-    },
-    onError: failed,
-  });
-  const sync = useMutation({
-    ...projectSyncMutation(),
-    onSuccess: (data) => {
-      if (data.remote_error) toast.error(data.remote_error);
-      else toast.success(t`All branches are pushed`);
       void refresh();
     },
     onError: failed,
@@ -77,14 +67,6 @@ export function GeneralSettings() {
     onSubmit: ({ value }) =>
       manifest.change("Change the description", (files) => manifestSet(files, ["description"], value.text)),
   });
-  const remote = useAppForm({
-    defaultValues: { url: found.data?.remote_url ?? "", token: "" },
-    onSubmit: ({ value }) =>
-      update.mutate({
-        path,
-        body: { remote_url: value.url, ...(value.token ? { remote_token: value.token } : {}) },
-      }),
-  });
   const keep = useAppForm({
     defaultValues: {
       snapshots: String(found.data?.keep_snapshots ?? 5),
@@ -97,16 +79,12 @@ export function GeneralSettings() {
   const goodbye = useAppForm({ defaultValues: { typed: "" }, onSubmit: () => setDeleting(true) });
   const same = {
     about: useStore(about.store, (state) => state.isDefaultValue),
-    remote: useStore(remote.store, (state) => state.isDefaultValue),
     keep: useStore(keep.store, (state) => state.isDefaultValue),
   };
   const confirmed = useStore(goodbye.store, (state) => state.values.typed === project);
   // What is stored now replaces what was typed, also after a save.
   useEffect(() => about.reset(), [about, written]);
-  useEffect(() => {
-    remote.reset();
-    keep.reset();
-  }, [remote, keep, found.data]);
+  useEffect(() => keep.reset(), [keep, found.data]);
   const blocked = allowed("project:update");
   return (
     <Page>
@@ -147,69 +125,7 @@ export function GeneralSettings() {
                 )}
               </about.Field>
             </Section>
-            <Section
-              title={t`Git remote`}
-              description={t`Every publish pushes the branches to this repository.`}
-              note={
-                data.remote_url ? (
-                  data.remote_error ? (
-                    <StatusBadge tone="destructive">{data.remote_error}</StatusBadge>
-                  ) : data.remote_synced_at ? (
-                    <>
-                      <Trans>Pushed</Trans> <Ago at={data.remote_synced_at} />
-                    </>
-                  ) : (
-                    t`Not pushed yet`
-                  )
-                ) : (
-                  t`Stored on the server. Takes effect at once`
-                )
-              }
-              action={t`Save`}
-              blocked={blocked}
-              disabled={update.isPending || same.remote}
-              form={remote}
-            >
-              <FieldGroup className="gap-4">
-                <remote.AppField name="url" validators={{ onSubmit: url }}>
-                  {(field) => (
-                    <field.TextField
-                      id="remote-url"
-                      label={t`Address`}
-                      type="url"
-                      placeholder="https://github.com/acme/churn.git"
-                      disabled={Boolean(blocked)}
-                    />
-                  )}
-                </remote.AppField>
-                <remote.AppField name="token">
-                  {(field) => (
-                    <field.TextField
-                      id="remote-token"
-                      label={t`Access token`}
-                      description={t`It can be replaced but never read back. A new address needs it again.`}
-                      type="password"
-                      autoComplete="off"
-                      placeholder={t`Unchanged`}
-                      disabled={Boolean(blocked)}
-                    />
-                  )}
-                </remote.AppField>
-                {data.remote_url && (
-                  <ActionButton
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="self-start"
-                    blocked={blocked}
-                    disabled={sync.isPending}
-                    onClick={() => sync.mutate({ path })}
-                  >
-                    <Trans>Push now</Trans>
-                  </ActionButton>
-                )}
-              </FieldGroup>
-            </Section>
+            <RemoteSection project={data} />
             <Section
               title={t`Snapshot retention`}
               description={t`A daily collector deletes snapshots that nothing uses. What an environment points at is always kept.`}

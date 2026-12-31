@@ -8,6 +8,7 @@ import {
   CircleXIcon,
   GitBranchIcon,
   GitCompareArrowsIcon,
+  GitPullRequestIcon,
   MinusCircleIcon,
   RotateCcwIcon,
   Trash2Icon,
@@ -66,6 +67,7 @@ import { reportsSent, type Sent } from "../model/reports";
 import { newlyShared, type Shared } from "../model/sharing";
 import { DataChanges } from "./DataChanges";
 import { ImpactCard } from "./ImpactCard";
+import { RemoteNote } from "./RemoteNote";
 import { ReviewCard } from "./ReviewCard";
 
 const TONE = { added: "success", changed: "warning", removed: "destructive" } as const;
@@ -145,8 +147,9 @@ function Changes({ change }: { change: ChangeGetOutput }) {
   }, [mayTest, change.head, change.files.length, project, env, test]);
   const update = useMutation({
     ...branchUpdateMutation(),
-    onSuccess: async () => {
-      toast.success(t`${branch} has the newest main`);
+    onSuccess: async (_, { body }) => {
+      const main = (body?.source ?? "main") === "main";
+      toast.success(main ? t`${branch} has the newest main` : t`${branch} has what the git host has`);
       await Promise.all([refresh(), client.invalidateQueries({ queryKey: ["check", project] })]);
     },
     onError: failed,
@@ -223,7 +226,8 @@ function Changes({ change }: { change: ChangeGetOutput }) {
                 : t`Somebody else has to approve it first`
               : undefined);
 
-  if (!change.files.length && !change.behind) {
+  const held = change.remote?.held ?? [];
+  if (!change.files.length && !change.behind && !held.length) {
     return (
       <>
         <PageHeader title={t`Changes on ${branch}`} />
@@ -268,11 +272,48 @@ function Changes({ change }: { change: ChangeGetOutput }) {
         }
         description={t`Merges this branch into main. The prod environment follows main.`}
         actions={
-          <Button variant="outline" onClick={() => setDeleting(true)}>
-            <Trash2Icon /> <Trans>Delete branch</Trans>
-          </Button>
+          <>
+            {change.remote?.pull_request_url && (
+              <Button variant="outline" asChild>
+                <a href={change.remote.pull_request_url} target="_blank" rel="noreferrer">
+                  <GitPullRequestIcon /> <Trans>Open a pull request</Trans>
+                </a>
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => setDeleting(true)}>
+              <Trash2Icon /> <Trans>Delete branch</Trans>
+            </Button>
+          </>
         }
       />
+      {held.map((item) => (
+        <RemoteNote
+          key={item.source}
+          held={item}
+          blocked={allowed("flow:write")}
+          pending={update.isPending}
+          onMerge={() => update.mutate({ path, body: { branch, source: item.source } })}
+        />
+      ))}
+      {held
+        .filter((item) => Object.keys(item.conflicts).length > 0)
+        .map((item) => (
+          <Conflicts
+            key={item.source}
+            conflicts={item.conflicts}
+            pending={update.isPending}
+            onResolve={(resolutions) => update.mutate({ path, body: { branch, source: item.source, resolutions } })}
+          />
+        ))}
+      {change.remote?.check_error && (
+        <Alert>
+          <TriangleAlertIcon />
+          <AlertTitle>
+            <Trans>The pull request does not show the check</Trans>
+          </AlertTitle>
+          <AlertDescription>{change.remote.check_error}</AlertDescription>
+        </Alert>
+      )}
       {change.behind > 0 && (
         <Alert>
           <TriangleAlertIcon />

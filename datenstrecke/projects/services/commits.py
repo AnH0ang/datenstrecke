@@ -12,6 +12,7 @@ from datenstrecke.flows.flow import MANIFEST
 from datenstrecke.flows.loading import project_load
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
+from datenstrecke.projects.services.remotes import remote_sync_start
 from datenstrecke.reports.loading import reports_load
 from datenstrecke.users.models import User
 
@@ -61,6 +62,8 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
         project.folder, branch, writes, message.strip() or "Edit files", actor.label, actor.email, actor.token_maker
     )
     after = {file.path: file.hash for file in repositories.file_list(project.folder, branch)}
+    if commit:
+        remote_sync_start(project=project)
     return Committed(
         commit=commit or repositories.commit_get(project.folder, branch).id,
         changed=commit is not None,
@@ -72,7 +75,9 @@ def commit_revert(*, project: Project, branch: str, commit: str, actor: User) ->
     """Undo a commit of a branch with a new one."""
     if branch == MAIN:
         raise ApplicationError(_("main changes only through a publish"), code="protected_branch")
-    return repositories.commit_revert(project.folder, branch, commit, actor.label, actor.email, actor.token_maker)
+    created = repositories.commit_revert(project.folder, branch, commit, actor.label, actor.email, actor.token_maker)
+    remote_sync_start(project=project)
+    return created
 
 
 def file_format(*, path: str, content: str | None) -> str | None:

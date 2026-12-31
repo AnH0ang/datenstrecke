@@ -987,6 +987,10 @@ msgstr "{blocked}. How good the forecasts are shows below."
 msgid "{branch} has the newest main"
 msgstr "{branch} has the newest main"
 
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "{branch} has what the git host has"
+msgstr "{branch} has what the git host has"
+
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "{branch} is approved and can be published"
 msgstr "{branch} is approved and can be published"
@@ -1903,6 +1907,10 @@ msgstr "A report is always up to date"
 msgid "A report keeps what is worth looking at again, for people who don't build flows. Start with an empty one, or draw a chart or run a query, and click <0>Add to report</0> above it."
 msgstr "A report keeps what is worth looking at again, for people who don't build flows. Start with an empty one, or draw a chart or run a query, and click <0>Add to report</0> above it."
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "A repository on GitHub, GitLab or another host that has the same branches as this project."
+msgstr "A repository on GitHub, GitLab or another host that has the same branches as this project."
+
 #: src/pages/instance/ui/RolesPage.tsx
 msgid "A role is a named set of scopes. Preset roles cannot be edited."
 msgstr "A role is a named set of scopes. Preset roles cannot be edited."
@@ -2099,7 +2107,7 @@ msgid "Access"
 msgstr "Access"
 
 #: src/pages/project-list/ui/NewProject.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Access token"
 msgstr "Access token"
 
@@ -2589,8 +2597,8 @@ msgid "Adding {name}"
 msgstr "Adding {name}"
 
 #: src/pages/project-settings/ui/ChannelForm.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/pages/triggers/ui/TriggersPage.tsx
 #: src/pages/triggers/ui/WebhookDialog.tsx
 #: src/widgets/node-form/ui/RequestField.tsx
@@ -2677,10 +2685,6 @@ msgstr "All {0}"
 #: src/pages/files/ui/FilesPage.tsx
 msgid "All {0} flow tests passed"
 msgstr "All {0} flow tests passed"
-
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "All branches are pushed"
-msgstr "All branches are pushed"
 
 #: src/features/guide/model/chapters.ts
 msgid "All checks in one place"
@@ -3728,6 +3732,10 @@ msgstr "By parameter"
 msgid "By series"
 msgstr "By series"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "By the address"
+msgstr "By the address"
+
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "By the header Link"
 msgstr "By the header Link"
@@ -4101,6 +4109,10 @@ msgstr "Checks keep bad data out"
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Checks of"
 msgstr "Checks of"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Checks on pull requests"
+msgstr "Checks on pull requests"
 
 #: src/widgets/evaluation-report/ui/ForecastReport.tsx
 msgid "choose"
@@ -4685,6 +4697,10 @@ msgstr "Compare algorithms and fit the best"
 msgid "Compare algorithms with a train_auto transform, search for parameters, or measure the model in folds."
 msgstr "Compare algorithms with a train_auto transform, search for parameters, or measure the model in folds."
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Compare now"
+msgstr "Compare now"
+
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
 msgid "Compare over time"
 msgstr "Compare over time"
@@ -4706,6 +4722,10 @@ msgstr "Compare version {0}"
 msgid "Compare with"
 msgstr "Compare with"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Compared"
+msgstr "Compared"
+
 #: src/widgets/snapshot-comparison/ui/ComparisonSheet.tsx
 msgid "compared with"
 msgstr "compared with"
@@ -4721,6 +4741,10 @@ msgstr "Comparing the columns with prod…"
 #: src/widgets/snapshot-comparison/ui/ComparisonSheet.tsx
 msgid "Comparing the rows of both snapshots…"
 msgstr "Comparing the rows of both snapshots…"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Comparing…"
+msgstr "Comparing…"
 
 #: src/widgets/data-table/ui/FilterBar.tsx
 msgid "Comparison"
@@ -6209,10 +6233,6 @@ msgstr "Every project on this server"
 msgid "Every project on this server may read what prod holds."
 msgstr "Every project on this server may read what prod holds."
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Every publish pushes the branches to this repository."
-msgstr "Every publish pushes the branches to this repository."
-
 #: src/widgets/assistant/ui/ChatList.tsx
 msgid "Every question starts one, or goes on with the one that is open."
 msgstr "Every question starts one, or goes on with the one that is open."
@@ -7171,13 +7191,17 @@ msgstr "Gets it"
 msgid "Getting started"
 msgstr "Getting started"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Git remote"
-msgstr "Git remote"
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Git host"
+msgstr "Git host"
 
 #: src/pages/project-list/ui/NewProject.tsx
 msgid "Git repository"
 msgstr "Git repository"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Gitea or Forgejo"
+msgstr "Gitea or Forgejo"
 
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "Give access to the instance"
@@ -7970,7 +7994,7 @@ msgstr "It answers and uses tools"
 msgid "It answers, and has nothing to list"
 msgstr "It answers, and has nothing to list"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "It can be replaced but never read back. A new address needs it again."
 msgstr "It can be replaced but never read back. A new address needs it again."
 
@@ -9112,6 +9136,10 @@ msgstr "main is what the others are compared with"
 msgid "Main metric"
 msgstr "Main metric"
 
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "main of the git host is held back"
+msgstr "main of the git host is held back"
+
 #: src/pages/triggers/ui/WebhookDialog.tsx
 msgid "Make a new address"
 msgstr "Make a new address"
@@ -9314,6 +9342,14 @@ msgstr "Memory for a step, in GB"
 #: src/widgets/assistant/ui/TryBar.tsx
 msgid "Merge it into my edit"
 msgstr "Merge it into my edit"
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Merge it into this branch"
+msgstr "Merge it into this branch"
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Merge it into this branch, correct what is wrong, and publish the branch."
+msgstr "Merge it into this branch, correct what is wrong, and publish the branch."
 
 #: src/widgets/assistant/model/use-assistant.ts
 msgid "Merged with the newer version. Nothing is saved yet, so look at it and try it again"
@@ -9802,6 +9838,10 @@ msgstr "new column {name}"
 #: src/widgets/node-form/ui/WindowForm.tsx
 msgid "New columns"
 msgstr "New columns"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "New commits, branches and merged pull requests come here. What reaches main there has to pass the same check as a publish, and prod then follows it."
+msgstr "New commits, branches and merged pull requests come here. What reaches main there has to pass the same check as a publish, and prod then follows it."
 
 #: src/pages/files/ui/FilesPage.tsx
 msgid "New file"
@@ -10442,6 +10482,7 @@ msgstr "none"
 #: src/entities/comparison/model/comparison.ts
 #: src/pages/account/ui/AccountPage.tsx
 #: src/pages/project-settings/ui/PackageForm.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/widgets/assistant/model/proof.ts
 #: src/widgets/connection-form/model/connection-types.ts
 #: src/widgets/node-form/ui/NodeForm.tsx
@@ -10491,6 +10532,10 @@ msgstr "not chosen"
 msgid "Not compared"
 msgstr "Not compared"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Not compared yet"
+msgstr "Not compared yet"
+
 #: src/widgets/assistant/model/proof.ts
 msgid "Not compared, because the step failed"
 msgstr "Not compared, because the step failed"
@@ -10537,10 +10582,6 @@ msgstr "not looked yet"
 msgid "Not published yet"
 msgstr "Not published yet"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Not pushed yet"
-msgstr "Not pushed yet"
-
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Not scheduled. Pause and resume it"
 msgstr "Not scheduled. Pause and resume it"
@@ -10552,6 +10593,10 @@ msgstr "Not shown"
 #: src/pages/project-settings/ui/AssistantSettings.tsx
 msgid "Not tested"
 msgstr "Not tested"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Not the same on both sides"
+msgstr "Not the same on both sides"
 
 #: src/pages/model-list/ui/ModelListPage.tsx
 msgid "Not trained"
@@ -11188,6 +11233,10 @@ msgstr "Open"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Open {0}"
 msgstr "Open {0}"
+
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "Open a pull request"
+msgstr "Open a pull request"
 
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Open as text"
@@ -12062,14 +12111,6 @@ msgstr "Publishing a branch"
 msgid "Purpose"
 msgstr "Purpose"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Push now"
-msgstr "Push now"
-
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Pushed"
-msgstr "Pushed"
-
 #: src/pages/flow-editor/model/find.ts
 msgid "Python code"
 msgstr "Python code"
@@ -12674,6 +12715,10 @@ msgstr "Residuals"
 msgid "Resolve {0, plural, one {# file} other {# files}}"
 msgstr "Resolve {0, plural, one {# file} other {# files}}"
 
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Resolve the lines below. The git host gets the result."
+msgstr "Resolve the lines below. The git host gets the result."
+
 #: src/widgets/connection-form/model/connection-types.ts
 msgid "REST API or files on the web"
 msgstr "REST API or files on the web"
@@ -13096,6 +13141,7 @@ msgstr "Sample: {0}"
 #: src/pages/model-detail/ui/NoteCard.tsx
 #: src/pages/project-settings/ui/ChannelForm.tsx
 #: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/pages/project-settings/ui/ReviewSettings.tsx
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
 #: src/widgets/connection-form/ui/ConnectionForm.tsx
@@ -13164,6 +13210,7 @@ msgid "Save to the branch"
 msgstr "Save to the branch"
 
 #: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Saved"
 msgstr "Saved"
 
@@ -14332,7 +14379,7 @@ msgstr "Stored in the manifest, as a commit on <0>{branch}</0>. It counts once i
 msgid "Stored on the server and used at once. Flow files refer to it by name only."
 msgstr "Stored on the server and used at once. Flow files refer to it by name only."
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Stored on the server. Takes effect at once"
 msgstr "Stored on the server. Takes effect at once"
 
@@ -14530,6 +14577,10 @@ msgstr "Take its parts"
 #: src/widgets/assistant/ui/DraftList.tsx
 msgid "Take none"
 msgstr "Take none"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Take over what changes there"
+msgstr "Take over what changes there"
 
 #: src/widgets/assistant/ui/Review.tsx
 msgid "Take the description of {name}"
@@ -15072,9 +15123,17 @@ msgstr "The flow was edited or saved after this. Use undo on the canvas"
 msgid "The further above the diagonal, the better"
 msgstr "The further above the diagonal, the better"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "The git host was asked, and the branches are compared"
+msgstr "The git host was asked, and the branches are compared"
+
 #: src/features/guide/ui/GuideParts.tsx
 msgid "The guide is hidden"
 msgstr "The guide is hidden"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "The host shows on a pull request whether the branch passes the check for prod."
+msgstr "The host shows on a pull request whether the branch passes the check for prod."
 
 #. placeholder {0}: word(slot.kind)
 #. placeholder {1}: from.name
@@ -15368,6 +15427,10 @@ msgstr "The project runs on it"
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
 msgid "The projects see where it leads, and never its secrets. What it has for prod is only used in prod."
 msgstr "The projects see where it leads, and never its secrets. What it has for prod is only used in prod."
+
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "The pull request does not show the check"
+msgstr "The pull request does not show the check"
 
 #: src/pages/datasets/query/ui/QueryPage.tsx
 msgid "The query is too long for a link. Add it to a report to share it"
@@ -15825,6 +15888,10 @@ msgstr "This {0}"
 #: src/widgets/assistant/model/proof.ts
 msgid "This branch has no flow tests."
 msgstr "This branch has no flow tests."
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "This branch is another one on the git host"
+msgstr "This branch is another one on the git host"
 
 #: src/shared/form/checks.ts
 msgid "This cannot be empty"
@@ -16492,7 +16559,7 @@ msgid "unchanged"
 msgstr "unchanged"
 
 #: src/pages/project-settings/ui/ChannelForm.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/widgets/chart-builder/ui/NumberCard.tsx
 msgid "Unchanged"
 msgstr "Unchanged"

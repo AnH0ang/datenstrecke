@@ -24,6 +24,15 @@ PROD = "prod"
 class Project(BaseModel):
     """A git repository. The unit of collaboration and access."""
 
+    class RemoteKind(models.TextChoices):
+        """Whose API takes the checks of a commit. Without one, only the branches are kept the same."""
+
+        AUTO = "", "By the address"
+        GITHUB = "github", "GitHub"
+        GITLAB = "gitlab", "GitLab"
+        GITEA = "gitea", "Gitea or Forgejo"
+        NONE = "none", "Another one"
+
     # Reverse relations, which Django adds at run time.
     alerts: "RelatedManager[Alert]"
     branch_approvals: "RelatedManager[BranchApproval]"
@@ -33,6 +42,7 @@ class Project(BaseModel):
     conversations: "RelatedManager[Conversation]"
     language_models: "RelatedManager[LanguageModel]"
     pointers: "RelatedManager[Pointer]"
+    remote_branches: "RelatedManager[RemoteBranch]"
     runs: "RelatedManager[Run]"
     snapshots: "RelatedManager[Snapshot]"
     trigger_states: "RelatedManager[TriggerState]"
@@ -49,6 +59,9 @@ class Project(BaseModel):
     """Copied from the manifest on `main`, so that a list of projects reads no repository."""
     remote_url = models.CharField(max_length=500, blank=True)
     remote_token = EncryptedCharField(max_length=1000, blank=True, null=True)
+    remote_kind = models.CharField(max_length=8, choices=RemoteKind, default=RemoteKind.AUTO, blank=True)
+    remote_pull = models.BooleanField(default=False)
+    """Whether the commits of the git host come here as well. Otherwise the branches are only sent there."""
     remote_synced_at = models.DateTimeField(null=True, blank=True)
     remote_error = models.CharField(max_length=500, blank=True)
     keep_snapshots = models.PositiveIntegerField(default=5)
@@ -81,6 +94,29 @@ class Project(BaseModel):
     def data_folder(self) -> Path:
         """The folder of the project on the server's own volume: uploads and `local` connections."""
         return settings.LOCAL_DATA_DIR / self.folder
+
+
+class RemoteBranch(BaseModel):
+    """What the last look at the git host said about a branch, if there is anything to say."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="remote_branches")
+    name = models.CharField(max_length=255)
+    problem = models.CharField(max_length=500, blank=True)
+    """Why the branch is not the same here and there. Empty when it is."""
+    seen = models.CharField(max_length=90, blank=True)
+    """The commits here and there that the problem is about. As long as they stay, nobody tries again."""
+    checked = models.CharField(max_length=40, blank=True)
+    """The last commit that was checked for the git host."""
+    check_error = models.CharField(max_length=500, blank=True)
+    """Why the git host did not take the result."""
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "name"], name="remote_branch_unique")]
+
+    @property
+    def text(self) -> str:
+        """Everything that a person should know about it."""
+        return self.problem or self.check_error
 
 
 class MergeRequest(BaseModel):

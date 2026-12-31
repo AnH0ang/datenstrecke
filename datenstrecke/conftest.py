@@ -189,7 +189,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Calla
     """Temporal replaced by plain calls."""
     from datenstrecke.flows import services as flows
     from datenstrecke.integrations import runtime, temporal
-    from datenstrecke.runs.services import nodes, runs
+    from datenstrecke.runs.services import nodes, remote_sync, runs
 
     schedules: dict[str, dict[str, Any]] = {}
     monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None, **_: Path(sys.executable))
@@ -203,11 +203,13 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Calla
     monkeypatch.setattr(temporal, "schedule_list", lambda prefix: dict.fromkeys(schedules))
     monkeypatch.setattr(temporal, "workflow_start", lambda name, *args, **options: None)
     monkeypatch.setattr(temporal, "workflow_signal", lambda id, signal, *args: None)
-    monkeypatch.setattr(
-        temporal,
-        "workflow_run",
-        lambda name, request, **options: flows.task_execute(request=request, beat=lambda: None),
-    )
+
+    def workflow_run(name: str, *args: Any, **options: Any) -> Any:
+        if name == "remote_sync":
+            return remote_sync.remote_sync(project_id=args[0], again=args[1])
+        return flows.task_execute(request=args[0], beat=lambda: None)
+
+    monkeypatch.setattr(temporal, "workflow_run", workflow_run)
 
     def walk(run_id: str) -> str:
         """What the workflow does, one step after the other."""

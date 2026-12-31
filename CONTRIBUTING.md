@@ -77,6 +77,8 @@ What the model drafts goes through `review` of `model/desk.ts` and is shown befo
 
 A kind of channel for notifications is a class in `datenstrecke/connections/channels` that derives from `BaseWebhookKind`, or from `BaseChannelKind` when it takes no JSON. Name it in `Channel.Kind`, in `config/settings/rest.py` and in the Studio's `channel-kinds.ts`. An event that a rule can name is in `runs/notify.py`, with its title in `runs/services/notifications.py` and in the Studio's `rules.ts`.
 
+A git host that shows the check of a branch on its pull request is a class in `projects/hosts` that derives from `BaseHost`. Name it in `Project.RemoteKind` and in the Studio's `RemoteSection.tsx`. What happens to a branch that is not the same on both sides is decided by `act_choose` in `runs/services/remote_sync.py`, from three states: here, there, and when both last had the same.
+
 A public provider for the sign-in, such as Google, is an app in `config/settings/oidc.py`, its keys in `docker-compose.yml` and its logo in the Studio's `ProviderIcon.tsx`. It must say whether an address is verified, because members are added by their address. To try one with `just dev`, start the stack with `PORTLESS=0`: Google takes `http://localhost:8080` for a redirect URI, but no name that ends in `.localhost`.
 
 What the Studio asks about rows outside of a flow, such as a chart or a correlation, is a class in `explorations/types` that derives from `BaseExploration`. It also needs an endpoint in `explorations/apis`.

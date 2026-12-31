@@ -78,6 +78,27 @@ class ChangeGetApi(BaseApi):
             },
         )
 
+        remote = inline_serializer(
+            allow_null=True,
+            help_text="The same branch on the git host, if commits come from there",
+            fields={
+                "pull_request_url": serializers.CharField(allow_blank=True, help_text="Where to open a pull request"),
+                "check_error": serializers.CharField(
+                    allow_blank=True, help_text="Why the git host did not take the result of the check"
+                ),
+                "held": inline_serializer(
+                    many=True,
+                    help_text="Commits of the git host that did not come here",
+                    fields={
+                        "source": serializers.ChoiceField(choices=["remote", "remote-main"]),
+                        "problem": serializers.CharField(),
+                        "mergeable": serializers.BooleanField(help_text="A merge into this branch brings them here"),
+                        "conflicts": serializers.DictField(child=serializers.CharField()),
+                    },
+                ),
+            },
+        )
+
     def get(self, request: Request, project: str) -> Response:
         filters_serializer = self.FilterSerializer(data=request.query_params)
         filters_serializer.is_valid(raise_exception=True)

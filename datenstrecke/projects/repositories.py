@@ -21,6 +21,13 @@ from datenstrecke.users.models import User
 
 NOBODY = "datenstrecke@localhost"
 """The address in a commit of an account that has none, such as a service account."""
+SYNC = "git-sync@localhost"
+"""The address in a merge that only brings the two sides of a branch together. Nobody stands behind it."""
+
+AGREED = "refs/agreed/"
+"""The branches as they were when both sides had the same. What differs from it has changed since."""
+INCOMING = "refs/incoming/"
+"""The branches as the git host has them."""
 
 
 @dataclass(frozen=True)
@@ -103,11 +110,77 @@ def repository_copy(source: str, folder: str) -> None:
     repo.remotes.create_anonymous(str(repository_path(source))).fetch([f"+refs/heads/{MAIN}:refs/heads/{MAIN}"])
 
 
-def repository_push(folder: str, url: str, token: str | None) -> None:
+class PushCallbacks(pygit2.RemoteCallbacks):
+    """A server can take one branch and refuse another. It says so only here."""
+
+    def __init__(self, token: str | None) -> None:
+        super().__init__(credentials=pygit2.UserPass("x-access-token", token) if token else None)
+        self.refused: dict[str, str] = {}
+
+    def push_update_reference(self, refname: str, message: str | None) -> None:
+        if message:
+            self.refused[refname.removeprefix("refs/heads/")] = message
+
+
+def remote_heads(folder: str, url: str, token: str | None) -> dict[str, str]:
+    """Every branch of the git host with its last commit. It costs one request."""
+    remote = repository_open(folder).remotes.create_anonymous(url)
+    heads = remote.list_heads(callbacks=callbacks(token), proxy=proxy_get())
+    prefix = "refs/heads/"
+    return {str(head.name).removeprefix(prefix): str(head.oid) for head in heads if str(head.name).startswith(prefix)}
+
+
+def remote_fetch(folder: str, url: str, token: str | None, names: list[str]) -> None:
+    """Get the commits of some branches. The branches here stay where they are."""
+    refs = [f"+refs/heads/{name}:{INCOMING}{name}" for name in names]
+    if refs:
+        repository_open(folder).remotes.create_anonymous(url).fetch(refs, callbacks=callbacks(token), proxy=proxy_get())
+
+
+def remote_push(
+    folder: str, url: str, token: str | None, *, names: Mapping[str, bool], gone: list[str]
+) -> dict[str, str]:
+    """Send branches, and delete the ones that are gone. The answer says which ones the host refused, and why.
+
+    The value of a name says whether it may replace what the host has. Otherwise the host takes only what continues it.
+    """
+    answers = PushCallbacks(token)
+    refs = [f"{'+' if replace else ''}refs/heads/{name}:refs/heads/{name}" for name, replace in names.items()]
+    refs += [f":refs/heads/{name}" for name in gone]
+    if refs:
+        remote = repository_open(folder).remotes.create_anonymous(url)
+        remote.push(refs, callbacks=answers, proxy=proxy_get())
+    return answers.refused
+
+
+def heads_under(folder: str, prefix: str) -> dict[str, str]:
+    """Names to commits, for the branches or for what is remembered of the git host."""
+    references = repository_open(folder).references
+    return {name.removeprefix(prefix): str(references[name].target) for name in references if name.startswith(prefix)}
+
+
+def head_set(folder: str, name: str, commit: str | None) -> None:
+    """Remember a commit under a full name such as `refs/agreed/main`, or forget it."""
+    references = repository_open(folder).references
+    if commit:
+        references.create(name, pygit2.Oid(hex=commit), force=True)
+    elif name in references:
+        references.delete(name)
+
+
+def commit_known(folder: str, commit: str) -> bool:
+    return commit in repository_open(folder)
+
+
+def related(folder: str, one: str, other: str) -> bool:
+    """Whether two commits have a past in common."""
     repo = repository_open(folder)
-    remote = repo.remotes.create_anonymous(url)
-    refs = [f"+refs/heads/{name}:refs/heads/{name}" for name in repo.branches.local]
-    remote.push(refs, callbacks=callbacks(token), proxy=proxy_get())
+    return repo.merge_base(resolve(repo, one).id, resolve(repo, other).id) is not None
+
+
+def continues(folder: str, newer: str, older: str) -> bool:
+    """Whether a commit has another one in its past."""
+    return repository_open(folder).descendant_of(newer, older)
 
 
 def branch_check(name: str) -> None:
@@ -141,6 +214,9 @@ def described(commit: pygit2.Commit) -> Commit:
 def blobs(repo: pygit2.Repository, tree: pygit2.Tree, prefix: str = "") -> Iterator[tuple[str, pygit2.Blob]]:
     for entry in tree:
         path = f"{prefix}{entry.name}"
+        # Git writes no such name, but somebody else's repository can hold one. It would lead out of a checkout.
+        if entry.name in ("", ".", "..") or "/" in str(entry.name):
+            raise ApplicationError(_("{path!r} is not a valid path"), code="invalid_path", values={"path": path})
         if isinstance(entry, pygit2.Tree):
             yield from blobs(repo, entry, f"{path}/")
         elif isinstance(entry, pygit2.Blob):
@@ -338,8 +414,10 @@ def merge(
     email: str,
     person: User | None = None,
     resolutions: Mapping[str, str] | None = None,
+    move: bool = True,
 ) -> Merged:
-    """Merge one branch into another. With conflicts left, nothing is written."""
+    """Merge one branch into another. With conflicts left, nothing is written. Without `move`, the branch stays where
+    it is, and the commit is there to be looked at."""
     repo = repository_open(folder)
     into, other = resolve(repo, target), resolve(repo, source)
     if repo.merge_base(into.id, other.id) == other.id:
@@ -355,8 +433,14 @@ def merge(
         return Merged(None, conflicts)
     tree = index.write_tree(repo)
     commit = repo.create_commit(None, *signatures(author, email, person), message, tree, [into.id, other.id])
-    reference_move(repo, target, commit, into.id)
+    if move:
+        reference_move(repo, target, commit, into.id)
     return Merged(str(commit), {})
+
+
+def branch_move(folder: str, name: str, commit: str, before: str) -> None:
+    """Set a branch to a commit, if nobody else has moved it since it was at `before`."""
+    reference_move(repository_open(folder), name, pygit2.Oid(hex=commit), pygit2.Oid(hex=before))
 
 
 def commit_revert(folder: str, branch: str, commit: str, author: str, email: str, person: User | None = None) -> str:

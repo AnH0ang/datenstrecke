@@ -1342,8 +1342,8 @@ paths:
   /projects/{project}/branches/update:
     post:
       operationId: branch_update
-      description: Merge `main` into a branch, with the text of the files that had
-        conflicts.
+      description: Merge `main` into a branch, or what the git host has, with the
+        text of the files that had conflicts.
       parameters:
       - in: path
         name: project
@@ -4692,6 +4692,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReaderListOutput'
           description: ''
+  /projects/{project}/remote:
+    get:
+      operationId: remote_get
+      description: What keeps the branches here and on the git host from being the
+        same.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemoteGetOutput'
+          description: ''
   /projects/{project}/report-draft:
     post:
       operationId: report_draft
@@ -5253,7 +5276,8 @@ paths:
   /projects/{project}/sync:
     post:
       operationId: project_sync
-      description: Push every branch to the connected git host.
+      description: Bring the branches here and on the connected git host together,
+        and try again what did not work before.
       parameters:
       - in: path
         name: project
@@ -6357,8 +6381,20 @@ components:
           additionalProperties:
             type: string
             minLength: 1
+        source:
+          allOf:
+          - $ref: '#/components/schemas/BranchUpdateInputSourceEnum'
+          default: main
+          description: '`remote` is the same branch on the git host, and `remote-main`
+            is `main` there'
       required:
       - branch
+    BranchUpdateInputSourceEnum:
+      enum:
+      - main
+      - remote
+      - remote-main
+      type: string
     BranchUpdateOutput:
       type: object
       properties:
@@ -6514,6 +6550,11 @@ components:
           nullable: true
         review:
           $ref: '#/components/schemas/ChangeGetOutputReview'
+        remote:
+          allOf:
+          - $ref: '#/components/schemas/ChangeGetOutputRemote'
+          nullable: true
+          description: The same branch on the git host, if commits come from there
       required:
       - ahead
       - base
@@ -6523,6 +6564,7 @@ components:
       - files
       - head
       - nodes
+      - remote
       - request
       - review
     ChangeGetOutputFiles:
@@ -6563,6 +6605,48 @@ components:
       - role
       - status
       - type
+    ChangeGetOutputRemote:
+      type: object
+      properties:
+        pull_request_url:
+          type: string
+          description: Where to open a pull request
+        check_error:
+          type: string
+          description: Why the git host did not take the result of the check
+        held:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeGetOutputRemoteHeld'
+          description: Commits of the git host that did not come here
+      required:
+      - check_error
+      - held
+      - pull_request_url
+    ChangeGetOutputRemoteHeld:
+      type: object
+      properties:
+        source:
+          $ref: '#/components/schemas/ChangeGetOutputRemoteHeldSourceEnum'
+        problem:
+          type: string
+        mergeable:
+          type: boolean
+          description: A merge into this branch brings them here
+        conflicts:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - conflicts
+      - mergeable
+      - problem
+      - source
+    ChangeGetOutputRemoteHeldSourceEnum:
+      enum:
+      - remote
+      - remote-main
+      type: string
     ChangeGetOutputRequest:
       type: object
       properties:
@@ -13434,6 +13518,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13454,6 +13544,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13490,6 +13582,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13514,6 +13612,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13639,6 +13739,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13659,6 +13765,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13673,6 +13781,15 @@ components:
           writeOnly: true
           minLength: 1
           maxLength: 1000
+        remote_kind:
+          description: Whose API takes the checks of a commit
+          oneOf:
+          - $ref: '#/components/schemas/RemoteKindEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well, also the
+            ones on `main`
         keep_snapshots:
           type: integer
           maximum: 1000
@@ -13693,6 +13810,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13713,6 +13836,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13820,6 +13945,36 @@ components:
       - pearson
       - correlation_ratio
       - cramers_v
+      type: string
+    RemoteGetOutput:
+      type: object
+      properties:
+        checks:
+          type: boolean
+          description: Whether the git host gets the result of the check of each branch
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/RemoteGetOutputProblems'
+      required:
+      - checks
+      - problems
+    RemoteGetOutputProblems:
+      type: object
+      properties:
+        branch:
+          type: string
+        problem:
+          type: string
+      required:
+      - branch
+      - problem
+    RemoteKindEnum:
+      enum:
+      - github
+      - gitlab
+      - gitea
+      - none
       type: string
     ReportDraftInputRequest:
       type: object

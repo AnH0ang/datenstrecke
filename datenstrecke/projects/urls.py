@@ -15,6 +15,7 @@ from datenstrecke.projects.apis.projects import (
     ProjectListApi,
     ProjectSyncApi,
     ProjectUpdateApi,
+    RemoteGetApi,
 )
 from datenstrecke.projects.apis.uploads import UploadCreateApi, UploadDeleteApi, UploadListApi
 
@@ -28,6 +29,7 @@ urlpatterns = [
     path("projects/<slug:project>/update", ProjectUpdateApi.as_view(), name="project-update"),
     path("projects/<slug:project>/copy", ProjectCopyApi.as_view(), name="project-copy"),
     path("projects/<slug:project>/sync", ProjectSyncApi.as_view(), name="project-sync"),
+    path("projects/<slug:project>/remote", RemoteGetApi.as_view(), name="remote-get"),
     path("projects/<slug:project>/export", ProjectExportApi.as_view(), name="project-export"),
     path("projects/<slug:project>/delete", ProjectDeleteApi.as_view(), name="project-delete"),
     path("projects/<slug:project>/branches", BranchListApi.as_view(), name="branch-list"),

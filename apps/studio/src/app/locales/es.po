@@ -987,6 +987,10 @@ msgstr "{blocked}. Abajo se ve la calidad de los pronósticos."
 msgid "{branch} has the newest main"
 msgstr "{branch} tiene el main más reciente"
 
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "{branch} has what the git host has"
+msgstr "{branch} tiene lo mismo que el servidor de Git"
+
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "{branch} is approved and can be published"
 msgstr "{branch} está aprobada y se puede publicar"
@@ -1903,6 +1907,10 @@ msgstr "Un informe siempre está al día"
 msgid "A report keeps what is worth looking at again, for people who don't build flows. Start with an empty one, or draw a chart or run a query, and click <0>Add to report</0> above it."
 msgstr "Un informe guarda lo que vale la pena volver a mirar, para personas que no construyen flujos. Empieza con uno vacío, o dibuja un gráfico o ejecuta una consulta y haz clic encima en <0>Añadir al informe</0>."
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "A repository on GitHub, GitLab or another host that has the same branches as this project."
+msgstr "Un repositorio en GitHub, GitLab u otro servidor con las mismas ramas que este proyecto."
+
 #: src/pages/instance/ui/RolesPage.tsx
 msgid "A role is a named set of scopes. Preset roles cannot be edited."
 msgstr "Un rol es un conjunto de permisos con nombre. Los roles predefinidos no se pueden editar."
@@ -2099,7 +2107,7 @@ msgid "Access"
 msgstr "Acceso"
 
 #: src/pages/project-list/ui/NewProject.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Access token"
 msgstr "Token de acceso"
 
@@ -2589,8 +2597,8 @@ msgid "Adding {name}"
 msgstr "Añadiendo {name}"
 
 #: src/pages/project-settings/ui/ChannelForm.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/pages/triggers/ui/TriggersPage.tsx
 #: src/pages/triggers/ui/WebhookDialog.tsx
 #: src/widgets/node-form/ui/RequestField.tsx
@@ -2677,10 +2685,6 @@ msgstr "Todas {0}"
 #: src/pages/files/ui/FilesPage.tsx
 msgid "All {0} flow tests passed"
 msgstr "Las {0} pruebas de flujo se han superado"
-
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "All branches are pushed"
-msgstr "Se ha hecho push de todas las ramas"
 
 #: src/features/guide/model/chapters.ts
 msgid "All checks in one place"
@@ -3728,6 +3732,10 @@ msgstr "Por parámetro"
 msgid "By series"
 msgstr "Por serie"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "By the address"
+msgstr "Según la dirección"
+
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "By the header Link"
 msgstr "Por la cabecera Link"
@@ -4101,6 +4109,10 @@ msgstr "Las comprobaciones dejan fuera los datos malos"
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Checks of"
 msgstr "Comprobaciones de"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Checks on pull requests"
+msgstr "Comprobaciones en los pull requests"
 
 #: src/widgets/evaluation-report/ui/ForecastReport.tsx
 msgid "choose"
@@ -4685,6 +4697,10 @@ msgstr "Comparar algoritmos y entrenar el mejor"
 msgid "Compare algorithms with a train_auto transform, search for parameters, or measure the model in folds."
 msgstr "Compara algoritmos con una transformación train_auto, busca parámetros o mide el modelo en particiones."
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Compare now"
+msgstr "Comparar ahora"
+
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
 msgid "Compare over time"
 msgstr "Comparar en el tiempo"
@@ -4706,6 +4722,10 @@ msgstr "Comparar la versión {0}"
 msgid "Compare with"
 msgstr "Comparar con"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Compared"
+msgstr "Comparado"
+
 #: src/widgets/snapshot-comparison/ui/ComparisonSheet.tsx
 msgid "compared with"
 msgstr "comparado con"
@@ -4721,6 +4741,10 @@ msgstr "Comparando las columnas con prod…"
 #: src/widgets/snapshot-comparison/ui/ComparisonSheet.tsx
 msgid "Comparing the rows of both snapshots…"
 msgstr "Comparando las filas de las dos instantáneas…"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Comparing…"
+msgstr "Comparando…"
 
 #: src/widgets/data-table/ui/FilterBar.tsx
 msgid "Comparison"
@@ -6209,10 +6233,6 @@ msgstr "Todos los proyectos de este servidor"
 msgid "Every project on this server may read what prod holds."
 msgstr "Todos los proyectos de este servidor pueden leer lo que hay en prod."
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Every publish pushes the branches to this repository."
-msgstr "Cada publicación hace push de las ramas a este repositorio."
-
 #: src/widgets/assistant/ui/ChatList.tsx
 msgid "Every question starts one, or goes on with the one that is open."
 msgstr "Cada pregunta empieza uno o continúa el que está abierto."
@@ -7171,13 +7191,17 @@ msgstr "Lo recibe"
 msgid "Getting started"
 msgstr "Primeros pasos"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Git remote"
-msgstr "Remoto de Git"
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Git host"
+msgstr "Servidor de Git"
 
 #: src/pages/project-list/ui/NewProject.tsx
 msgid "Git repository"
 msgstr "Repositorio de Git"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Gitea or Forgejo"
+msgstr "Gitea o Forgejo"
 
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "Give access to the instance"
@@ -7970,7 +7994,7 @@ msgstr "Responde y usa herramientas"
 msgid "It answers, and has nothing to list"
 msgstr "Responde y no tiene nada que listar"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "It can be replaced but never read back. A new address needs it again."
 msgstr "Se puede sustituir, pero nunca volver a leer. Una dirección nueva lo necesita otra vez."
 
@@ -9112,6 +9136,10 @@ msgstr "main es con lo que se comparan las demás"
 msgid "Main metric"
 msgstr "Métrica principal"
 
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "main of the git host is held back"
+msgstr "main del servidor de Git está retenida"
+
 #: src/pages/triggers/ui/WebhookDialog.tsx
 msgid "Make a new address"
 msgstr "Crear una dirección nueva"
@@ -9314,6 +9342,14 @@ msgstr "Memoria por paso, en GB"
 #: src/widgets/assistant/ui/TryBar.tsx
 msgid "Merge it into my edit"
 msgstr "Fusionarla con mi edición"
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Merge it into this branch"
+msgstr "Fusionar en esta rama"
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Merge it into this branch, correct what is wrong, and publish the branch."
+msgstr "Fusiónala en esta rama, corrige lo que está mal y publica la rama."
 
 #: src/widgets/assistant/model/use-assistant.ts
 msgid "Merged with the newer version. Nothing is saved yet, so look at it and try it again"
@@ -9802,6 +9838,10 @@ msgstr "nueva columna {name}"
 #: src/widgets/node-form/ui/WindowForm.tsx
 msgid "New columns"
 msgstr "Nuevas columnas"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "New commits, branches and merged pull requests come here. What reaches main there has to pass the same check as a publish, and prod then follows it."
+msgstr "Los commits nuevos, las ramas y los pull requests fusionados llegan aquí. Lo que llega a main allí tiene que pasar la misma comprobación que una publicación, y después prod lo sigue."
 
 #: src/pages/files/ui/FilesPage.tsx
 msgid "New file"
@@ -10442,6 +10482,7 @@ msgstr "ninguna"
 #: src/entities/comparison/model/comparison.ts
 #: src/pages/account/ui/AccountPage.tsx
 #: src/pages/project-settings/ui/PackageForm.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/widgets/assistant/model/proof.ts
 #: src/widgets/connection-form/model/connection-types.ts
 #: src/widgets/node-form/ui/NodeForm.tsx
@@ -10491,6 +10532,10 @@ msgstr "sin elegir"
 msgid "Not compared"
 msgstr "Sin comparar"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Not compared yet"
+msgstr "Aún sin comparar"
+
 #: src/widgets/assistant/model/proof.ts
 msgid "Not compared, because the step failed"
 msgstr "Sin comparar, porque el paso ha fallado"
@@ -10537,10 +10582,6 @@ msgstr "aún sin revisar"
 msgid "Not published yet"
 msgstr "Aún sin publicar"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Not pushed yet"
-msgstr "Aún sin push"
-
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Not scheduled. Pause and resume it"
 msgstr "Sin programar. Ponlo en pausa y reanúdalo"
@@ -10552,6 +10593,10 @@ msgstr "No se muestra"
 #: src/pages/project-settings/ui/AssistantSettings.tsx
 msgid "Not tested"
 msgstr "Sin probar"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Not the same on both sides"
+msgstr "No es igual en ambos lados"
 
 #: src/pages/model-list/ui/ModelListPage.tsx
 msgid "Not trained"
@@ -11188,6 +11233,10 @@ msgstr "Abrir"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Open {0}"
 msgstr "Abrir {0}"
+
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "Open a pull request"
+msgstr "Abrir un pull request"
 
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Open as text"
@@ -12062,14 +12111,6 @@ msgstr "Publicar una rama"
 msgid "Purpose"
 msgstr "Finalidad"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Push now"
-msgstr "Hacer push ahora"
-
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Pushed"
-msgstr "Push hecho"
-
 #: src/pages/flow-editor/model/find.ts
 msgid "Python code"
 msgstr "código Python"
@@ -12674,6 +12715,10 @@ msgstr "Residuos"
 msgid "Resolve {0, plural, one {# file} other {# files}}"
 msgstr "Resolver {0, plural, one {# archivo} other {# archivos}}"
 
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Resolve the lines below. The git host gets the result."
+msgstr "Resuelve las líneas de abajo. El servidor de Git recibe el resultado."
+
 #: src/widgets/connection-form/model/connection-types.ts
 msgid "REST API or files on the web"
 msgstr "API REST o archivos en la web"
@@ -13096,6 +13141,7 @@ msgstr "Muestra: {0}"
 #: src/pages/model-detail/ui/NoteCard.tsx
 #: src/pages/project-settings/ui/ChannelForm.tsx
 #: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/pages/project-settings/ui/ReviewSettings.tsx
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
 #: src/widgets/connection-form/ui/ConnectionForm.tsx
@@ -13164,6 +13210,7 @@ msgid "Save to the branch"
 msgstr "Guardar en la rama"
 
 #: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Saved"
 msgstr "Guardado"
 
@@ -14332,7 +14379,7 @@ msgstr "Se guarda en el manifiesto, como un commit en <0>{branch}</0>. Vale cuan
 msgid "Stored on the server and used at once. Flow files refer to it by name only."
 msgstr "Se guardan en el servidor y se usan de inmediato. Los archivos de flujo se refieren a ellas solo por su nombre."
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Stored on the server. Takes effect at once"
 msgstr "Se guarda en el servidor. Se aplica de inmediato"
 
@@ -14530,6 +14577,10 @@ msgstr "Extraer sus partes"
 #: src/widgets/assistant/ui/DraftList.tsx
 msgid "Take none"
 msgstr "No aceptar ninguna"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Take over what changes there"
+msgstr "Traer lo que cambie allí"
 
 #: src/widgets/assistant/ui/Review.tsx
 msgid "Take the description of {name}"
@@ -15072,9 +15123,17 @@ msgstr "El flujo se ha editado o guardado después de esto. Usa Deshacer en el l
 msgid "The further above the diagonal, the better"
 msgstr "Cuanto más por encima de la diagonal, mejor"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "The git host was asked, and the branches are compared"
+msgstr "Se consultó al servidor de Git y las ramas están comparadas"
+
 #: src/features/guide/ui/GuideParts.tsx
 msgid "The guide is hidden"
 msgstr "La guía está oculta"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "The host shows on a pull request whether the branch passes the check for prod."
+msgstr "El servidor muestra en un pull request si la rama pasa la comprobación para prod."
 
 #. placeholder {0}: word(slot.kind)
 #. placeholder {1}: from.name
@@ -15368,6 +15427,10 @@ msgstr "El proyecto se ejecuta con él"
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
 msgid "The projects see where it leads, and never its secrets. What it has for prod is only used in prod."
 msgstr "Los proyectos ven adónde lleva, pero nunca sus secretos. Lo que tiene para prod solo se usa en prod."
+
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "The pull request does not show the check"
+msgstr "El pull request no muestra la comprobación"
 
 #: src/pages/datasets/query/ui/QueryPage.tsx
 msgid "The query is too long for a link. Add it to a report to share it"
@@ -15825,6 +15888,10 @@ msgstr "Aquí ({0})"
 #: src/widgets/assistant/model/proof.ts
 msgid "This branch has no flow tests."
 msgstr "Esta rama no tiene pruebas de flujo."
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "This branch is another one on the git host"
+msgstr "Esta rama es distinta en el servidor de Git"
 
 #: src/shared/form/checks.ts
 msgid "This cannot be empty"
@@ -16492,7 +16559,7 @@ msgid "unchanged"
 msgstr "sin cambios"
 
 #: src/pages/project-settings/ui/ChannelForm.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/widgets/chart-builder/ui/NumberCard.tsx
 msgid "Unchanged"
 msgstr "Sin cambios"

@@ -10,6 +10,7 @@ from datenstrecke.integrations.temporal import DEFAULT, INTERACTIVE, worker_run
 from datenstrecke.releases.services import release_schedule
 from datenstrecke.runs.services.environments import environments_warm, environments_watch
 from datenstrecke.runs.services.lateness import lateness_schedule
+from datenstrecke.runs.services.remote_sync import remotes_schedule
 from datenstrecke.runs.services.snapshots import retention_schedule
 
 logger = structlog.get_logger(__name__)
@@ -30,6 +31,7 @@ class Command(BaseCommand):
             threading.Thread(target=environments_warm, daemon=True).start()
             lateness_schedule()
             release_schedule()
+            remotes_schedule()
         if pool == DEFAULT:
             retention_schedule()
         threading.Thread(target=environments_watch, daemon=True).start()
