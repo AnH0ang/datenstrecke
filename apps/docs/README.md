@@ -52,7 +52,7 @@ Buttons, tabs, cards, notes, menus, and keys are the components of `packages/ui`
 
 ## Change the start page
 
-The start page takes its pictures from `content/docs/images`, so `just screenshots` takes them again for both. What stands behind the name of a picture, such as `flow-canvas.png?w=2400&format=webp`, makes a smaller copy of it while the site is built. A `crop` says which part of a picture shows: where it begins and how wide it is, as shares of the whole.
+The start page takes its pictures from `content/docs/images`, so `just screenshots` takes them again for both. What stands behind the name of a picture, such as `flow-canvas.png?w=2400&format=webp`, makes a smaller copy of it while the site is built. A `crop` says which part of a picture shows: where it begins and how wide it is, as shares of the whole. Import the `-dark.png` of the picture as well, because the page follows the light or dark mode of the reader.
 
 Say only what is true, and link each claim to the page of the documentation that explains it. The lists of what fits and what doesn't are also in the `README.md` at the top of the repository, so change both.
 
@@ -85,7 +85,9 @@ For another domain, change `src/shared/config/site.ts` and `scripts/check-links.
 
 ## Screenshots
 
-The pictures in `content/docs/images` come from a script, not from a person. Take them again:
+The pictures in `content/docs/images` come from a script, not from a person. Each one exists in both modes: `inbox.png` is light, and `inbox-dark.png` shows the same moment in the dark mode. A page names only the light one, such as `![The inbox](../images/inbox.png)`, and the site shows the one that fits the mode of the reader. The build fails when one of the two is missing.
+
+Take them again:
 
 ```bash
 just screenshots
@@ -105,7 +107,7 @@ just screenshots -k datasets
 
 The code is in `e2e/screenshots/`:
 
-- `test_<page>.py` takes the pictures of one page of the Studio. `shot(page, "name", ready)` waits until `ready` shows and writes `name.png`, unless it looks the same as the picture that is there.
+- `test_<page>.py` takes the pictures of one page of the Studio. `shot(page, "name", ready)` waits until `ready` shows and writes `name.png` and `name-dark.png`, unless they look the same as the pictures that are there.
 - `pictures.py` has `shot` and what else the pictures share.
 
 The projects come from `e2e/samples.py`, and the end-to-end tests use them too. A test names the project that it shows, such as `def test_triggers(page, bikeshare)`. A picture that needs other data gets it in `samples.py`, because the pages run side by side and change nothing.

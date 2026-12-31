@@ -1,4 +1,5 @@
 import flow from "@images/flow-canvas.png?w=2400&format=webp";
+import flowDark from "@images/flow-canvas-dark.png?w=2400&format=webp";
 import { Button } from "@datenstrecke/ui/components/button";
 import { Link } from "@tanstack/react-router";
 
@@ -36,7 +37,7 @@ export function Hero() {
         <p className="mt-6 text-muted-foreground">Open source, under the Apache License 2.0.</p>
         <Screenshot
           first
-          src={flow}
+          picture={{ light: flow, dark: flowDark }}
           alt="The Studio with a flow on its canvas: tables in green, the steps between them in white, a model in pink. Beside it are the settings of the selected table."
           className="mt-12 aspect-4/3 rounded-b-none border-b-0 shadow-xl sm:aspect-2/1"
         />

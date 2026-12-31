@@ -11,7 +11,7 @@ export function Features() {
         {FEATURES.map(({ title, text, page, picture, crop }) => (
           <li key={title} className="group relative">
             <Screenshot
-              src={picture}
+              picture={picture}
               alt=""
               crop={crop}
               className="aspect-3/2 shadow-md transition-[translate,box-shadow] group-focus-within:translate-0.5 group-focus-within:shadow-sm group-hover:translate-0.5 group-hover:shadow-sm motion-reduce:transition-none"
