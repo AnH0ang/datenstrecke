@@ -76,7 +76,7 @@ spec:
             - name: NUM_HISTORY_SHARDS
               value: "512" # cannot change after the first start
             - name: DYNAMIC_CONFIG_FILE_PATH
-              value: /dev/null # the server insists on a file, and the defaults are right
+              value: /etc/temporal/dynamic/dynamic.yaml
           ports:
             - name: grpc
               containerPort: 7233
@@ -87,3 +87,10 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          volumeMounts:
+            - name: dynamic
+              mountPath: /etc/temporal/dynamic
+      volumes:
+        - name: dynamic
+          configMap:
+            name: {{ $name }}

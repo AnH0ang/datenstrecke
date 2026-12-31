@@ -66,6 +66,19 @@ def test_a_program_runs_as_it_is_without_the_sandbox(tmp_path):
         assert started == (["true"], {"A": "1"})
 
 
+@pytest.mark.parametrize(
+    ("mode", "store", "open"),
+    [("auto", "s3://acme/store", True), ("on", "s3://acme/store", False), ("auto", "/var/lib/store", False)],
+)
+def test_a_bucket_needs_the_metadata_unless_the_operator_insists(settings, monkeypatch, tmp_path, mode, store, open):
+    monkeypatch.setattr(sandbox, "sandbox_active", lambda: True)
+    settings.SANDBOX, settings.DATENSTRECKE_STORE, settings.REACHABLE_NETWORKS = mode, store, []
+    with jailed(["true"], folder=tmp_path, environment={}, room=Room()) as (command, environment):
+        assert command[0] == "nsjail"
+        assert ("169.254.0.0/16" in environment["REACHABLE"].split()) == open
+        assert ("169.254.0.0/16" in environment["CLOSED"].split()) != open
+
+
 def test_a_machine_that_cannot_build_a_jail(settings, monkeypatch):
     monkeypatch.setattr(sandbox, "sandbox_try", lambda: "clone: Operation not permitted")
     settings.SANDBOX = "auto"

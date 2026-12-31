@@ -14,7 +14,7 @@ from pathlib import Path
 import structlog
 from django.conf import settings
 
-from datenstrecke.integrations.networks import networks_closed, networks_reachable
+from datenstrecke.integrations.networks import METADATA, metadata_needed, networks_closed, networks_reachable
 
 logger = structlog.get_logger(__name__)
 
@@ -165,7 +165,7 @@ def jailed(
     if not sandbox_active():
         yield command, {**environment}
         return
-    reachable = networks_reachable()
+    reachable = [*networks_reachable(), *([METADATA] if metadata_needed() else [])]
     closed = [network for network in networks_closed() if network not in reachable]
     added = {
         "CLOSED": " ".join(str(network) for network in closed if network.version == 4),

@@ -22,7 +22,7 @@ spec:
             temporal operator namespace create -n default --retention 168h; do sleep 2; done
   containers:
     - name: migrate
-      {{- include "datenstrecke.server" . | nindent 6 }}
+      {{- include "datenstrecke.server" (merge (dict "signIn" true) .) | nindent 6 }}
       command: [sh, -c, "python manage.py migrate --noinput && python manage.py setup"]
 {{- end -}}
 {{- $template := include "datenstrecke.migrate" . -}}

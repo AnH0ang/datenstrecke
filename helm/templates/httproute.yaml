@@ -8,7 +8,7 @@ metadata:
 spec:
   parentRefs:
     {{- toYaml .Values.httpRoute.parentRefs | nindent 4 }}
-  hostnames: [{{ .Values.host }}]
+  hostnames: [{{ .Values.host }}{{ with .Values.notebookHost }}, "*.{{ . }}"{{ end }}]
   rules:
     - backendRefs:
         - name: {{ include "datenstrecke.fullname" . }}

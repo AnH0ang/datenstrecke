@@ -45,13 +45,24 @@ Checking, previewing, or profiling a flow that isn't saved yet takes `flow:write
 
 A flow can hold code in the field `code` of a `python` transform. Changing that code takes `code:write`, and so does checking or previewing code that isn't saved yet. With `flow:write` alone, you can change everything around the code, connect the transform to other datasets, and delete it.
 
+## Organization scopes
+
+These scopes apply to an [organization](../manage/organizations.md) as a whole. Give them on its page, or on the **Access** page for every organization.
+
+| Scope | Allows |
+| --- | --- |
+| `project:create` | Create projects, and [copy](../concepts/projects.md#copy-a-project) those that you can read. |
+| `organization:read` | See the organization, its members, its limits, and what it uses. |
+| `organization:update` | Rename the organization and change its members. |
+
+The preset role `organization-member` has the first two. `organization-admin` has all three and every project scope.
+
 ## Instance scopes
 
 These scopes apply to the installation, not to one project. Give them on the **Access** page. See [Instance access](../self-hosting/access.md).
 
 | Scope | Allows |
 | --- | --- |
-| `project:create` | Create projects, and [copy](../concepts/projects.md#copy-a-project) those that you can read. |
 | `role:write` | Create and change custom roles. |
 | `pool:write` | Name and describe pools. |
 | `instance:admin` | Administer the instance, and publish a branch [without the approval](../operate/publish.md#publish-without-an-approval) that it needs. |

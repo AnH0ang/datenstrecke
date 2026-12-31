@@ -8,7 +8,7 @@ One Compose file starts the Studio, the API, two workers, PostgreSQL, Temporal, 
 
 :::warning
 
-A worker runs the Python code of projects. Whoever can write code in a project can do what its worker can do, and that includes reading the data of other projects. Give projects that must not trust each other an installation of their own, each on its own server. [Pools](pools.md) don't keep them apart.
+A worker runs the Python code of projects, in a [jail](several-customers.md#run-project-code-in-a-jail) if the machine allows it. Without the jail, whoever can write code in a project can read the secrets of the server and the data of every other project. If you don't know everybody, follow [Host several customers](several-customers.md).
 
 :::
 
@@ -128,6 +128,8 @@ The API also has numbers for Prometheus at `/metrics`. The proxy doesn't pass th
 
 ## Keep the snapshots in a bucket
 
+This takes `DATENSTRECKE_SANDBOX=auto` or `off`. See [what stays shared](several-customers.md#what-stays-shared).
+
 By default, snapshots are files in a Docker volume.
 To keep them in object storage instead, set `DATENSTRECKE_STORE` to an fsspec URL before the first build:
 
@@ -140,17 +142,7 @@ The projects read it as well, so each one needs the [package for its kind of sto
 
 ## Back up
 
-Back up the following Docker volumes:
-
-| Volume | Holds |
-| --- | --- |
-| `pgdata` | The databases: projects, runs, access, the state of Temporal, and the registry of MLflow. |
-| `repos` | The git repositories of the projects. |
-| `store` | The snapshots, unless `DATENSTRECKE_STORE` points to a bucket. |
-| `data` | Uploaded files and the folders of `local` connections. |
-| `mlartifacts` | The stored models. |
-
-Also back up the `.env` file, in a different place than the volumes.
+`docker compose run --rm backup` copies the databases and all files to a folder or a bucket, encrypted. Set it up before you need it. See [Back up and restore](backup.md).
 
 ## Update
 

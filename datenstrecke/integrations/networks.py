@@ -21,8 +21,20 @@ ALWAYS_CLOSED = [
 PRIVATE = [ip_network(text) for text in ("10.0.0.0/8", "100.64.0.0/10", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")]
 
 
+METADATA = ip_network("169.254.0.0/16")
+"""Where a cloud tells a machine who it is, and gives it the key to its buckets."""
+
+
 def networks_reachable() -> list[Network]:
     return [ip_network(text, strict=False) for text in settings.REACHABLE_NETWORKS]
+
+
+def metadata_needed() -> bool:
+    """Whether steps open a bucket with the identity of the machine, as they did before there was a jail.
+
+    That identity opens the snapshots of every project. So it ends where the operator insists on the jail.
+    """
+    return settings.SANDBOX == "auto" and "://" in settings.DATENSTRECKE_STORE
 
 
 @cache

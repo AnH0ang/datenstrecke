@@ -6,6 +6,24 @@ host: localhost
 # required.
 existingSecret: datenstrecke
 
+# A second Secret, for the API only. The workers run the code of projects, so what only the API needs is better there:
+# DATENSTRECKE_ADMIN_PASSWORD, ASSISTANT_OPTIONS, TURNSTILE_SECRET_KEY, and OIDC_CLIENT_SECRET and those of the other
+# providers.
+apiSecret: ""
+
+# A domain only for notebooks, such as acme-notebooks.com, where each person gets a name below it. The DNS of all names
+# below it leads to the ingress or gateway, whose certificate covers them. Without it, notebooks run at the address of
+# the Studio, and their code can do whatever the person who opens them can.
+notebookHost: ""
+
+# Puts the code of projects into a jail, where it sees neither the secrets of its worker nor the files of other projects.
+# It needs Kubernetes 1.33 or newer, nodes that support users of their own for a pod, and a namespace that allows the
+# profile Unconfined. A worker that can't make a jail does not start.
+# Private networks are closed to projects then, because the other pods are in one. DATENSTRECKE_REACHABLE_NETWORKS in
+# `config` opens a part of them again, such as "10.20.0.0/24" for a database of your own.
+sandbox:
+  enabled: false
+
 # More environment variables of the API and the workers, without the secret ones. They win over what the chart sets.
 # https://datenstrecke.com/docs/self-hosting/configuration/
 config: {}

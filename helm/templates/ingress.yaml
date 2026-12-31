@@ -15,18 +15,24 @@ spec:
   {{- end }}
   {{- with .Values.ingress.tlsSecret }}
   tls:
-    - hosts: [{{ $.Values.host }}]
+    - hosts: [{{ $.Values.host }}{{ with $.Values.notebookHost }}, "*.{{ . }}"{{ end }}]
       secretName: {{ . }}
   {{- end }}
   rules:
-    - host: {{ .Values.host }}
+    {{- $hosts := list .Values.host }}
+    {{- with .Values.notebookHost }}
+    {{- $hosts = append $hosts (printf "*.%s" .) }}
+    {{- end }}
+    {{- range $hosts }}
+    - host: {{ . | quote }}
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: {{ include "datenstrecke.fullname" . }}
+                name: {{ include "datenstrecke.fullname" $ }}
                 port:
                   name: http
+    {{- end }}
 {{- end }}

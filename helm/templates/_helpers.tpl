@@ -62,6 +62,22 @@ securityContext:
     drop: [ALL]
 {{- end }}
 
+{{/*
+What a worker needs to put the code of projects into a jail with far fewer rights than it has itself. It is still no
+root, and gets no capability. The unmasked /proc is only allowed in a pod with users of its own.
+*/}}
+{{- define "datenstrecke.jailer" -}}
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  procMount: Unmasked
+  seccompProfile:
+    type: Unconfined
+  appArmorProfile:
+    type: Unconfined
+{{- end }}
+
 {{/* The spec of a volume claim. Takes size and storageClass, and accessMode if another pod shares the volume. */}}
 {{- define "datenstrecke.claim" -}}
 accessModes: [{{ default "ReadWriteOnce" .accessMode }}]
@@ -98,12 +114,18 @@ valueFrom:
   value: {{ ternary "require" "prefer" .Values.database.tls }}
 {{- end }}
 
-{{/* A container of the API server's image: the API, the workers, and the job that migrates the database. */}}
+{{/*
+A container of the API server's image: the API, the workers, and the job that migrates the database. With `signIn`, it
+also gets the secrets for signing in, which the workers have no use for.
+*/}}
 {{- define "datenstrecke.server" -}}
 {{- $name := include "datenstrecke.fullname" . -}}
 {{- $defaults := dict
   "DATABASE_URL" "postgres:///datenstrecke"
+  "DATENSTRECKE_ALLOW_PRIVATE_NETWORKS" (ternary "false" "true" .Values.sandbox.enabled)
   "DATENSTRECKE_HOST" .Values.host
+  "DATENSTRECKE_NOTEBOOK_HOST" .Values.notebookHost
+  "DATENSTRECKE_SANDBOX" (ternary "on" "off" .Values.sandbox.enabled)
   "DATENSTRECKE_STORE" "/var/lib/datenstrecke/store"
   "MLFLOW_DISABLE_AGENT_HINT" "1"
   "MLFLOW_TRACKING_URI" (printf "http://%s-mlflow:5000/mlflow" $name)
@@ -111,10 +133,14 @@ valueFrom:
 -}}
 image: {{ .Values.image.repository }}:{{ default (printf "v%s" .Chart.AppVersion) .Values.image.tag }}
 imagePullPolicy: {{ .Values.image.pullPolicy }}
-{{ include "datenstrecke.container" . }}
+{{ if and .jail .Values.sandbox.enabled }}{{ include "datenstrecke.jailer" . }}{{ else }}{{ include "datenstrecke.container" . }}{{ end }}
 envFrom:
   - secretRef:
       name: {{ .Values.existingSecret }}
+  {{- if and .signIn .Values.apiSecret }}
+  - secretRef:
+      name: {{ .Values.apiSecret }}
+  {{- end }}
 env:
   {{- include "datenstrecke.database.env" . | nindent 2 }}
   # Where the proxy finds the notebook sessions of a worker.

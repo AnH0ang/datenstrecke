@@ -48,7 +48,7 @@ Names are unique across all flows of a project, so a transform in one flow can r
 
 ## Create a project
 
-In the Studio, click **New project** on the **Projects** page and choose where to start from:
+In the Studio, click **New project** on the **Projects** page and choose where to start from. The project belongs to your [organization](../manage/organizations.md).
 
 | Start from | Creates |
 | --- | --- |
@@ -115,6 +115,21 @@ A build of `prod` in the copy writes to the places that its connections lead to.
 :::
 
 You need the [scope](../reference/scopes.md) `project:create`, and `flow:read` and `connection:read` in the project that you copy. To take the data along, you also need `dataset:export` in `prod`, because you can read everything in your copy.
+
+## Export a project
+
+Under **Settings** > **General**, **Export the project** downloads everything as one ZIP file:
+
+| In the file | Holds |
+| --- | --- |
+| `repository.git` | All branches with their history. `git clone repository.git` makes a folder to work in. |
+| `data` | Uploaded files, and the folders of `local` connections |
+| `snapshots` | A Parquet file for each table that an environment holds now |
+| `models` | The current models, in the format of MLflow |
+| `project.json` | Settings, members, connections, and channels, without secrets |
+| `*.jsonl` | Runs, steps, check results, approvals, usage, and the audit log |
+
+It takes the rights to change the project, to read its members, connections, and audit log, and to download rows in every environment. The `admin` role has them all.
 
 ## Edit files in the Studio
 

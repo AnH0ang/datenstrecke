@@ -14,7 +14,33 @@ data:
       }
     }
 
-    # Plain HTTP for any hostname, because TLS ends at the ingress or the gateway.
+    # Only the owner of a session reaches it, and only the Studio may show it in a frame.
+    (notebooks) {
+      forward_auth {{ $name }}-api:8000 {
+        uri /api/v1/gates/notebook
+        copy_headers X-Upstream X-Studio
+      }
+      reverse_proxy {http.request.header.X-Upstream} {
+        header_up -X-Upstream
+        header_up -X-Studio
+        header_down Content-Security-Policy "frame-ancestors {http.request.header.X-Studio}"
+        header_down -X-Frame-Options
+      }
+    }
+    {{- with .Values.notebookHost }}
+
+    # Each person has a name of their own here, and nothing but notebooks is behind it.
+    http://*.{{ . }}:8080 {
+      handle /notebooks/* {
+        import notebooks
+      }
+      handle {
+        respond 404
+      }
+    }
+    {{- end }}
+
+    # Plain HTTP for any other hostname, because TLS ends at the ingress or the gateway.
     :8080 {
       encode zstd gzip
 
@@ -32,17 +58,9 @@ data:
         reverse_proxy {{ $name }}-temporal-ui:8080
       }
 
-      # Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
+      # Without a domain of their own, notebooks run at the address of the Studio.
       handle /notebooks/* {
-        forward_auth {{ $name }}-api:8000 {
-          uri /api/v1/gates/notebook
-          copy_headers X-Upstream
-        }
-        reverse_proxy {http.request.header.X-Upstream} {
-          header_up -X-Upstream
-          header_down Content-Security-Policy "frame-ancestors 'self'"
-          header_down -X-Frame-Options
-        }
+        import notebooks
       }
 
       # The numbers for Prometheus have no sign-in. It reads them inside the cluster, from the service of the API.
