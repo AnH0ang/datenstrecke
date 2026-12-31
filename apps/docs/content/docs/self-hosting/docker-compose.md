@@ -8,7 +8,7 @@ One Compose file starts the Studio, the API, two workers, PostgreSQL, Temporal, 
 
 :::warning
 
-A worker runs the Python code of projects. Whoever can write code in a project can do what its worker can do. Give projects that must not trust each other their own [pools](pools.md) on their own machines.
+A worker runs the Python code of projects. Whoever can write code in a project can do what its worker can do, and that includes reading the data of other projects. Give projects that must not trust each other an installation of their own, each on its own server. [Pools](pools.md) don't keep them apart.
 
 :::
 

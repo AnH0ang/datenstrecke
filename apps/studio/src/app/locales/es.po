@@ -11479,8 +11479,8 @@ msgid "Personal tokens"
 msgstr "Tokens personales"
 
 #: src/widgets/member-table/ui/MemberTable.tsx
-msgid "Pick a person, or type an e-mail address of somebody who has not signed in yet"
-msgstr "Elige a una persona o escribe el correo de alguien que aún no haya iniciado sesión"
+msgid "Pick a person, or type the e-mail address of somebody who is not in the list"
+msgstr "Elige a una persona o escribe el correo de alguien que no esté en la lista"
 
 #: src/pages/node-editor/ui/StepCard.tsx
 msgid "Pick it, to change several steps at once"

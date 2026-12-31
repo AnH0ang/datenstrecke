@@ -127,7 +127,7 @@ class RoleDeleteApi(BaseApi):
 
 
 class MemberListApi(BaseApi):
-    """The roles that were given in a project, everybody who could get one, and the roles to choose from."""
+    """The roles that were given in a project, who can be picked for one, and the roles to choose from."""
 
     scope = Scope.MEMBER_READ
 
@@ -174,7 +174,7 @@ class MemberListApi(BaseApi):
         values = {
             "bindings": binding_list(project=found),
             "invitations": invitations_open(),
-            "principals": principal_list(project=found),
+            "principals": principal_list(project=found, user=request.user, token=request.auth),
             "roles": role_list(),
         }
         data = self.OutputSerializer(values).data
@@ -304,7 +304,7 @@ class InstanceMemberListApi(BaseApi):
         values = {
             "bindings": binding_list(project=None),
             "invitations": invitations_open(),
-            "principals": principal_list(project=None),
+            "principals": principal_list(project=None, user=request.user, token=request.auth),
             "roles": role_list(instance=True),
         }
         data = self.OutputSerializer(values).data

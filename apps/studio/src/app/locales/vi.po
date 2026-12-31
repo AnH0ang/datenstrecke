@@ -11479,8 +11479,8 @@ msgid "Personal tokens"
 msgstr "Token cá nhân"
 
 #: src/widgets/member-table/ui/MemberTable.tsx
-msgid "Pick a person, or type an e-mail address of somebody who has not signed in yet"
-msgstr "Chọn một người, hoặc nhập địa chỉ email của người chưa đăng nhập lần nào"
+msgid "Pick a person, or type the e-mail address of somebody who is not in the list"
+msgstr "Chọn một người, hoặc nhập địa chỉ email của người không có trong danh sách"
 
 #: src/pages/node-editor/ui/StepCard.tsx
 msgid "Pick it, to change several steps at once"

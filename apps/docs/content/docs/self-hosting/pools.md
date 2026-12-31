@@ -1,10 +1,16 @@
 ---
 title: "Pools"
-description: "Route transforms to named groups of workers, for more memory or to keep projects apart."
+description: "Route transforms to named groups of workers, for bigger machines, or to keep long builds from holding up others."
 ---
 
 A pool is a named group of workers.
-A transform chooses the pool that runs it with its `pool` field. Use pools to give some transforms bigger machines, and to keep projects that must not trust each other on separate machines.
+A transform chooses the pool that runs it with its `pool` field. Use pools to give some transforms bigger machines, or to keep long builds from holding up others.
+
+:::warning[Pools don't protect projects from each other]
+
+Every project can name every pool, and previews, checks, and notebook sessions of all projects run on `interactive`. Each worker can also reach the files of every project, whatever pool it serves. Give projects that must not trust each other an installation of their own, each on its own server.
+
+:::
 
 ![The Pools page with the pools default and interactive, each online with one worker](../images/pools.png)
 

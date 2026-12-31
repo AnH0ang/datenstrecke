@@ -73,7 +73,7 @@ A worker resolves versions only when somebody [changes the packages of a project
 
 A pool is a named group of workers.
 Every installation has two: `default` for the steps of builds, and `interactive` for previews, checks, questions about a model, and notebook sessions, so that a long build doesn't block the Studio.
-To add capacity or to isolate projects, add workers or pools. See [Pools](pools.md).
+To add capacity, add workers or pools. Pools don't isolate projects from each other. See [Pools](pools.md).
 
 ## Related pages
 
