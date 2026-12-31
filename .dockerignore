@@ -13,6 +13,7 @@ htmlcov
 **/dist
 e2e
 examples/*/data
-frontend/src/shared/api/generated
+packages/*/generated
+**/.turbo
 static
 test-results

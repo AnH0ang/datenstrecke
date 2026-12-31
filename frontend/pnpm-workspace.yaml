@@ -1,5 +1,0 @@
-packages:
-  - .
-# It only prints an advertisement.
-allowBuilds:
-  core-js: false

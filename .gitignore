@@ -14,7 +14,8 @@ node_modules/
 dist/
 /static/
 /test-results/
-frontend/src/shared/api/generated/
+/packages/*/generated/
+.turbo/
 
 # Documentation
 /site/

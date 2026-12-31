@@ -1,0 +1,7 @@
+# The TypeScript side of the repository. Apps are built and shipped, and packages are what apps import.
+packages:
+  - apps/*
+  - packages/*
+# It only prints an advertisement.
+allowBuilds:
+  core-js: false

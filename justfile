@@ -4,6 +4,7 @@ set shell := ["bash", "-cu"]
 
 export PORTLESS_UNPRIVILEGED := env("PORTLESS_UNPRIVILEGED", "1")
 export PORTLESS_PORT := env("PORTLESS_PORT", "1355")
+export TURBO_TELEMETRY_DISABLED := "1"
 
 # The name in .env goes first, because the volumes belong to it.
 project := env("COMPOSE_PROJECT_NAME", lowercase(file_name(justfile_directory())))
@@ -27,14 +28,14 @@ install: && sync
 [group('deps')]
 sync:
     uv sync --extra ml --extra xgboost --extra catboost --extra notebooks --extra server --extra lakes --extra databases --extra files --extra mcp --locked
-    pnpm --dir frontend install --frozen-lockfile
-    pnpm --dir frontend api
+    pnpm install --frozen-lockfile
+    pnpm generate
 
 # Upgrade all dependencies
 [group('deps')]
 upgrade: && sync
     uv lock --upgrade
-    pnpm --dir frontend update
+    pnpm --recursive update
 
 # --- dev ----------------------------------------------------------------
 
@@ -103,37 +104,37 @@ db-migrate *args:
 # Generate the OpenAPI schema
 [group('gen')]
 gen-api-schema:
-    DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file frontend/openapi.yaml --validate --fail-on-warn
+    DJANGO_DEBUG=on uv run --no-sync python manage.py spectacular --file packages/api-client/openapi.yaml --validate --fail-on-warn
 
 # Generate the OpenAPI schema and the typed client
 [group('gen')]
 gen-api-client: gen-api-schema
-    pnpm --dir frontend api
+    pnpm generate
 
 # Write the texts that are new in the code into the catalogs, and compile the ones of the server. Needs GNU gettext
 [group('gen')]
 gen-messages:
-    pnpm --dir frontend messages
-    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemessages --locale de --locale es --locale vi --no-wrap --add-location file --ignore frontend --ignore '*/tests/*'
-    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py compilemessages --locale de --locale es --locale vi --ignore .venv --ignore frontend
+    pnpm --dir apps/studio messages
+    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemessages --locale de --locale es --locale vi --no-wrap --add-location file --ignore node_modules --ignore apps --ignore '*/tests/*'
+    DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py compilemessages --locale de --locale es --locale vi --ignore .venv --ignore node_modules --ignore apps
 
 # --- lint ---------------------------------------------------------------
 
 alias fmt := format
 alias check := lint
 
-# Format Python and sort imports, plus the Studio for the full project
+# Format Python and sort imports, plus the TypeScript for the full project
 [group('lint')]
 format *path=".":
     uv run --no-sync ruff format "$@"
     uv run --no-sync ruff check --fix --unsafe-fixes --select I "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend format; fi
+    if [ "$1" = . ]; then pnpm format; fi
 
-# Lint Python without autofix, plus the Studio for the full project
+# Lint Python without autofix, plus the TypeScript for the full project
 [group('lint')]
 lint *args=".":
     uv run --no-sync ruff check "$@"
-    if [ "$1" = . ]; then pnpm --dir frontend lint; fi
+    if [ "$1" = . ]; then pnpm lint; fi
 
 # Type-check Python with Pyrefly
 [group('lint')]
@@ -172,7 +173,7 @@ test-backend *args:
 # Run frontend tests
 [group('test')]
 test-frontend *args:
-    pnpm --dir frontend test "$@"
+    pnpm run test -- "$@"
 
 # --- e2e ----------------------------------------------------------------
 

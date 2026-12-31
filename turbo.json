@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  "tasks": {
+    // Code that is written from another file, such as the API client from the schema. Everything below needs it.
+    "generate": { "outputs": ["generated/**"] },
+    "build": { "dependsOn": ["^generate", "^build"], "outputs": ["dist/**"] },
+    "dev": { "dependsOn": ["^generate"], "cache": false, "persistent": true },
+    // The tests of the Studio read the examples, and look for the pages of the documentation that it links to.
+    "test": { "dependsOn": ["^generate"], "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/examples/**", "$TURBO_ROOT$/docs/**/*.md"] },
+    "lint": { "dependsOn": ["^generate"] },
+    "typecheck": { "dependsOn": ["^generate"] },
+    "layers": {},
+    "messages:check": {},
+    "format:check": {},
+    "format": { "cache": false }
+  }
+}
