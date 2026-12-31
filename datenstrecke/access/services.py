@@ -9,7 +9,7 @@ from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import AuditEntry, Role, RoleBinding
 from datenstrecke.access.scopes import PRESET_ROLES, Scope
-from datenstrecke.access.selectors import instance_admin_known, scope_matches, scope_missing
+from datenstrecke.access.selectors import group_list, instance_admin_known, scope_matches, scope_missing
 from datenstrecke.authentication.models import SecondFactor, Token
 from datenstrecke.common.utils import email_normalize, get_object
 from datenstrecke.core.exceptions import ApplicationError
@@ -68,11 +68,17 @@ def grant_check(
 
 
 @transaction.atomic
-def principal_ensure(*, kind: str, principal: str, project: Project | None) -> dict[str, Any]:
-    """An existing principal, or a person or group that has not signed in yet, as an argument of `binding_set`."""
+def principal_ensure(
+    *, kind: str, principal: str, project: Project | None, actor: User, token: Token | None = None
+) -> dict[str, Any]:
+    """An existing principal, or a person or group that has not signed in yet, as an argument of `binding_set`.
+
+    The ids of groups count up. So an id of a group that the actor may not know of is as good as one that does not
+    exist, or the answer would tell its name.
+    """
     if kind == "group":
         if principal.isdigit():
-            return {"group": get_object(Group, id=principal)}
+            return {"group": get_object(group_list(project=project, user=actor, token=token), id=principal)}
         return {"group": group_ensure(name=principal)}
     if "@" in principal:
         found = User.objects.filter(email=email_normalize(principal), kind=User.Kind.PERSON).first()
@@ -129,7 +135,7 @@ def member_create(
     token: Token | None = None,
 ) -> RoleBinding:
     """Give a role to somebody. When the role is refused, no account or group is left behind."""
-    who = principal_ensure(kind=kind, principal=principal, project=project)
+    who = principal_ensure(kind=kind, principal=principal, project=project, actor=actor, token=token)
     return binding_set(role=role, project=project, environments=environments, actor=actor, token=token, **who)
 
 

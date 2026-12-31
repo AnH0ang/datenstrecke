@@ -1,3 +1,4 @@
+from django.contrib.auth.models import Group
 from django.urls import reverse
 from rest_framework.test import APIClient
 
@@ -53,3 +54,14 @@ def test_a_lead_adds_somebody_whom_the_list_does_not_show(shop, client_of):
     body = {"kind": "person", "principal": stranger.email, "role": str(Role.objects.get(name="viewer").id)}
     assert client.post(reverse("api:access:member-create", args=["shop"]), body, format="json").status_code == 200
     assert stranger.email in [item["email"] for item in client.get(address).json()["principals"]]
+
+
+def test_a_hidden_group_answers_like_one_that_does_not_exist(shop, client_of):
+    lead, group = UserFactory(), Group.objects.create(name="hr")
+    BindingFactory(user=lead, project=shop, role_name="admin")
+    client, address = client_of(lead), reverse("api:access:member-create", args=["shop"])
+    body = {"kind": "group", "role": str(Role.objects.get(name="viewer").id)}
+    hidden, missing = (
+        client.post(address, {**body, "principal": str(number)}, format="json") for number in (group.id, group.id + 1)
+    )
+    assert (hidden.status_code, hidden.json()) == (404, missing.json())

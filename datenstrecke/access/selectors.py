@@ -70,9 +70,9 @@ def scope_missing(
     return ""
 
 
-def instance_admin(*, user: User) -> bool:
-    """Whether somebody administers the instance."""
-    return scope_granted(user=user, scope=Scope.INSTANCE_ADMIN, project="", environment="")
+def instance_admin(*, user: User, token: Token | None = None) -> bool:
+    """Whether somebody administers the instance. Nobody does with a token, because it belongs to one project."""
+    return scope_granted(user=user, scope=Scope.INSTANCE_ADMIN, project="", environment="", token=token)
 
 
 def account_exceeds(*, user: User, actor: User) -> bool:
@@ -151,16 +151,22 @@ def binding_list(*, project: Project | None) -> QuerySet[RoleBinding]:
     )
 
 
+def group_list(*, project: Project | None, user: User, token: Token | None = None) -> QuerySet[Group]:
+    """The groups that somebody may know of: all for an administrator of the instance, else those with a role here."""
+    if instance_admin(user=user, token=token):
+        return Group.objects.all()
+    return Group.objects.filter(id__in=binding_list(project=project).values("group"))
+
+
 def principal_list(*, project: Project | None, user: User, token: Token | None = None) -> list[dict[str, str]]:
     """Who can be picked for a role: people, groups and the service accounts of a project.
 
     Only an administrator of the instance sees everybody. Anybody else sees who has a role in the project already, or
     every project would give away who else has an account. They add others by e-mail address or by the name of a group.
     """
-    people, groups = user_list(), Group.objects.all()
-    if not scope_granted(user=user, scope=Scope.INSTANCE_ADMIN, project="", environment="", token=token):
-        members = binding_list(project=project)
-        people, groups = people.filter(id__in=members.values("user")), groups.filter(id__in=members.values("group"))
+    people, groups = user_list(), group_list(project=project, user=user, token=token)
+    if not instance_admin(user=user, token=token):
+        people = people.filter(id__in=binding_list(project=project).values("user"))
     accounts = service_account_list(project=project) if project else []
     return [
         *({"id": str(one.id), "kind": one.kind, "name": one.label, "email": one.email} for one in people),
