@@ -83,7 +83,7 @@ export function NotebookDetailPage() {
       <iframe
         src={data.url}
         title={data.path}
-        className="block h-full w-full border-0 bg-white"
+        className="block h-full w-full border-0 bg-background"
         allow="clipboard-read; clipboard-write"
       />
     </>
