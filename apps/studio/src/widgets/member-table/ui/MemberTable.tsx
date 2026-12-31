@@ -56,8 +56,8 @@ type Props = {
 
 const ICONS = { person: UserIcon, group: UsersIcon, service: BotIcon };
 const HINTS = {
-  person: t`Pick a person, or type an e-mail address of somebody who has not signed in yet`,
-  group: "Groups come from the identity provider. Type the name of a new one",
+  person: t`Pick a person, or type the e-mail address of somebody who is not in the list`,
+  group: "Groups come from the identity provider. Type the name of one that is not in the list",
   service: t`A service account of this project`,
 };
 

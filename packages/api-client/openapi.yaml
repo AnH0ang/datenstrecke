@@ -2398,8 +2398,8 @@ paths:
   /projects/{project}/members:
     get:
       operationId: member_list
-      description: The roles that were given in a project, everybody who could get
-        one, and the roles to choose from.
+      description: The roles that were given in a project, who can be picked for one,
+        and the roles to choose from.
       parameters:
       - in: path
         name: project

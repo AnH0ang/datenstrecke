@@ -151,13 +151,21 @@ def binding_list(*, project: Project | None) -> QuerySet[RoleBinding]:
     )
 
 
-def principal_list(*, project: Project | None) -> list[dict[str, str]]:
-    """Everybody who can be given a role: people, groups and the service accounts of a project."""
+def principal_list(*, project: Project | None, user: User, token: Token | None = None) -> list[dict[str, str]]:
+    """Who can be picked for a role: people, groups and the service accounts of a project.
+
+    Only an administrator of the instance sees everybody. Anybody else sees who has a role in the project already, or
+    every project would give away who else has an account. They add others by e-mail address or by the name of a group.
+    """
+    people, groups = user_list(), Group.objects.all()
+    if not scope_granted(user=user, scope=Scope.INSTANCE_ADMIN, project="", environment="", token=token):
+        members = binding_list(project=project)
+        people, groups = people.filter(id__in=members.values("user")), groups.filter(id__in=members.values("group"))
     accounts = service_account_list(project=project) if project else []
     return [
-        *({"id": str(user.id), "kind": user.kind, "name": user.label, "email": user.email} for user in user_list()),
-        *({"id": str(group.id), "kind": "group", "name": group.name, "email": ""} for group in Group.objects.all()),
-        *({"id": str(user.id), "kind": user.kind, "name": user.label, "email": ""} for user in accounts),
+        *({"id": str(one.id), "kind": one.kind, "name": one.label, "email": one.email} for one in people),
+        *({"id": str(group.id), "kind": "group", "name": group.name, "email": ""} for group in groups),
+        *({"id": str(one.id), "kind": one.kind, "name": one.label, "email": ""} for one in accounts),
     ]
 
 

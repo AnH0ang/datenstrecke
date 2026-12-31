@@ -43,3 +43,13 @@ def test_a_lead_adds_members_with_the_roles_the_lead_holds(shop, client_of):
     address = reverse("api:access:member-create", args=["shop"])
     assert client_of(lead).post(address, body, format="json").json()["errors"][0]["code"] == "grant_ceiling"
     assert client_of(lead).post(address, {**body, "environments": "dev"}, format="json").status_code == 200
+
+
+def test_a_lead_adds_somebody_whom_the_list_does_not_show(shop, client_of):
+    lead, stranger = UserFactory(), UserFactory(first_name="Pat")
+    BindingFactory(user=lead, project=shop, role_name="admin")
+    client, address = client_of(lead), reverse("api:access:member-list", args=["shop"])
+    assert stranger.email not in client.get(address).content.decode()
+    body = {"kind": "person", "principal": stranger.email, "role": str(Role.objects.get(name="viewer").id)}
+    assert client.post(reverse("api:access:member-create", args=["shop"]), body, format="json").status_code == 200
+    assert stranger.email in [item["email"] for item in client.get(address).json()["principals"]]
