@@ -43,6 +43,7 @@ import { Progress } from "@datenstrecke/ui/components/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@datenstrecke/ui/components/tabs";
 import { type CanvasCard, type CanvasEdge, FlowCanvas, PLAIN_PORTS } from "@/widgets/flow-canvas";
 
+import { AssigneePicker } from "./AssigneePicker";
 import { LogView } from "./LogView";
 
 export function RunDetailPage() {
@@ -134,6 +135,7 @@ function Detail({ run }: { run: RunGetOutput }) {
         }
         actions={
           <>
+            {run.problem && <AssigneePicker run={run} problem={run.problem} />}
             <Button variant="outline" asChild>
               <Link to="/projects/$project" params={{ project }} search={{ env }}>
                 <WorkflowIcon /> <Trans>Open flow</Trans>

@@ -79,6 +79,20 @@ Steps that finished are reused, so the new run goes on where the failed one stop
 
 A failure of the infrastructure, such as a worker that stops, isn't a failure of the step. The step is tried again, up to the `retries` of its transform, and a run survives a restart of the workers.
 
+### Say who looks after it
+
+While a build goes on failing in `prod`, one person can look after it, so that nobody fixes it twice:
+
+1. Open the failed run.
+1. At the top of the page, click **Nobody looks after it**.
+1. Choose a person. The list has everybody with a role in the project who may see the runs of `prod`, with you first.
+
+The person gets an email if the installation has a [mail server](../self-hosting/configuration.md#email), and finds the run in their [inbox](approvals.md#decide-in-the-inbox) under **For me**. Everybody else sees there who looks after it.
+
+It stays theirs when the same build fails again, also in another way, and ends when the build succeeds. The same build is one with the same targets and parameters. If nobody will run it again, choose **This failure is done with** in the same list.
+
+You need the `flow:run` scope to assign a run.
+
 ## See all runs
 
 The **Runs** page lists every build of the environment, newest first.

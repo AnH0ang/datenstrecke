@@ -8,18 +8,24 @@ from datenstrecke.runs.selectors.inbox import inbox_list
 
 
 class InboxListApi(BaseApi):
-    """Approvals that wait for the caller, and what is broken in `prod`."""
+    """Approvals and reviews that wait for the caller, and what is broken in `prod`."""
 
     class OutputSerializer(serializers.Serializer):
         items = inline_serializer(
             many=True,
             fields={
-                "kind": serializers.ChoiceField(choices=["approval", "run", "check"]),
+                "kind": serializers.ChoiceField(
+                    choices=["approval", "review", "changes", "run", "check"],
+                    help_text="`review` is a branch to look at, and `changes` one of the caller that needs some",
+                ),
                 "project": serializers.CharField(),
-                "environment": serializers.CharField(),
-                "run": serializers.UUIDField(source="run.id"),
+                "environment": serializers.CharField(help_text="For a review, the branch"),
+                "run": serializers.UUIDField(source="run.id", allow_null=True, default=None),
                 "node": serializers.CharField(allow_blank=True),
-                "text": serializers.CharField(),
+                "text": serializers.CharField(allow_blank=True),
+                "person": serializers.CharField(allow_blank=True, help_text="Who asked for a review or for changes"),
+                "assignee": serializers.CharField(allow_blank=True, help_text="Who looks after a failure"),
+                "mine": serializers.BooleanField(help_text="Whether it was given to the caller by name"),
                 "created_at": serializers.DateTimeField(),
                 "can_decide": serializers.BooleanField(),
                 "needs_other": serializers.BooleanField(

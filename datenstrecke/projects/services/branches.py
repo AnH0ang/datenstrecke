@@ -37,6 +37,7 @@ def branch_delete(*, project: Project, name: str) -> None:
         raise ApplicationError(_("main cannot be deleted"), code="protected_branch")
     repositories.branch_delete(project.folder, name)
     project.pointers.filter(environment=name).delete()
+    project.review_requests.filter(branch=name).delete()
     MergeRequest.objects.filter(project=project, branch=name, status=MergeRequest.Status.OPEN).update(
         status=MergeRequest.Status.CLOSED
     )
@@ -105,5 +106,6 @@ def branch_merge(*, project: Project, branch: str, commit: str, actor: User) -> 
     if request:
         data = {"status": MergeRequest.Status.MERGED, "merged_by": actor, "merged_commit": merged.commit}
         model_update(instance=request, fields=["status", "merged_by", "merged_commit"], data=data)
+    project.review_requests.filter(branch=branch).delete()
     project_describe(project=project)
     return merged.commit

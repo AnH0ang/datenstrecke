@@ -409,6 +409,12 @@ msgstr "vượt trước {0}"
 msgid "{0} as a circle"
 msgstr "{0} theo vòng tròn"
 
+#. placeholder {0}: item.person
+#. placeholder {1}: item.environment
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} asks you to review {1}"
+msgstr "{0} nhờ bạn xem lại {1}"
+
 #. placeholder {0}: branch.behind
 #. placeholder {0}: change.behind
 #: src/pages/changes/ui/ChangesPage.tsx
@@ -552,6 +558,11 @@ msgstr "{0} được ghi ở chế độ {1} nên không đọc được"
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} kept"
 msgstr "Giữ lại {0}"
+
+#. placeholder {0}: item.assignee
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} looks after it"
+msgstr "{0} đang phụ trách"
 
 #. placeholder {0}: cutting?.target ?? ""
 #. placeholder {1}: cutting?.port ?? ""
@@ -896,6 +907,12 @@ msgstr "Phép biến đổi {0}"
 #: src/entities/flow/model/carry.ts
 msgid "{0} turns the name of the column into a value, so {name} becomes {to} in the rows"
 msgstr "{0} biến tên cột thành giá trị, nên {name} thành {to} trong các hàng"
+
+#. placeholder {0}: item.person
+#. placeholder {1}: item.environment
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} wants changes on {1}"
+msgstr "{0} muốn thay đổi trên {1}"
 
 #. placeholder {0}: shown(inner.columns)
 #. placeholder {1}: String(inner.strategy ?? inner.value)
@@ -3006,12 +3023,12 @@ msgid "Approvals"
 msgstr "Phê duyệt"
 
 #: src/pages/inbox/ui/InboxPage.tsx
-msgid "Approvals and failed runs of prod show up here."
-msgstr "Các phê duyệt và lượt chạy thất bại của prod hiện ở đây."
+msgid "Approvals and reviews that wait for you, and what is broken in prod."
+msgstr "Các phê duyệt và lượt xem lại đang chờ bạn, và những gì đang hỏng trong prod."
 
 #: src/pages/inbox/ui/InboxPage.tsx
-msgid "Approvals that wait for you, and what is broken in prod."
-msgstr "Các phê duyệt đang chờ bạn và những gì đang hỏng trong prod."
+msgid "Approvals, reviews and failed runs of prod show up here."
+msgstr "Các phê duyệt, lượt xem lại và lượt chạy thất bại của prod sẽ hiện ở đây."
 
 #: src/features/approval-decide/ui/ApprovalCard.tsx
 #: src/pages/changes/ui/ReviewCard.tsx
@@ -3145,6 +3162,7 @@ msgstr "Dạng YAML hoặc JSON. Văn bản có thể dùng {0} và {1}"
 msgid "Ascending"
 msgstr "Tăng dần"
 
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/widgets/assistant/ui/Composer.tsx
 msgid "Ask"
 msgstr "Hỏi"
@@ -3169,6 +3187,14 @@ msgstr "Nhờ quản trị viên cho phép dự án dùng các kết nối chung
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
 msgid "Ask for a new link"
 msgstr "Yêu cầu liên kết mới"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Ask for a review"
+msgstr "Nhờ xét duyệt"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Ask for changes"
+msgstr "Yêu cầu thay đổi"
 
 #: src/features/project-copy/ui/ProjectCopy.tsx
 msgid "Ask for these datasets to be shared with {slug} as well"
@@ -3768,6 +3794,7 @@ msgstr "Có thể huấn luyện lại"
 #: src/pages/account/ui/SecondFactorRemoval.tsx
 #: src/pages/account/ui/SecondFactorSetup.tsx
 #: src/pages/appearance/ui/Preview.tsx
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/datasets/query/ui/FlowAdd.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
@@ -3977,6 +4004,10 @@ msgstr "Thay đổi trên nhánh"
 msgid "Changes to a trigger are saved on <0>{branch}</0> and take effect when you publish it. Pausing takes effect at once."
 msgstr "Thay đổi của trình kích hoạt được lưu trên <0>{branch}</0> và có hiệu lực khi bạn xuất bản nhánh. Việc tạm dừng có hiệu lực ngay."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Changes wanted"
+msgstr "Cần thay đổi"
+
 #: src/pages/project-settings/model/packages.ts
 msgid "Changing {name}"
 msgstr "Đang đổi {name}"
@@ -4170,6 +4201,10 @@ msgstr "Chọn khóa"
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
 msgid "Choose a new password"
 msgstr "Đặt mật khẩu mới"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Choose a person…"
+msgstr "Chọn một người…"
 
 #: src/pages/account/ui/AccountPage.tsx
 msgid "Choose a project"
@@ -6955,6 +6990,10 @@ msgstr "Dùng cho mã, bảng, tên nút và tên cột."
 msgid "For each"
 msgstr "Theo từng"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "For me"
+msgstr "Cho tôi"
+
 #: src/pages/account/ui/SecondFactorCard.tsx
 msgid "For new ones, turn it off and set it up again."
 msgstr "Để có mã mới, hãy tắt rồi thiết lập lại."
@@ -8969,6 +9008,10 @@ msgstr "Xem thử một dự án mẫu, hoặc bắt đầu với dữ liệu c�
 msgid "Look at"
 msgstr "Theo dõi"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Look at it"
+msgstr "Xem"
+
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "Look at its code"
 msgstr "Hãy xem mã của nó"
@@ -9063,6 +9106,10 @@ msgstr "Đang tra các giá trị…"
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Looks {0}"
 msgstr "Sẽ dò lúc {0}"
+
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Looks after it until the build works again"
+msgstr "Phụ trách cho đến khi lượt dựng chạy lại được"
 
 #: src/pages/reports/report-detail/ui/TableSettings.tsx
 msgid "Low to high"
@@ -9363,6 +9410,7 @@ msgstr "Đã hợp nhất với phiên bản mới hơn. Lưu để giữ lại"
 msgid "Merges this branch into main. The prod environment follows main."
 msgstr "Hợp nhất nhánh này vào main. Môi trường prod theo main."
 
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 msgid "Message"
 msgstr "Thông điệp"
@@ -10429,6 +10477,7 @@ msgid "No words"
 msgstr "Không có từ nào"
 
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 msgid "Nobody"
 msgstr "Không ai"
 
@@ -10447,6 +10496,10 @@ msgstr "Từ đây không thể biết nó có chứa gì của cột này khôn
 #: src/pages/changes/model/contract.ts
 msgid "nobody can tell the columns of {name} before it is built here"
 msgstr "không thể biết các cột của {name} trước khi nó được dựng ở đây"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Nobody else may publish this project"
+msgstr "Không ai khác được phép xuất bản dự án này"
 
 #: src/pages/sign-in/ui/ForgotPasswordPage.tsx
 msgid "Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there."
@@ -10468,6 +10521,10 @@ msgstr "Chưa ai cung cấp các giá trị này nên mùa trước được l�
 #: src/pages/model-detail/ui/ForecastTab.tsx
 msgid "Nobody has given values of <0>{0}</0> for these steps, so their last season is repeated here."
 msgstr "Chưa ai cung cấp giá trị của <0>{0}</0> cho các bước này nên mùa trước của chúng được lặp lại ở đây."
+
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Nobody looks after it"
+msgstr "Chưa có ai phụ trách"
 
 #: src/widgets/assistant/model/tools.ts
 msgid "nodes"
@@ -10662,6 +10719,7 @@ msgstr "Không có gì thất bại"
 #: src/pages/datasets/query/ui/TableList.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 #: src/shared/kit/Combobox.tsx
 #: src/widgets/command-bar/ui/CommandBar.tsx
 #: src/widgets/snapshot-comparison/ui/KeyPicker.tsx
@@ -10732,6 +10790,10 @@ msgstr "Không có việc nào cần bạn"
 #: src/pages/model-detail/ui/WhatIfTab.tsx
 msgid "Nothing odd"
 msgstr "Không có gì bất thường"
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Nothing of this kind."
+msgstr "Không có mục nào thuộc loại này."
 
 #: src/pages/project-settings/ui/ConnectionsSettings.tsx
 msgid "Nothing on main"
@@ -11276,6 +11338,10 @@ msgstr "Mở một lượt để xem mỗi bước mất bao lâu, in ra gì và
 #: src/widgets/app-shell/ui/RunNotice.tsx
 msgid "Open run"
 msgstr "Mở lượt chạy"
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Open the branch"
+msgstr "Mở nhánh"
 
 #: src/widgets/command-bar/ui/CommandBar.tsx
 msgid "Open the command bar"
@@ -12761,6 +12827,10 @@ msgstr "Hoàn nguyên"
 msgid "Review"
 msgstr "Xét duyệt"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Reviews"
+msgstr "Xét duyệt"
+
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/account/ui/AccountPage.tsx
 msgid "Revoke"
@@ -13262,6 +13332,10 @@ msgstr "Cho biết mỗi chuỗi sẽ tiếp diễn ra sao"
 msgid "Say how things are named and built in this project. The assistant and other agents read it on every branch that has the file."
 msgstr "Nêu cách đặt tên và xây dựng mọi thứ trong dự án này. Trợ lý và các agent khác đọc tệp này trên mọi nhánh có nó."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Say in the comment what has to change"
+msgstr "Hãy ghi trong bình luận những gì cần thay đổi"
+
 #. placeholder {0}: cell.name
 #: src/widgets/node-form/ui/FeaturesTable.tsx
 msgid "Say whether {0} was missing"
@@ -13385,6 +13459,7 @@ msgid "Search the log"
 msgstr "Tìm trong nhật ký"
 
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 #: src/shared/kit/Combobox.tsx
 #: src/widgets/snapshot-comparison/ui/KeyPicker.tsx
 msgid "Search…"
@@ -13948,6 +14023,10 @@ msgstr "Một số dự án"
 #: src/pages/sign-in/ui/InvitationPage.tsx
 msgid "Somebody"
 msgstr "Ai đó"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Somebody else can look at the branch before you publish it"
+msgstr "Người khác có thể xem nhánh trước khi bạn xuất bản"
 
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "Somebody else has approved that."
@@ -14554,6 +14633,10 @@ msgstr "Gỡ"
 msgid "Take back the address of {0}?"
 msgstr "Thu hồi địa chỉ của {0}?"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Take back the request to {reviewer}"
+msgstr "Rút lại yêu cầu gửi {reviewer}"
+
 #: src/widgets/node-form/model/ops.ts
 msgid "Take from lists"
 msgstr "Lấy từ danh sách"
@@ -14845,6 +14928,10 @@ msgstr "Body"
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "The branch has changed since, so this does not count any more."
 msgstr "Nhánh đã thay đổi từ lúc đó nên phê duyệt này không còn giá trị."
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "The branch has changed since. Ask them once more when it is ready."
+msgstr "Nhánh đã thay đổi từ đó. Hãy nhờ họ lần nữa khi đã sẵn sàng."
 
 #: src/pages/changes/ui/DataChanges.tsx
 msgid "The branch or its sources changed after this was built. Build it to compare what it gives now"
@@ -15864,6 +15951,14 @@ msgstr "Các mã không thể hiện lại. Yếu tố thứ hai đã bật."
 msgid "They come from the last build. New data has to pass them too, so untick what may change."
 msgstr "Các kiểm tra này đến từ lượt dựng gần nhất. Dữ liệu mới cũng phải đạt chúng, nên hãy bỏ đánh dấu những gì có thể thay đổi."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "They find it in their inbox"
+msgstr "Họ sẽ thấy trong hộp thư đến"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "They hear what you want changed"
+msgstr "Họ sẽ biết bạn muốn thay đổi gì"
+
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "They need an invitation"
 msgstr "Người này cần một lời mời"
@@ -15916,6 +16011,10 @@ msgstr "Không tải được nội dung này"
 #: src/pages/model-detail/ui/EvaluationTab.tsx
 msgid "This evaluation was built without explanations. Set `explain` on the evaluate transform to true, and build it again."
 msgstr "Đánh giá này được dựng mà không có giải thích. Hãy đặt `explain` của phép biến đổi evaluate thành true rồi dựng lại."
+
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "This failure is done with"
+msgstr "Lỗi này đã xử lý xong"
 
 #. placeholder {0}: word(slot.kind)
 #. placeholder {1}: from.name
@@ -17097,6 +17196,10 @@ msgstr "Cụm mong muốn"
 msgid "Wanted value"
 msgstr "Giá trị mong muốn"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "wants changes, <0/>"
+msgstr "muốn thay đổi, <0/>"
+
 #: src/widgets/connection-form/model/connection-types.ts
 msgid "Warehouses and catalogs"
 msgstr "Kho dữ liệu và danh mục"
@@ -17117,6 +17220,10 @@ msgstr "Cảnh báo khi {word}"
 #: src/widgets/node-form/ui/BoundsInput.tsx
 msgid "Warns unless"
 msgstr "Cảnh báo trừ khi"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "was asked by {asked_by}, <0/>"
+msgstr "được {asked_by} nhờ, <0/>"
 
 #: src/pages/sign-in/ui/CodeForm.tsx
 msgid "Was that you?"
@@ -17481,6 +17588,10 @@ msgstr "So sánh những gì"
 msgid "What to do with them"
 msgstr "Xử lý chúng thế nào"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "What to look at (optional)"
+msgstr "Cần xem gì (không bắt buộc)"
+
 #: src/pages/project-settings/ui/PackageProgress.tsx
 msgid "What uv printed"
 msgstr "Những gì uv đã in ra"
@@ -17500,6 +17611,10 @@ msgstr "Làm thế nào để khắc phục?"
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "What you have looked at (optional)"
 msgstr "Bạn đã xem những gì (không bắt buộc)"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "What you have looked at, or what has to change"
+msgstr "Bạn đã xem gì, hoặc cần thay đổi gì"
 
 #: src/widgets/app-shell/ui/HelpMenu.tsx
 msgid "What's new"
@@ -17667,6 +17782,10 @@ msgstr "Ai trả lời câu hỏi về mô hình"
 msgid "Who is predicted as <0>{0}</0>. Each measure divides the lowest rate of a group by the highest, so 1 is equal treatment"
 msgstr "Ai được dự đoán là <0>{0}</0>. Mỗi thước đo chia tỷ lệ thấp nhất của một nhóm cho tỷ lệ cao nhất, nên 1 là đối xử như nhau"
 
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Who looks after this failure"
+msgstr "Ai phụ trách lỗi này"
+
 #: src/pages/instance/ui/AccessPage.tsx
 msgid "Who may create projects, manage roles and pools, and administer the instance. A role given here counts in every project."
 msgstr "Ai được tạo dự án, quản lý vai trò và pool, và quản trị máy chủ. Vai trò cấp ở đây có hiệu lực trong mọi dự án."
@@ -17678,6 +17797,10 @@ msgstr "Ai được dùng"
 #: src/widgets/evaluation-report/ui/Fairness.tsx
 msgid "Who should get it, gets it as often"
 msgstr "Người nên nhận được nhận với tần suất như nhau"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Who should look at it"
+msgstr "Ai nên xem"
 
 #: src/widgets/node-form/ui/SharingFields.tsx
 msgid "Whoever can build in such a project gets to see all rows that prod holds. It counts once it is published"
@@ -17968,6 +18091,10 @@ msgstr "Có, trung bình của chúng cũng tham gia so sánh"
 msgid "Yesterday"
 msgstr "Hôm qua"
 
+#: src/entities/person/model/people.ts
+msgid "You"
+msgstr "Bạn"
+
 #: src/features/guide/model/chapters.ts
 msgid "You are looking at prod, which nobody edits directly. A branch has its own data, so nothing that you try there touches prod."
 msgstr "Bạn đang xem prod, nơi không ai sửa trực tiếp. Mỗi nhánh có dữ liệu riêng, nên không việc gì bạn thử ở đó ảnh hưởng đến prod."
@@ -17994,13 +18121,13 @@ msgstr "Bạn sẽ nhận một liên kết để xác nhận rằng địa ch�
 msgid "You get a link with which you choose a new one."
 msgstr "Bạn sẽ nhận một liên kết để đặt mật khẩu mới."
 
-#: src/pages/changes/ui/ReviewCard.tsx
-msgid "You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may publish."
-msgstr "Bạn có commit trên nhánh này, hoặc đã tạo token ghi một commit ở đây. Hãy gửi địa chỉ của nhánh cho người có quyền xuất bản."
-
 #: src/pages/instance/ui/OrganizationListPage.tsx
 msgid "You have a role in single projects, and in no organization as a whole."
 msgstr "Bạn có vai trò trong từng dự án riêng lẻ, chưa có trong cả tổ chức nào."
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "You look after it"
+msgstr "Bạn đang phụ trách"
 
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You need an invitation here. Ask an administrator, or somebody who can add members to a project."

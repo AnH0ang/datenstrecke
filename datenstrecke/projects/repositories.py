@@ -178,6 +178,13 @@ def related(folder: str, one: str, other: str) -> bool:
     return repo.merge_base(resolve(repo, one).id, resolve(repo, other).id) is not None
 
 
+def contained(folder: str, commit: str, branch: str) -> bool:
+    """Whether a branch has a commit already."""
+    repo = repository_open(folder)
+    head = resolve(repo, branch).id
+    return str(head) == commit or repo.descendant_of(head, commit)
+
+
 def continues(folder: str, newer: str, older: str) -> bool:
     """Whether a commit has another one in its past."""
     return repository_open(folder).descendant_of(newer, older)

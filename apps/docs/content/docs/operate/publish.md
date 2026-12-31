@@ -93,6 +93,26 @@ If the project [asks for a second person](#ask-for-a-second-person), or if a [ce
 
 The section also names each [report that goes out by email](reports.mdx#send-a-report-by-email) to somebody who doesn't get it yet. That doesn't stop you, but whoever gets it sees its numbers.
 
+## Ask for a review
+
+Somebody else can look at a branch before you publish it, also if no rule asks for that:
+
+1. On the **Changes** page of the branch, under **Review**, click **Ask for a review**.
+1. Choose a person. The list has everybody with a role in the project who may publish it and has no commit on the branch.
+1. Optional: Enter a message, such as what to look at first.
+1. Click **Ask**.
+
+The person finds the branch in their [inbox](approvals.md#decide-in-the-inbox). If the installation has a [mail server](../self-hosting/configuration.md#email), they get an email with a link as well. Your message is only in the Studio, not in the email.
+
+They answer on the same page:
+
+- **Approve** says that the branch can be published as it is.
+- **Ask for changes** needs a comment that says what has to be different. It takes back what the same person approved before. You find it in your inbox, until the branch has a new commit.
+
+After you have changed the branch, ask them once more. To take a request back, click the cross beside the name. Publishing or deleting the branch ends all requests.
+
+Unless the project asks for [a second person](#ask-for-a-second-person), you can publish without waiting for an answer.
+
 ## Ask for a second person
 
 A project can ask that nobody publishes alone. Every branch then needs the approval of a person who has no commit on it, and not only one that takes something away from a [certified dataset](#certified-datasets).

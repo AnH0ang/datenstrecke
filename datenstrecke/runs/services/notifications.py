@@ -7,11 +7,10 @@ from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.selectors.projects import manifest_get
 from datenstrecke.runs.models import Alert, CheckResult, NodeExecution, Run, Snapshot
 from datenstrecke.runs.notify import Notify
+from datenstrecke.runs.selectors.alerts import FAILURES, build_subject
 from datenstrecke.runs.selectors.checks import check_list_warned
 from datenstrecke.runs.selectors.nodes import NodeState
-from datenstrecke.runs.services.alerts import alert_close, alert_open, alert_tell, build_subject
-
-FAILURES = ["run_failed", "check_failed"]
+from datenstrecke.runs.services.alerts import alert_close, alert_open, alert_tell, failure_open
 
 TITLES = {
     "run_failed": "a run failed in prod",
@@ -104,8 +103,7 @@ def run_end_notify(*, run: Run) -> None:
     else:
         checks = run.nodes.filter(status=NodeExecution.Status.FAILED, error__startswith="checks failed").exists()
         event = "check_failed" if checks else "run_failed"
-        alert = alert_open(project=run.project, event=event, subject=build_subject(run))
-        run_notify(run=run, event=event, alerts=[alert])
+        run_notify(run=run, event=event, alerts=[failure_open(run=run, event=event)])
     checks_warned_notify(run=run)
 
 

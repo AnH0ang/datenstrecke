@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 
+from django.db.models import Q, QuerySet
+
 from datenstrecke.projects import repositories
-from datenstrecke.projects.models import MAIN, BranchApproval, Project
+from datenstrecke.projects.models import MAIN, BranchApproval, Project, ReviewRequest
 from datenstrecke.projects.review import Review
 from datenstrecke.projects.selectors.projects import manifest_get
 from datenstrecke.users.models import User
@@ -15,6 +17,13 @@ class GivenApproval:
 
 
 @dataclass(frozen=True)
+class AskedReview:
+    request: ReviewRequest
+    current: bool
+    """False once the branch has a commit that the answer did not know."""
+
+
+@dataclass(frozen=True)
 class BranchReview:
     """Whether a commit of a branch may be published, as far as other people have a say in it."""
 
@@ -25,6 +34,8 @@ class BranchReview:
     """Whether a commit does not say which person stands behind it, so that anybody could be its author."""
     approvals: list[GivenApproval]
     """Newest first."""
+    requests: list[AskedReview]
+    """Whoever was asked first comes first."""
 
     @property
     def approved(self) -> bool:
@@ -61,4 +72,31 @@ def branch_review_get(*, project: Project, branch: str, commit: str) -> BranchRe
             )
             for item in approvals.order_by("-created_at")
         ],
+        requests=[
+            AskedReview(request=item, current=not item.answer or item.commit == commit)
+            for item in review_request_list(project=project).filter(branch=branch)
+        ],
     )
+
+
+def review_request_list(*, project: Project) -> QuerySet[ReviewRequest]:
+    return project.review_requests.select_related("reviewer", "asked_by").order_by("asked_at", "id")
+
+
+def review_request_list_for(*, user: User, projects: QuerySet[Project]) -> list[tuple[ReviewRequest, str]]:
+    """What a person should do about reviews: look at a branch, or change one of theirs. With the last commit of each
+    branch. A branch that is gone, or that has nothing new for `main`, needs nobody."""
+    waiting = Q(reviewer=user, answer=ReviewRequest.Answer.NONE)
+    answered = Q(asked_by=user, answer=ReviewRequest.Answer.CHANGES)
+    found = []
+    known = ReviewRequest.objects.filter(waiting | answered, project__in=projects)
+    for item in known.select_related("project", "reviewer", "asked_by"):
+        folder = item.project.folder
+        if not repositories.branch_exists(folder, item.branch):
+            continue
+        head = repositories.commit_get(folder, item.branch).id
+        # Whoever has a newer commit on it has done something about the answer.
+        done = item.answer and item.commit != head
+        if not done and not repositories.contained(folder, head, MAIN):
+            found.append((item, head))
+    return found

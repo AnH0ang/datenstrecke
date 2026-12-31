@@ -10,6 +10,7 @@ from datenstrecke.access.scopes import Scope
 from datenstrecke.access.selectors import (
     audit_list,
     binding_list,
+    colleague_list,
     principal_list,
     role_list,
     scope_list,
@@ -178,6 +179,29 @@ class MemberListApi(BaseApi):
             "roles": role_list(),
         }
         data = self.OutputSerializer(values).data
+        return Response(data)
+
+
+class ColleagueListApi(BaseApi):
+    """The people of a project, also the ones with a role through a group, to ask one of them for something."""
+
+    scope = Scope.MEMBER_READ
+
+    class OutputSerializer(serializers.Serializer):
+        people = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(source="user.id"),
+                "name": serializers.CharField(source="user.label"),
+                "email": serializers.CharField(source="user.email"),
+                "can_publish": serializers.BooleanField(help_text="So they can review a branch"),
+                "can_see_runs": serializers.BooleanField(help_text="In `prod`, so a failed run can be theirs"),
+            },
+        )
+
+    def get(self, request: Request, project: str) -> Response:
+        people = colleague_list(project=project_get(slug=project), user=request.user, token=request.auth)
+        data = self.OutputSerializer({"people": people}).data
         return Response(data)
 
 

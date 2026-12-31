@@ -10,7 +10,7 @@ import { useEnvironment } from "@/entities/environment";
 import { useInstanceAllowed } from "@/entities/session";
 import { BranchSwitch } from "@/features/branch-switch";
 import { GuideHint, GuideMenu } from "@/features/guide";
-import { inboxListOptions, projectListOptions } from "@/shared/api";
+import { type InboxListOutput, inboxListOptions, projectListOptions } from "@/shared/api";
 import { useCommandRegistry, useCommands } from "@/shared/lib/commands";
 import { useStored } from "@/shared/lib/storage";
 import {
@@ -107,11 +107,15 @@ function ProjectSwitch({ project }: { project: string }) {
   );
 }
 
+/** What waits for the reader. A failure that somebody else looks after does not. */
+const inboxWaiting = (inbox: InboxListOutput | undefined) =>
+  inbox?.items.filter((item) => item.mine || !item.assignee).length ?? 0;
+
 function Navigation({ groups, project }: { groups: Group[]; project: string }) {
   const { pathname } = useLocation();
   const allowed = useInstanceAllowed();
   const { data: inbox } = useQuery({ ...inboxListOptions(), refetchInterval: 30_000 });
-  const waiting = inbox?.items.length ?? 0;
+  const waiting = inboxWaiting(inbox);
   return groups.map((group, index) => (
     <SidebarGroup key={group.title ?? index}>
       {group.title && <SidebarGroupLabel>{group.title}</SidebarGroupLabel>}
@@ -233,7 +237,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </span>
                   </Link>
                 </SidebarMenuButton>
-                {(inbox?.items.length ?? 0) > 0 && <SidebarMenuBadge>{inbox?.items.length}</SidebarMenuBadge>}
+                {inboxWaiting(inbox) > 0 && <SidebarMenuBadge>{inboxWaiting(inbox)}</SidebarMenuBadge>}
               </SidebarMenuItem>
             )}
             <GuideMenu />

@@ -409,6 +409,12 @@ msgstr "{0} por delante"
 msgid "{0} as a circle"
 msgstr "{0} como círculo"
 
+#. placeholder {0}: item.person
+#. placeholder {1}: item.environment
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} asks you to review {1}"
+msgstr "{0} te pide que revises {1}"
+
 #. placeholder {0}: branch.behind
 #. placeholder {0}: change.behind
 #: src/pages/changes/ui/ChangesPage.tsx
@@ -552,6 +558,11 @@ msgstr "{0} se escribe con el modo {1}, así que no se puede leer"
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} kept"
 msgstr "Conservados: {0}"
+
+#. placeholder {0}: item.assignee
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} looks after it"
+msgstr "{0} se encarga"
 
 #. placeholder {0}: cutting?.target ?? ""
 #. placeholder {1}: cutting?.port ?? ""
@@ -896,6 +907,12 @@ msgstr "Transformación {0}"
 #: src/entities/flow/model/carry.ts
 msgid "{0} turns the name of the column into a value, so {name} becomes {to} in the rows"
 msgstr "{0} convierte el nombre de la columna en un valor, así que {name} pasa a ser {to} en las filas"
+
+#. placeholder {0}: item.person
+#. placeholder {1}: item.environment
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} wants changes on {1}"
+msgstr "{0} pide cambios en {1}"
 
 #. placeholder {0}: shown(inner.columns)
 #. placeholder {1}: String(inner.strategy ?? inner.value)
@@ -3006,12 +3023,12 @@ msgid "Approvals"
 msgstr "Aprobaciones"
 
 #: src/pages/inbox/ui/InboxPage.tsx
-msgid "Approvals and failed runs of prod show up here."
-msgstr "Aquí aparecen las aprobaciones y las ejecuciones fallidas de prod."
+msgid "Approvals and reviews that wait for you, and what is broken in prod."
+msgstr "Aprobaciones y revisiones que te esperan, y lo que está roto en prod."
 
 #: src/pages/inbox/ui/InboxPage.tsx
-msgid "Approvals that wait for you, and what is broken in prod."
-msgstr "Las aprobaciones que te esperan y lo que está roto en prod."
+msgid "Approvals, reviews and failed runs of prod show up here."
+msgstr "Aquí aparecen las aprobaciones, las revisiones y las ejecuciones fallidas de prod."
 
 #: src/features/approval-decide/ui/ApprovalCard.tsx
 #: src/pages/changes/ui/ReviewCard.tsx
@@ -3145,6 +3162,7 @@ msgstr "Como YAML o JSON. Un texto puede usar {0} y {1}"
 msgid "Ascending"
 msgstr "Ascendente"
 
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/widgets/assistant/ui/Composer.tsx
 msgid "Ask"
 msgstr "Preguntar"
@@ -3169,6 +3187,14 @@ msgstr "Pide a un administrador que le permita usar las conexiones compartidas q
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
 msgid "Ask for a new link"
 msgstr "Pedir un enlace nuevo"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Ask for a review"
+msgstr "Pedir una revisión"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Ask for changes"
+msgstr "Pedir cambios"
 
 #: src/features/project-copy/ui/ProjectCopy.tsx
 msgid "Ask for these datasets to be shared with {slug} as well"
@@ -3768,6 +3794,7 @@ msgstr "Se puede reentrenar"
 #: src/pages/account/ui/SecondFactorRemoval.tsx
 #: src/pages/account/ui/SecondFactorSetup.tsx
 #: src/pages/appearance/ui/Preview.tsx
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/datasets/query/ui/FlowAdd.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
@@ -3977,6 +4004,10 @@ msgstr "Cambios en la rama"
 msgid "Changes to a trigger are saved on <0>{branch}</0> and take effect when you publish it. Pausing takes effect at once."
 msgstr "Los cambios de un disparador se guardan en <0>{branch}</0> y se aplican cuando la publicas. La pausa se aplica de inmediato."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Changes wanted"
+msgstr "Se piden cambios"
+
 #: src/pages/project-settings/model/packages.ts
 msgid "Changing {name}"
 msgstr "Cambiando {name}"
@@ -4170,6 +4201,10 @@ msgstr "Elegir una clave"
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
 msgid "Choose a new password"
 msgstr "Elegir una contraseña nueva"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Choose a person…"
+msgstr "Elige a una persona…"
 
 #: src/pages/account/ui/AccountPage.tsx
 msgid "Choose a project"
@@ -6955,6 +6990,10 @@ msgstr "Para el código, las tablas y los nombres de nodos y columnas."
 msgid "For each"
 msgstr "Por cada"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "For me"
+msgstr "Para mí"
+
 #: src/pages/account/ui/SecondFactorCard.tsx
 msgid "For new ones, turn it off and set it up again."
 msgstr "Para obtener otros nuevos, desactívalo y vuelve a configurarlo."
@@ -8969,6 +9008,10 @@ msgstr "Explora un proyecto de demostración o empieza con tus propios datos."
 msgid "Look at"
 msgstr "Vigilar"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Look at it"
+msgstr "Revisarla"
+
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "Look at its code"
 msgstr "Revisa su código"
@@ -9063,6 +9106,10 @@ msgstr "Buscando valores…"
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Looks {0}"
 msgstr "Revisa: {0}"
+
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Looks after it until the build works again"
+msgstr "Se encarga hasta que la construcción vuelva a funcionar"
 
 #: src/pages/reports/report-detail/ui/TableSettings.tsx
 msgid "Low to high"
@@ -9363,6 +9410,7 @@ msgstr "Fusionado con la versión más reciente. Guarda para conservarlo"
 msgid "Merges this branch into main. The prod environment follows main."
 msgstr "Fusiona esta rama con main. El entorno prod sigue a main."
 
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 msgid "Message"
 msgstr "Mensaje"
@@ -10429,6 +10477,7 @@ msgid "No words"
 msgstr "Sin palabras"
 
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 msgid "Nobody"
 msgstr "Nadie"
 
@@ -10447,6 +10496,10 @@ msgstr "Desde aquí no se puede saber si tiene algo de la columna"
 #: src/pages/changes/model/contract.ts
 msgid "nobody can tell the columns of {name} before it is built here"
 msgstr "las columnas de {name} no se conocen hasta que se construya aquí"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Nobody else may publish this project"
+msgstr "Nadie más puede publicar este proyecto"
 
 #: src/pages/sign-in/ui/ForgotPasswordPage.tsx
 msgid "Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there."
@@ -10468,6 +10521,10 @@ msgstr "Nadie ha dado estos valores, así que se repite la última temporada"
 #: src/pages/model-detail/ui/ForecastTab.tsx
 msgid "Nobody has given values of <0>{0}</0> for these steps, so their last season is repeated here."
 msgstr "Nadie ha dado valores de <0>{0}</0> para estos pasos, así que aquí se repite su última temporada."
+
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Nobody looks after it"
+msgstr "Nadie se encarga"
 
 #: src/widgets/assistant/model/tools.ts
 msgid "nodes"
@@ -10662,6 +10719,7 @@ msgstr "No ha fallado nada"
 #: src/pages/datasets/query/ui/TableList.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 #: src/shared/kit/Combobox.tsx
 #: src/widgets/command-bar/ui/CommandBar.tsx
 #: src/widgets/snapshot-comparison/ui/KeyPicker.tsx
@@ -10732,6 +10790,10 @@ msgstr "No tienes nada pendiente"
 #: src/pages/model-detail/ui/WhatIfTab.tsx
 msgid "Nothing odd"
 msgstr "Nada raro"
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Nothing of this kind."
+msgstr "No hay nada de este tipo."
 
 #: src/pages/project-settings/ui/ConnectionsSettings.tsx
 msgid "Nothing on main"
@@ -11276,6 +11338,10 @@ msgstr "Abre una para ver cuánto tardó cada paso, qué imprimió y por qué fa
 #: src/widgets/app-shell/ui/RunNotice.tsx
 msgid "Open run"
 msgstr "Abrir la ejecución"
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Open the branch"
+msgstr "Abrir la rama"
 
 #: src/widgets/command-bar/ui/CommandBar.tsx
 msgid "Open the command bar"
@@ -12761,6 +12827,10 @@ msgstr "Revertir"
 msgid "Review"
 msgstr "Revisión"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Reviews"
+msgstr "Revisiones"
+
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/account/ui/AccountPage.tsx
 msgid "Revoke"
@@ -13262,6 +13332,10 @@ msgstr "Predecir cómo sigue cada serie"
 msgid "Say how things are named and built in this project. The assistant and other agents read it on every branch that has the file."
 msgstr "Explica cómo se nombran y se construyen las cosas en este proyecto. El asistente y otros agentes lo leen en todas las ramas que tienen el archivo."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Say in the comment what has to change"
+msgstr "Di en el comentario qué tiene que cambiar"
+
 #. placeholder {0}: cell.name
 #: src/widgets/node-form/ui/FeaturesTable.tsx
 msgid "Say whether {0} was missing"
@@ -13385,6 +13459,7 @@ msgid "Search the log"
 msgstr "Buscar en el registro"
 
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 #: src/shared/kit/Combobox.tsx
 #: src/widgets/snapshot-comparison/ui/KeyPicker.tsx
 msgid "Search…"
@@ -13948,6 +14023,10 @@ msgstr "Algunos proyectos"
 #: src/pages/sign-in/ui/InvitationPage.tsx
 msgid "Somebody"
 msgstr "Alguien"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Somebody else can look at the branch before you publish it"
+msgstr "Otra persona puede mirar la rama antes de que la publiques"
 
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "Somebody else has approved that."
@@ -14554,6 +14633,10 @@ msgstr "Retirar"
 msgid "Take back the address of {0}?"
 msgstr "¿Retirar la dirección de {0}?"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Take back the request to {reviewer}"
+msgstr "Retirar la petición a {reviewer}"
+
 #: src/widgets/node-form/model/ops.ts
 msgid "Take from lists"
 msgstr "Extraer de listas"
@@ -14845,6 +14928,10 @@ msgstr "El cuerpo"
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "The branch has changed since, so this does not count any more."
 msgstr "La rama ha cambiado desde entonces, así que esto ya no cuenta."
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "The branch has changed since. Ask them once more when it is ready."
+msgstr "La rama ha cambiado desde entonces. Vuelve a pedirlo cuando esté lista."
 
 #: src/pages/changes/ui/DataChanges.tsx
 msgid "The branch or its sources changed after this was built. Build it to compare what it gives now"
@@ -15864,6 +15951,14 @@ msgstr "No se pueden volver a mostrar. El segundo factor está activado."
 msgid "They come from the last build. New data has to pass them too, so untick what may change."
 msgstr "Vienen de la última construcción. Los datos nuevos también tienen que superarlas, así que desmarca lo que pueda cambiar."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "They find it in their inbox"
+msgstr "Lo encontrará en su bandeja de entrada"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "They hear what you want changed"
+msgstr "Sabrá qué quieres cambiar"
+
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "They need an invitation"
 msgstr "Necesita una invitación"
@@ -15916,6 +16011,10 @@ msgstr "No se ha podido cargar"
 #: src/pages/model-detail/ui/EvaluationTab.tsx
 msgid "This evaluation was built without explanations. Set `explain` on the evaluate transform to true, and build it again."
 msgstr "Esta evaluación se construyó sin explicaciones. Pon `explain` en true en la transformación evaluate y constrúyela de nuevo."
+
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "This failure is done with"
+msgstr "Este fallo ya está resuelto"
 
 #. placeholder {0}: word(slot.kind)
 #. placeholder {1}: from.name
@@ -17097,6 +17196,10 @@ msgstr "Clúster deseado"
 msgid "Wanted value"
 msgstr "Valor deseado"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "wants changes, <0/>"
+msgstr "pide cambios, <0/>"
+
 #: src/widgets/connection-form/model/connection-types.ts
 msgid "Warehouses and catalogs"
 msgstr "Almacenes de datos y catálogos"
@@ -17117,6 +17220,10 @@ msgstr "Advierte {word}"
 #: src/widgets/node-form/ui/BoundsInput.tsx
 msgid "Warns unless"
 msgstr "Advierte salvo que"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "was asked by {asked_by}, <0/>"
+msgstr "recibió la petición de {asked_by}, <0/>"
 
 #: src/pages/sign-in/ui/CodeForm.tsx
 msgid "Was that you?"
@@ -17481,6 +17588,10 @@ msgstr "Qué comparar"
 msgid "What to do with them"
 msgstr "Qué hacer con ellos"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "What to look at (optional)"
+msgstr "En qué fijarse (opcional)"
+
 #: src/pages/project-settings/ui/PackageProgress.tsx
 msgid "What uv printed"
 msgstr "Lo que ha escrito uv"
@@ -17500,6 +17611,10 @@ msgstr "¿Qué lo corregiría?"
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "What you have looked at (optional)"
 msgstr "Qué has revisado (opcional)"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "What you have looked at, or what has to change"
+msgstr "Qué has mirado o qué tiene que cambiar"
 
 #: src/widgets/app-shell/ui/HelpMenu.tsx
 msgid "What's new"
@@ -17667,6 +17782,10 @@ msgstr "Quién responde preguntas sobre él"
 msgid "Who is predicted as <0>{0}</0>. Each measure divides the lowest rate of a group by the highest, so 1 is equal treatment"
 msgstr "A quién se predice como <0>{0}</0>. Cada medida divide la tasa más baja de un grupo entre la más alta, así que 1 es un trato igual"
 
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Who looks after this failure"
+msgstr "Quién se encarga de este fallo"
+
 #: src/pages/instance/ui/AccessPage.tsx
 msgid "Who may create projects, manage roles and pools, and administer the instance. A role given here counts in every project."
 msgstr "Quién puede crear proyectos, gestionar roles y pools, y administrar la instancia. Un rol que se da aquí vale en todos los proyectos."
@@ -17678,6 +17797,10 @@ msgstr "Quién puede usarla"
 #: src/widgets/evaluation-report/ui/Fairness.tsx
 msgid "Who should get it, gets it as often"
 msgstr "Quien debería recibirlo lo recibe con la misma frecuencia"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Who should look at it"
+msgstr "Quién debería mirarla"
 
 #: src/widgets/node-form/ui/SharingFields.tsx
 msgid "Whoever can build in such a project gets to see all rows that prod holds. It counts once it is published"
@@ -17968,6 +18091,10 @@ msgstr "Sí, su media también compite"
 msgid "Yesterday"
 msgstr "Ayer"
 
+#: src/entities/person/model/people.ts
+msgid "You"
+msgstr "Tú"
+
 #: src/features/guide/model/chapters.ts
 msgid "You are looking at prod, which nobody edits directly. A branch has its own data, so nothing that you try there touches prod."
 msgstr "Estás viendo prod, que nadie edita directamente. Una rama tiene sus propios datos, así que nada de lo que pruebes ahí afecta a prod."
@@ -17994,13 +18121,13 @@ msgstr "Recibes un enlace que demuestra que la dirección es tuya."
 msgid "You get a link with which you choose a new one."
 msgstr "Recibes un enlace con el que eliges una nueva."
 
-#: src/pages/changes/ui/ReviewCard.tsx
-msgid "You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may publish."
-msgstr "Tienes un commit en esta rama, o creaste el token que escribió uno. Envía su dirección a alguien que pueda publicar."
-
 #: src/pages/instance/ui/OrganizationListPage.tsx
 msgid "You have a role in single projects, and in no organization as a whole."
 msgstr "Tienes un rol en proyectos concretos y en ninguna organización completa."
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "You look after it"
+msgstr "Te encargas tú"
 
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You need an invitation here. Ask an administrator, or somebody who can add members to a project."

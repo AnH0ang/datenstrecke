@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:52+0000\n"
+"POT-Creation-Date: 2026-12-31 18:02+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -930,6 +930,24 @@ msgstr "Nadie puede aprobar {branch}, porque un commit que hay en ella no dice q
 msgid "You have a commit on {branch}, or made the token that wrote one, so somebody else has to approve it"
 msgstr "Tienes un commit en {branch}, o creaste el token que escribió uno, así que tiene que aprobarla otra persona"
 
+#: datenstrecke/projects/services/reviews.py
+msgid "A reviewer has to be somebody who may publish this project"
+msgstr "Quien revisa tiene que poder publicar este proyecto"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "{name} has a commit on {branch}, so somebody else has to look at it"
+msgstr "{name} tiene un commit en {branch}, así que tiene que mirarla otra persona"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "Nobody has asked you to review {branch}"
+msgstr "Nadie te ha pedido que revises {branch}"
+
+#: datenstrecke/projects/services/reviews.py
+msgid "Say what has to change"
+msgstr "Di qué tiene que cambiar"
+
 #: datenstrecke/projects/services/uploads.py
 msgid "{name!r} is not a valid file name"
 msgstr "{name!r} no es un nombre de archivo válido"
@@ -1005,6 +1023,14 @@ msgstr "No existe el disparador {name} en main"
 #: datenstrecke/runs/selectors/webhooks.py
 msgid "This address is unknown, or it was taken back"
 msgstr "Esta dirección es desconocida o se ha retirado"
+
+#: datenstrecke/runs/services/alerts.py
+msgid "This build does not fail in prod any more"
+msgstr "Esta construcción ya no falla en prod"
+
+#: datenstrecke/runs/services/alerts.py
+msgid "Choose somebody who may see the runs of prod"
+msgstr "Elige a alguien que pueda ver las ejecuciones de prod"
 
 #: datenstrecke/runs/services/approvals.py
 #, python-brace-format

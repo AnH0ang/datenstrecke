@@ -43,6 +43,7 @@ class Project(BaseModel):
     language_models: "RelatedManager[LanguageModel]"
     pointers: "RelatedManager[Pointer]"
     remote_branches: "RelatedManager[RemoteBranch]"
+    review_requests: "RelatedManager[ReviewRequest]"
     runs: "RelatedManager[Run]"
     snapshots: "RelatedManager[Snapshot]"
     trigger_states: "RelatedManager[TriggerState]"
@@ -161,6 +162,31 @@ class BranchApproval(BaseModel):
                 fields=["project", "branch", "commit", "reviewer"], name="branch_approval_one_per_reviewer"
             )
         ]
+
+
+class ReviewRequest(BaseModel):
+    """Somebody was asked to look at a branch. It is open until they answer, and goes away with the branch."""
+
+    class Answer(models.TextChoices):
+        NONE = "", "Waiting"
+        APPROVED = "approved"
+        CHANGES = "changes"
+        """Something has to be different first."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="review_requests")
+    branch = models.CharField(max_length=128)
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    asked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    asked_at = models.DateTimeField()
+    message = models.TextField(blank=True)
+    answer = models.CharField(max_length=8, choices=Answer, default=Answer.NONE, blank=True)
+    comment = models.TextField(blank=True)
+    commit = models.CharField(max_length=40, blank=True)
+    """What the answer is about."""
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["project", "branch", "reviewer"], name="review_request_once")]
 
 
 def branch_of(environment: str) -> str:

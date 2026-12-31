@@ -1,4 +1,5 @@
-"""Messages to one person about their account. Messages about a project go through its channels."""
+"""Messages to one person: about their account, and about what somebody has asked them for. What happens in a project
+goes through its channels."""
 
 import hashlib
 from collections.abc import Callable
@@ -10,14 +11,16 @@ from anymail.exceptions import AnymailError
 from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import mailers, send_mail
-from django.db import connection
+from django.db import connection, transaction
 from django.template.loader import render_to_string
 from django.utils import translation
+
+from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
 
 PER_HOUR = 10
-"""Messages about roles to one address."""
+"""Messages about roles, reviews and failed runs to one address."""
 
 LATER = ThreadPoolExecutor(2, thread_name_prefix="mail")
 """It starts its threads with the first message. Before the process ends, it sends what still waits."""
@@ -61,6 +64,20 @@ def mail_send(
         logger.warning("mail failed", error=str(error).replace(to, "…"))
         return False
     return True
+
+
+def person_tell(*, person: User, subject: str, text: str, button: str, link: str) -> None:
+    """Tell somebody who has an account that they were asked for something, once that is saved. It is in their inbox as
+    well, so nothing is lost where no mail goes out.
+
+    Only what the server has written may be in it. A text of a person could look like a message of somebody else.
+    """
+
+    def send() -> None:
+        if mail_ready() and person.email and person.is_active and mail_allowed(to=person.email):
+            mail_later(mail_send, to=person.email, subject=subject, text=text, button=button, link=link)
+
+    transaction.on_commit(send)
 
 
 def mail_later(write: Callable[..., Any], **values: Any) -> None:

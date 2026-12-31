@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:52+0000\n"
+"POT-Creation-Date: 2026-12-31 18:02+0000\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -930,6 +930,24 @@ msgstr "Không ai phê duyệt được {branch}, vì một commit trên đó kh
 msgid "You have a commit on {branch}, or made the token that wrote one, so somebody else has to approve it"
 msgstr "Bạn có commit trên {branch}, hoặc đã tạo token ghi một commit ở đó, nên cần người khác phê duyệt"
 
+#: datenstrecke/projects/services/reviews.py
+msgid "A reviewer has to be somebody who may publish this project"
+msgstr "Người xem lại phải là người được phép xuất bản dự án này"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "{name} has a commit on {branch}, so somebody else has to look at it"
+msgstr "{name} có commit trên {branch}, nên phải có người khác xem"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "Nobody has asked you to review {branch}"
+msgstr "Không ai nhờ bạn xem lại {branch}"
+
+#: datenstrecke/projects/services/reviews.py
+msgid "Say what has to change"
+msgstr "Hãy nói cần thay đổi gì"
+
 #: datenstrecke/projects/services/uploads.py
 msgid "{name!r} is not a valid file name"
 msgstr "{name!r} không phải là tên tệp hợp lệ"
@@ -1005,6 +1023,14 @@ msgstr "Không có trình kích hoạt {name} trên main"
 #: datenstrecke/runs/selectors/webhooks.py
 msgid "This address is unknown, or it was taken back"
 msgstr "Địa chỉ này không xác định, hoặc đã bị thu hồi"
+
+#: datenstrecke/runs/services/alerts.py
+msgid "This build does not fail in prod any more"
+msgstr "Lượt dựng này không còn thất bại trong prod"
+
+#: datenstrecke/runs/services/alerts.py
+msgid "Choose somebody who may see the runs of prod"
+msgstr "Hãy chọn người được xem các lượt chạy của prod"
 
 #: datenstrecke/runs/services/approvals.py
 #, python-brace-format

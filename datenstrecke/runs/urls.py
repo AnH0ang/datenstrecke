@@ -8,11 +8,13 @@ from datenstrecke.runs.apis.pools import PoolDeleteApi, PoolListApi, PoolSetApi
 from datenstrecke.runs.apis.publishing import BranchPublishApi, ContractGetApi
 from datenstrecke.runs.apis.runs import (
     LogListApi,
+    RunAssignApi,
     RunCancelApi,
     RunCreateApi,
     RunGetApi,
     RunListApi,
     RunOwnListApi,
+    RunSettleApi,
 )
 from datenstrecke.runs.apis.snapshots import SnapshotGetApi
 from datenstrecke.runs.apis.system import SystemGetApi
@@ -39,6 +41,8 @@ urlpatterns = [
     path("projects/<slug:project>/runs/<uuid:run>", RunGetApi.as_view(), name="run-get"),
     path("projects/<slug:project>/runs/<uuid:run>/logs", LogListApi.as_view(), name="log-list"),
     path("projects/<slug:project>/runs/<uuid:run>/cancel", RunCancelApi.as_view(), name="run-cancel"),
+    path("projects/<slug:project>/runs/<uuid:run>/assign", RunAssignApi.as_view(), name="run-assign"),
+    path("projects/<slug:project>/runs/<uuid:run>/settle", RunSettleApi.as_view(), name="run-settle"),
     path(
         "projects/<slug:project>/runs/<uuid:run>/approvals/<slug:node>",
         ApprovalDecideApi.as_view(),

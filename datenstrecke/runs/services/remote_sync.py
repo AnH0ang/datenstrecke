@@ -11,7 +11,6 @@ from enum import Enum
 import httpx
 import pygit2
 import structlog
-from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_noop as _
 
@@ -22,6 +21,7 @@ from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
 from datenstrecke.projects.hosts import BaseHost, Verdict, host_of
 from datenstrecke.projects.models import MAIN, PROD, Project, RemoteBranch
+from datenstrecke.projects.selectors.projects import changes_link
 from datenstrecke.projects.selectors.reviews import review_rules_get
 from datenstrecke.projects.services.branches import branch_delete, branch_take
 from datenstrecke.projects.services.projects import project_describe
@@ -336,7 +336,3 @@ def verdict_send(*, project: Project, host: BaseHost | None, commit: str, verdic
         advice = "Its token has to be allowed to write commit statuses"
         return f"The git host did not take the result of the check: {text}. {advice}"[:500]
     return ""
-
-
-def changes_link(*, project: Project, branch: str) -> str:
-    return f"{settings.STUDIO_URL}/projects/{project.slug}/changes?env={branch}" if settings.STUDIO_URL else ""
