@@ -37,16 +37,14 @@
   }
 }
 
-/* A stop on the line, and the wire from its tile to the next one. The wire runs behind the tiles and the pictures, and
-   turns blue as far as somebody has read. */
+/* A stop on the line, and the wire from its tile to the next one. The wire runs behind the tiles and the pictures. */
 .stop:not(:last-child) {
   padding-bottom: --spacing(20);
   @variant lg {
     padding-bottom: --spacing(28);
   }
 }
-.stop:not(:last-child)::before,
-.stop:not(:last-child)::after {
+.stop:not(:last-child)::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -55,29 +53,4 @@
   width: 3px;
   height: 100%;
   background: var(--wire);
-}
-.stop:not(:last-child)::after {
-  background: var(--main);
-  transform-origin: top;
-  scale: 1 0;
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .stop {
-      view-timeline: --stop block;
-      view-timeline-inset: 55% 45%;
-    }
-    .stop:not(:last-child)::after {
-      animation: read linear both;
-      animation-timeline: --stop;
-    }
-    @keyframes read {
-      from {
-        scale: 1 0;
-      }
-      to {
-        scale: 1 1;
-      }
-    }
-  }
 }
