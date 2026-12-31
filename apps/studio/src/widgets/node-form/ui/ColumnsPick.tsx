@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { type ColumnInfo, isNumber, isTime } from "../model/context";
 import { Choice, ColumnsSelect, TextInput } from "./inputs";

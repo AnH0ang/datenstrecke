@@ -17,13 +17,27 @@ import {
 } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Label } from "@/shared/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Label } from "@datenstrecke/ui/components/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@datenstrecke/ui/components/sheet";
 
 type Draft = { id?: string; name: string; description: string; scopes: string[] };
 

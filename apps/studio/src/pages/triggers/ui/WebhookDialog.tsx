@@ -13,9 +13,16 @@ import {
   triggerWebhookDeleteMutation,
 } from "@/shared/api";
 import { ActionButton, Ago, Confirm, CopyField, Name } from "@/shared/kit";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
 
 type Props = { trigger: TriggerListOutputTriggers | undefined; blocked: string | undefined; onClose: () => void };
 

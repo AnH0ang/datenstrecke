@@ -18,9 +18,16 @@ import {
   tokenRevokeMutation,
 } from "@/shared/api";
 import { Code, Combobox, Confirm, EmptyState, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Field, FieldLabel } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Field, FieldLabel } from "@datenstrecke/ui/components/field";
 
 import { PasswordCard } from "./PasswordCard";
 import { SecondFactorCard } from "./SecondFactorCard";

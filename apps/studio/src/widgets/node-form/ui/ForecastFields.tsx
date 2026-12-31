@@ -4,7 +4,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 
 import { textOf } from "@/shared/lib/text";
-import { Switch } from "@/shared/ui/switch";
+import { Switch } from "@datenstrecke/ui/components/switch";
 
 import { isNumber, isTime } from "../model/context";
 import type { FieldProps } from "../model/field";

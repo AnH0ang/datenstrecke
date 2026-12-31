@@ -10,9 +10,9 @@ import { evaluationGetOptions, type Version } from "@/shared/api";
 import { EmptyState } from "@/shared/kit";
 import { fixed, metric, shortHash } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { Card } from "@/shared/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { LINES, Lines, MOST_LINES, Plot, PLOTS, reportRead } from "@/widgets/evaluation-report";
 
 import { bestOf, COUNTS } from "../model/compare";

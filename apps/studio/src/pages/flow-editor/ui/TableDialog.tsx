@@ -4,9 +4,16 @@ import { useState } from "react";
 
 import { type Table } from "@/entities/flow";
 import { every, Form, identifier, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldLabel } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Field, FieldLabel } from "@datenstrecke/ui/components/field";
 import { TableEditor } from "@/widgets/node-form";
 
 /** A table that is being typed in: a new one, or the one of a dataset. */

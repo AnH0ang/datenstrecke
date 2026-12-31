@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/shared/ui/badge";
+import { Badge } from "@datenstrecke/ui/components/badge";
 
 export type Tone = "success" | "warning" | "info" | "destructive" | "neutral";
 

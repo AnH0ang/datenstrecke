@@ -8,11 +8,11 @@ import { CheckList } from "@/entities/run";
 import type { Version } from "@/shared/api";
 import { ActionButton, Ago, Facts, StatusBadge } from "@/shared/kit";
 import { metric, shortHash } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { LearningCurve, MOST_LINES, Warnings } from "@/widgets/evaluation-report";
 
 import { madeOf } from "../model/estimators";

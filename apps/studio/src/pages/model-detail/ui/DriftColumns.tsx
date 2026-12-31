@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 import { StatusBadge } from "@/shared/kit";
 import { figure, percent } from "@/shared/lib/format";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { type DriftColumn, MEASURES, reachOf, stateOf } from "../model/drift";
 

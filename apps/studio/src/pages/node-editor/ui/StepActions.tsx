@@ -19,7 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@/shared/ui/dropdown-menu";
+} from "@datenstrecke/ui/components/dropdown-menu";
 
 import type { Steps } from "../model/use-steps";
 

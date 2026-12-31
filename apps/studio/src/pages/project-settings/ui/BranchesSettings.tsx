@@ -12,9 +12,9 @@ import { BranchCreate } from "@/features/branch-switch";
 import { type Branch, branchDeleteMutation, branchListOptions, errorText } from "@/shared/api";
 import { ActionButton, Ago, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { bytes } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { ReviewSettings } from "./ReviewSettings";
 

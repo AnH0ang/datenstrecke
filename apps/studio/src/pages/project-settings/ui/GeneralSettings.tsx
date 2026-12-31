@@ -21,8 +21,8 @@ import {
 } from "@/shared/api";
 import { url, useAppForm, useStore, wholeNumber } from "@/shared/form";
 import { ActionButton, Ago, Confirm, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { FieldGroup } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
+import { Input } from "@datenstrecke/ui/components/input";
 
 import { Section } from "./Section";
 import { listed } from "@/shared/lib/format";

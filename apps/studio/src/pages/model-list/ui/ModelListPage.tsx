@@ -12,8 +12,8 @@ import { BuildButton } from "@/features/build-start";
 import { nodeListOptions } from "@/shared/api";
 import { Ago, EmptyState, Hint, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { metric } from "@/shared/lib/format";
-import { Card } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 export function ModelListPage() {
   const { path, query, project, env } = useEnvironment();

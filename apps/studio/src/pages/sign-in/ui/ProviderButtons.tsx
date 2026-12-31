@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 
 import type { SessionGetOutput } from "@/shared/api";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { ProviderIcon } from "./ProviderIcon";
 

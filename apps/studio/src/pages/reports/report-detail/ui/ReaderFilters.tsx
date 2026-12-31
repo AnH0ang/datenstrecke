@@ -5,11 +5,18 @@ import { CheckIcon, ChevronDownIcon, TriangleAlertIcon, XIcon } from "lucide-rea
 import { useState } from "react";
 
 import { Hint } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@datenstrecke/ui/components/command";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
 import { choiceSet, choiceText, spansOf } from "../model/choices";
 import type { Choice } from "../model/search";

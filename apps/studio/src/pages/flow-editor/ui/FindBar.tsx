@@ -4,9 +4,9 @@ import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
 import type { Ref } from "react";
 
 import { IconButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Separator } from "@/shared/ui/separator";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Separator } from "@datenstrecke/ui/components/separator";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { type Filter, FILTERS, type Found, type Wanted } from "../model/find";
 import { FindField } from "./FindField";

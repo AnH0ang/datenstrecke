@@ -18,11 +18,24 @@ import {
   useCommands,
   useShortcuts,
 } from "@/shared/lib/commands";
-import { useSettled } from "@/shared/lib/hooks/use-settled";
+import { useSettled } from "@/shared/lib/hooks";
 import { rank } from "@/shared/lib/rank";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Kbd, KbdGroup } from "@/shared/ui/kbd";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@datenstrecke/ui/components/command";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Kbd, KbdGroup } from "@datenstrecke/ui/components/kbd";
 
 import { CatalogGroups } from "./CatalogGroups";
 

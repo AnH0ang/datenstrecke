@@ -6,7 +6,7 @@ import type { Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { IconButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { useStep } from "../model/step";
 import { ConditionInput } from "./ConditionInput";

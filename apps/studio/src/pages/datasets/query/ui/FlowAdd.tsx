@@ -11,9 +11,16 @@ import { type Files, flowName, graphDerive, nameFree, transformAdd, useFlowDocum
 import { flowFileListOptions } from "@/shared/api";
 import { every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { ActionButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 type Props = { query: string; sources: { name: string }[] };
 

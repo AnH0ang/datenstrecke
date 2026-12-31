@@ -9,9 +9,14 @@ import { errorText, queryExport } from "@/shared/api";
 import { ActionButton } from "@/shared/kit";
 import { download } from "@/shared/lib/download";
 import { count } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 /** What a sheet of Excel holds below its header. */
 const SHEET = 1_048_575;

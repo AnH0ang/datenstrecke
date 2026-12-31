@@ -2,8 +2,8 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 
 import { setAppearance, useAppearance } from "@/shared/lib/appearance";
-import { Label } from "@/shared/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Label } from "@datenstrecke/ui/components/label";
+import { RadioGroup, RadioGroupItem } from "@datenstrecke/ui/components/radio-group";
 
 import type { Option } from "../model/options";
 

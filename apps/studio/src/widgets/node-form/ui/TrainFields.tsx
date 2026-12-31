@@ -8,12 +8,12 @@ import type { ReactNode } from "react";
 import type { Value } from "@/entities/flow";
 import { Combobox, IconButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Label } from "@/shared/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { Switch } from "@/shared/ui/switch";
-import { Toggle } from "@/shared/ui/toggle";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Label } from "@datenstrecke/ui/components/label";
+import { RadioGroup, RadioGroupItem } from "@datenstrecke/ui/components/radio-group";
+import { Switch } from "@datenstrecke/ui/components/switch";
+import { Toggle } from "@datenstrecke/ui/components/toggle";
 
 import { isNumber, isTime } from "../model/context";
 import { COMPARING, type FieldProps, useMeasures, useSteps } from "../model/field";

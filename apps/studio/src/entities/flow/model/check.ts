@@ -3,7 +3,7 @@ import { useMemo } from "react";
 
 import { useEnvironment } from "@/entities/environment/@x/flow";
 import { checkRun, type CheckRunOutput } from "@/shared/api";
-import { useSettled } from "@/shared/lib/hooks/use-settled";
+import { useSettled } from "@/shared/lib/hooks";
 
 import { overridesOf, useFlowDocument } from "./store";
 

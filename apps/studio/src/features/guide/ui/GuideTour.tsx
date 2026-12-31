@@ -7,8 +7,8 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { nodeListOptions, reportListOptions } from "@/shared/api";
 import { IconButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Popover, PopoverAnchor, PopoverContent } from "@datenstrecke/ui/components/popover";
 
 import { type Chapter, chapterNext, CHAPTERS, type Subjects } from "../model/chapters";
 import { chapterDone, tourEnd, tourMove, tourStart, useGuide } from "../model/store";

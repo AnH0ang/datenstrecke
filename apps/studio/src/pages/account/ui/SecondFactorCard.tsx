@@ -5,9 +5,16 @@ import { useState } from "react";
 
 import { secondFactorBeginMutation, secondFactorGetOptions } from "@/shared/api";
 import { Ago, Loading } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Dialog, DialogContent } from "@/shared/ui/dialog";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Dialog, DialogContent } from "@datenstrecke/ui/components/dialog";
 
 import { SecondFactorRemoval } from "./SecondFactorRemoval";
 import { SecondFactorSetup } from "./SecondFactorSetup";

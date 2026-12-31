@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useEnvironment } from "@/entities/environment";
 import { type FlowGraph, NodeTile } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 /** The datasets that others can build on. */
 export function CertifiedCard({ graph }: { graph: FlowGraph }) {

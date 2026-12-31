@@ -9,9 +9,15 @@ import { useEnvironment } from "@/entities/environment";
 import { errorText, modelCodeGetOptions, modelNotebookCreateMutation, type Version } from "@/shared/api";
 import { every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { ActionButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
 import { CodeEditor } from "@/widgets/code-editor";
 
 type Props = { node: string; version: Version; open: boolean; onOpenChange: (open: boolean) => void };

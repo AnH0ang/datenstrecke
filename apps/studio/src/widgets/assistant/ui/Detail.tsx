@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@datenstrecke/ui/components/collapsible";
 
 /** A quiet line that opens for a text. */
 export const Detail = ({ title, children }: { title: ReactNode; children: ReactNode }) => (

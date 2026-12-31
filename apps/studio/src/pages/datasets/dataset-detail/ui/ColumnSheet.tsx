@@ -13,9 +13,9 @@ import { columnKind, type Filter, typeShort } from "@/entities/dataset";
 import type { Column } from "@/shared/api";
 import { IconButton, MarkdownLine } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
 import { Histogram } from "@/widgets/data-table";
 import { valueText } from "./SchemaCard";
 

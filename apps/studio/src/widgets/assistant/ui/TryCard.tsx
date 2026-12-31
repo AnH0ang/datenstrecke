@@ -10,7 +10,7 @@ import { CheckList } from "@/entities/run";
 import { errorText } from "@/shared/api";
 import { Name, StatusBadge, type Tone } from "@/shared/kit";
 
-import { Spinner } from "@/shared/ui/spinner";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { type Proof, rowsText } from "../model/proof";
 import type { Try } from "../model/tries";

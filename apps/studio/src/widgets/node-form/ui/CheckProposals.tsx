@@ -8,7 +8,7 @@ import { useEnvironment } from "@/entities/environment";
 import { proposalsLeft, type Value } from "@/entities/flow";
 import { checkProposalListOptions } from "@/shared/api";
 import { Loaded } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 /** Checks that the current rows of a dataset pass already, each with what speaks for it. */
 export function CheckProposals({

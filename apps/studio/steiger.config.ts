@@ -1,10 +1,8 @@
-import fsd from "@feature-sliced/steiger-plugin";
+import config from "@datenstrecke/config/steiger";
 import { defineConfig } from "steiger";
 
 export default defineConfig([
-  ...fsd.configs.recommended,
-  // The generated route tree, and the files that the shadcn CLI writes.
+  ...config,
   // Only the flow editor shows it, but it is a subject of its own, and too large for one more part of that page.
   { files: ["./src/widgets/assistant/**"], rules: { "fsd/insignificant-slice": "off" } },
-  { ignores: ["**/routeTree.gen.ts", "**/shared/ui/**", "**/shared/lib/hooks/**"] },
 ]);

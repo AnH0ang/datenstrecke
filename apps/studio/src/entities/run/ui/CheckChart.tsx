@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { figure, moment } from "@/shared/lib/format";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@datenstrecke/ui/components/chart";
 
 import { axisOf, boundsText, expectedOf, type Judged, ticksOf, valueText } from "../model/checks";
 

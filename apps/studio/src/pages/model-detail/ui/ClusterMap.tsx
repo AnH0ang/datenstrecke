@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Scatter, ScatterChart, XAxis, YAxis } from "recharts";
 
 import type { Clustering } from "@/shared/api";
-import { type ChartConfig, ChartContainer, ChartTooltip } from "@/shared/ui/chart";
+import { type ChartConfig, ChartContainer, ChartTooltip } from "@datenstrecke/ui/components/chart";
 
 import { colorOf, middlesOf } from "../model/clusters";
 

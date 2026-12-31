@@ -22,9 +22,9 @@ import {
 import { graphGetOptions, type NodeGetOutput } from "@/shared/api";
 import { word } from "@/shared/i18n";
 import { Combobox, IconButton, Name, Problem } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Spinner } from "@/shared/ui/spinner";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 import { type CanvasCard, type CanvasEdge, FlowCanvas } from "@/widgets/flow-canvas";
 
 type Props = {

@@ -9,7 +9,7 @@ import { useEnvironment } from "@/entities/environment";
 import { type RelationListOutput, relationListOptions, type RelationMeasure } from "@/shared/api";
 import { Combobox, Hint, IconButton, Loading, Problem } from "@/shared/kit";
 import { count, fixed } from "@/shared/lib/format";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 type Relation = RelationListOutput["relations"][number];
 const MEASURES: Record<RelationMeasure, string> = {

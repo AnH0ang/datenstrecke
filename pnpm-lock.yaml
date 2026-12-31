@@ -4,6 +4,75 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@tailwindcss/vite':
+      specifier: ^4.3.5
+      version: 4.3.5
+    '@tanstack/react-query':
+      specifier: ^5.108.9
+      version: 5.108.9
+    '@tanstack/react-router':
+      specifier: ^1.172.1
+      version: 1.172.1
+    '@types/node':
+      specifier: ^26.6.12
+      version: 26.6.12
+    '@types/react':
+      specifier: ^19.3.4
+      version: 19.3.4
+    '@types/react-dom':
+      specifier: ^19.3.0
+      version: 19.3.0
+    '@vitejs/plugin-react':
+      specifier: ^6.4.0
+      version: 6.4.0
+    cn:
+      specifier: ^0.5.2
+      version: 0.5.2
+    eslint-plugin-better-tailwindcss:
+      specifier: ^4.12.0
+      version: 4.12.0
+    lucide-react:
+      specifier: ^1.96.0
+      version: 1.96.0
+    oxfmt:
+      specifier: ^0.84.0
+      version: 0.84.0
+    oxlint:
+      specifier: ^1.99.0
+      version: 1.99.0
+    oxlint-tsgolint:
+      specifier: ^7.1.2000
+      version: 7.1.2000
+    react:
+      specifier: ^19.3.1
+      version: 19.3.1
+    react-dom:
+      specifier: ^19.3.1
+      version: 19.3.1
+    recharts:
+      specifier: 3.8.0
+      version: 3.8.0
+    sonner:
+      specifier: ^2.0.8
+      version: 2.0.8
+    steiger:
+      specifier: ^0.11.0
+      version: 0.11.0
+    tailwindcss:
+      specifier: ^4.3.5
+      version: 4.3.5
+    typescript:
+      specifier: ~6.0.3
+      version: 6.0.3
+    vite:
+      specifier: ^8.4.6
+      version: 8.4.6
+    vitest:
+      specifier: ^5.1.2
+      version: 5.1.2
+
 importers:
 
   .:
@@ -20,6 +89,9 @@ importers:
       '@datenstrecke/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@datenstrecke/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -60,10 +132,10 @@ importers:
         specifier: ^1.33.6
         version: 1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       '@tanstack/react-router':
-        specifier: ^1.172.1
+        specifier: 'catalog:'
         version: 1.172.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-virtual':
         specifier: ^3.15.4
@@ -77,14 +149,8 @@ importers:
       apache-arrow:
         specifier: ^21.2.0
         version: 21.2.0
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      cmdk:
-        specifier: ^1.1.1
-        version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       cn:
-        specifier: ^0.5.2
+        specifier: 'catalog:'
         version: 0.5.2
       cronstrue:
         specifier: ^3.71.0
@@ -96,7 +162,7 @@ importers:
         specifier: ^0.12.2
         version: 0.12.2
       lucide-react:
-        specifier: ^1.96.0
+        specifier: 'catalog:'
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       monaco-editor:
         specifier: ^0.58.0
@@ -104,20 +170,14 @@ importers:
       monaco-yaml:
         specifier: ^5.5.1
         version: 5.5.1(monaco-editor@0.58.0)
-      next-themes:
-        specifier: ^0.4.6
-        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       posthog-js:
         specifier: ^1.467.13
         version: 1.467.13(@types/react@19.3.4)(react@19.3.1)
-      radix-ui:
-        specifier: ^1.9.1
-        version: 1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
       react-grid-layout:
         specifier: ^3.1.0
@@ -125,21 +185,15 @@ importers:
       react-markdown:
         specifier: ^10.1.0
         version: 10.1.0(@types/react@19.3.4)(react@19.3.1)(supports-color@7.2.0)
-      react-resizable-panels:
-        specifier: ^4.28.1
-        version: 4.28.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       recharts:
-        specifier: 3.8.0
+        specifier: 'catalog:'
         version: 3.8.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1(supports-color@7.2.0)
       sonner:
-        specifier: ^2.0.8
+        specifier: 'catalog:'
         version: 2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      tw-animate-css:
-        specifier: ^1.5.0
-        version: 1.5.0
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -150,9 +204,9 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/react@19.3.4)(immer@11.2.26)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
-      '@feature-sliced/steiger-plugin':
-        specifier: ^0.9.0
-        version: 0.9.0(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))
+      '@datenstrecke/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@lingui/cli':
         specifier: ^6.13.0
         version: 6.13.0(rolldown@1.6.0)(supports-color@7.2.0)
@@ -163,7 +217,7 @@ importers:
         specifier: ^6.13.0
         version: 6.13.0(@babel/core@7.29.21(supports-color@7.2.0))(@lingui/babel-plugin-lingui-macro@6.13.0(@babel/core@7.29.21(supports-color@7.2.0)))(rolldown@1.6.0)(supports-color@7.2.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       '@tailwindcss/vite':
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       '@tanstack/router-cli':
         specifier: ^1.168.4
@@ -172,43 +226,40 @@ importers:
         specifier: ^1.170.3
         version: 1.170.3(@tanstack/react-router@1.172.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rolldown@1.6.0)(supports-color@7.2.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       '@types/node':
-        specifier: ^26.6.12
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
-        specifier: ^19.3.4
+        specifier: 'catalog:'
         version: 19.3.4
       '@types/react-dom':
-        specifier: ^19.3.0
+        specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
       '@vitejs/plugin-react':
-        specifier: ^6.4.0
+        specifier: 'catalog:'
         version: 6.4.0(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
-      eslint-plugin-better-tailwindcss:
-        specifier: ^4.12.0
-        version: 4.12.0(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(tailwindcss@4.3.5)(typescript@6.0.3)
       oxfmt:
-        specifier: ^0.84.0
+        specifier: 'catalog:'
         version: 0.84.0
       oxlint:
-        specifier: ^1.99.0
+        specifier: 'catalog:'
         version: 1.99.0(oxlint-tsgolint@7.1.2000)
       oxlint-tsgolint:
-        specifier: ^7.1.2000
+        specifier: 'catalog:'
         version: 7.1.2000
       steiger:
-        specifier: ^0.11.0
+        specifier: 'catalog:'
         version: 0.11.0(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))
       tailwindcss:
-        specifier: ^4.3.5
+        specifier: 'catalog:'
         version: 4.3.5
       typescript:
-        specifier: ~6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
       vite:
-        specifier: ^8.4.6
+        specifier: 'catalog:'
         version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/api-client:
@@ -217,8 +268,88 @@ importers:
         specifier: ^0.99.0
         version: 0.99.0(typescript@6.0.3)
       '@tanstack/react-query':
-        specifier: ^5.108.9
+        specifier: 'catalog:'
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
+
+  packages/config:
+    dependencies:
+      '@feature-sliced/steiger-plugin':
+        specifier: ^0.9.0
+        version: 0.9.0(typescript@5.9.3)
+      eslint-plugin-better-tailwindcss:
+        specifier: 'catalog:'
+        version: 4.12.0(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(tailwindcss@4.3.5)(typescript@5.9.3)
+    devDependencies:
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.84.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.99.0(oxlint-tsgolint@7.1.2000)
+
+  packages/ui:
+    dependencies:
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      cmdk:
+        specifier: ^1.1.1
+        version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      cn:
+        specifier: 'catalog:'
+        version: 0.5.2
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
+      next-themes:
+        specifier: ^0.4.6
+        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      radix-ui:
+        specifier: ^1.9.1
+        version: 1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-resizable-panels:
+        specifier: ^4.28.1
+        version: 4.28.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      recharts:
+        specifier: 'catalog:'
+        version: 3.8.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
+      sonner:
+        specifier: 'catalog:'
+        version: 2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
+      tw-animate-css:
+        specifier: ^1.5.0
+        version: 1.5.0
+    devDependencies:
+      '@datenstrecke/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.4)
+      eslint-plugin-better-tailwindcss:
+        specifier: 'catalog:'
+        version: 4.12.0(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(tailwindcss@4.3.5)(typescript@6.0.3)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.84.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.99.0(oxlint-tsgolint@7.1.2000)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
 packages:
 
@@ -4195,6 +4326,18 @@ snapshots:
     dependencies:
       typescript: 5.9.3
 
+  '@feature-sliced/steiger-plugin@0.9.0(typescript@5.9.3)':
+    dependencies:
+      '@feature-sliced/filesystem': 3.1.1
+      '@steiger/toolkit': 0.2.4(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))
+      fastest-levenshtein: 1.0.16
+      pluralize: 8.0.0
+      tsconfck: 3.1.6(typescript@5.9.3)
+      web-tree-sitter: 0.26.13
+    transitivePeerDependencies:
+      - typescript
+      - vitest
+
   '@feature-sliced/steiger-plugin@0.9.0(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)))':
     dependencies:
       '@feature-sliced/filesystem': 3.1.1
@@ -5825,6 +5968,10 @@ snapshots:
 
   '@ungap/structured-clone@1.4.1': {}
 
+  '@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@5.9.3))':
+    dependencies:
+      valibot: 1.6.0(typescript@5.9.3)
+
   '@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3))':
     dependencies:
       valibot: 1.6.0(typescript@6.0.3)
@@ -6227,6 +6374,22 @@ snapshots:
   escalade@3.2.0: {}
 
   escape-string-regexp@5.0.0: {}
+
+  eslint-plugin-better-tailwindcss@4.12.0(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(tailwindcss@4.3.5)(typescript@5.9.3):
+    dependencies:
+      '@eslint/css-tree': 4.1.5
+      '@valibot/to-json-schema': 1.8.1(valibot@1.6.0(typescript@5.9.3))
+      enhanced-resolve: 5.27.3
+      jiti: 2.7.0
+      synckit: 0.12.4
+      tailwind-csstree: 0.3.3
+      tailwindcss: 4.3.5
+      valibot: 1.6.0(typescript@5.9.3)
+    optionalDependencies:
+      oxlint: 1.99.0(oxlint-tsgolint@7.1.2000)
+    transitivePeerDependencies:
+      - '@eslint/css'
+      - typescript
 
   eslint-plugin-better-tailwindcss@4.12.0(oxlint@1.99.0(oxlint-tsgolint@7.1.2000))(tailwindcss@4.3.5)(typescript@6.0.3):
     dependencies:
@@ -7553,6 +7716,10 @@ snapshots:
 
   trough@2.2.0: {}
 
+  tsconfck@3.1.6(typescript@5.9.3):
+    optionalDependencies:
+      typescript: 5.9.3
+
   tsconfck@3.1.6(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
@@ -7647,6 +7814,10 @@ snapshots:
   use-sync-external-store@1.7.0(react@19.3.1):
     dependencies:
       react: 19.3.1
+
+  valibot@1.6.0(typescript@5.9.3):
+    optionalDependencies:
+      typescript: 5.9.3
 
   valibot@1.6.0(typescript@6.0.3):
     optionalDependencies:

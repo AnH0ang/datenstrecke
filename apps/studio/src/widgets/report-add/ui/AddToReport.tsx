@@ -14,9 +14,16 @@ import { errorText, fileGetOptions, reportListOptions, type ReportListOutput } f
 import { Form, required, useAppForm } from "@/shared/form";
 import { ActionButton, Name } from "@/shared/kit";
 import { useStored } from "@/shared/lib/storage";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 type Props = {
   /** What is added: a chart or a table, with what it reads. */

@@ -6,8 +6,8 @@ import { useState } from "react";
 import type { Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Input } from "@datenstrecke/ui/components/input";
 
 import { type Example, found, groups, patternsSuggest } from "../model/pattern";
 import { useStep } from "../model/step";

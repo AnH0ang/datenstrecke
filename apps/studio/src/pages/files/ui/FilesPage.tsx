@@ -25,13 +25,20 @@ import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, StatusBadge, UnsavedGuard } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
 import { bytes } from "@/shared/lib/format";
-import { NARROW, useMedia } from "@/shared/lib/media";
-import { Button } from "@/shared/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
-import { Skeleton } from "@/shared/ui/skeleton";
+import { NARROW, useMedia } from "@/shared/lib/hooks";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@datenstrecke/ui/components/collapsible";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Input } from "@datenstrecke/ui/components/input";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@datenstrecke/ui/components/resizable";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
 import { HeaderActions } from "@/widgets/app-shell";
 import { CodeEditor } from "@/widgets/code-editor";
 

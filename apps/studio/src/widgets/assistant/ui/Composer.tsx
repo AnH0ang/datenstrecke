@@ -7,9 +7,9 @@ import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { type FlowGraph, NodeTile } from "@/entities/flow";
 import { IconButton } from "@/shared/kit";
 import { rank } from "@/shared/lib/rank";
-import { Badge } from "@/shared/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import type { Assistant } from "../model/use-assistant";
 

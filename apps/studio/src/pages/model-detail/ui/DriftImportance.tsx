@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { CartesianGrid, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis } from "recharts";
 
 import { figure, percent } from "@/shared/lib/format";
-import { type ChartConfig, ChartContainer, ChartTooltip } from "@/shared/ui/chart";
+import { type ChartConfig, ChartContainer, ChartTooltip } from "@datenstrecke/ui/components/chart";
 import { Plot } from "@/widgets/evaluation-report";
 
 import { type DriftColumn, reachOf, stateOf } from "../model/drift";

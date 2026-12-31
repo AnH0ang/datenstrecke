@@ -14,13 +14,18 @@ import { rowsRead } from "@/shared/lib/arrow";
 import { shortcutKeys, useCommands } from "@/shared/lib/commands";
 import { count } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Kbd } from "@/shared/ui/kbd";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { Spinner } from "@/shared/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card } from "@datenstrecke/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Kbd } from "@datenstrecke/ui/components/kbd";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 import { ChartBuilder, type ChartSpec, specMissing, specResult, specTitle } from "@/widgets/chart-builder";
 import { CodeEditor } from "@/widgets/code-editor";
 import { DataTable } from "@/widgets/data-table";

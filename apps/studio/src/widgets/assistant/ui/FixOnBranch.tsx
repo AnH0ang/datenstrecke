@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
+} from "@datenstrecke/ui/components/dropdown-menu";
 
 /** Under the explanation of a failed build of `main`, which nobody can edit: where the fix goes. */
 export function FixOnBranch({ step, branches }: { step: string; branches: string[] }) {

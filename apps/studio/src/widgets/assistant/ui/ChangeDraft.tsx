@@ -6,8 +6,8 @@ import { SparklesIcon, Undo2Icon } from "lucide-react";
 import { useEnvironment } from "@/entities/environment";
 import { changeDraftCreate, errorText } from "@/shared/api";
 import { ActionButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { changeFacts, type Columns, lastTry } from "../model/change-draft";
 import { useTries } from "../model/tries";

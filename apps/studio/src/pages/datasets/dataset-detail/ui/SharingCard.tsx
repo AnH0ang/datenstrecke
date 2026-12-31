@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 
 import type { NodeGetOutput } from "@/shared/api";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 type Props = Pick<NodeGetOutput, "readers"> & { state: Pick<NodeGetOutput["state"], "shared_with"> };
 

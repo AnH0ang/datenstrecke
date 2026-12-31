@@ -8,7 +8,7 @@ import { stringify } from "yaml";
 import type { FlowGraph } from "@/entities/flow";
 import { ActionButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Spinner } from "@/shared/ui/spinner";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import type { Exchange, Usage } from "../model/messages";
 import type { Queried } from "../model/queries";

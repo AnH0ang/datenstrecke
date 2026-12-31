@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
 import { PlusIcon, XIcon } from "lucide-react";
 
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Input } from "@datenstrecke/ui/components/input";
 
 import { useFieldContext } from "./contexts";
 import { FieldFrame, type FrameProps } from "./FieldFrame";

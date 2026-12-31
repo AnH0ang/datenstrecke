@@ -20,11 +20,25 @@ import { every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { word } from "@/shared/i18n";
 import { ActionButton, Ago, Combobox, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { capital } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/shared/ui/item";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Field, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@datenstrecke/ui/components/item";
 
 export function NotebookListPage() {
   const { path, query, project, env, branch, isMain, allowed } = useEnvironment();

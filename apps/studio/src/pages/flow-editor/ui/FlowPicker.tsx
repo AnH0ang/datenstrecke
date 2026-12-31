@@ -4,7 +4,7 @@ import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { flowName } from "@/entities/flow";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   Command,
   CommandEmpty,
@@ -13,8 +13,8 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@/shared/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+} from "@datenstrecke/ui/components/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
 type Props = {
   /** The files of the flows, and the one that is open. Empty stands for all of them. */

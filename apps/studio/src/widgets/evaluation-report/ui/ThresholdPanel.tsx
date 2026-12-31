@@ -3,9 +3,9 @@ import { Trans } from "@lingui/react/macro";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { count, fixed, metric, percent } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Slider } from "@/shared/ui/slider";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Slider } from "@datenstrecke/ui/components/slider";
 
 import { type Profit, type Report, short } from "../model/report";
 import { bestAt, countsOf, isWorth, metricsAt, pickedAt, profitAt } from "../model/threshold";

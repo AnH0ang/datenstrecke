@@ -11,7 +11,7 @@ import { rowList } from "@/shared/api";
 import { IconButton, Problem } from "@/shared/kit";
 import { rowsRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
-import { Spinner } from "@/shared/ui/spinner";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { DataTable, type Sort } from "./DataTable";
 import { FilterBar } from "./FilterBar";

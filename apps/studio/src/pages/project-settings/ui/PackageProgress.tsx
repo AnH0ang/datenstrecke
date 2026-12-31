@@ -5,9 +5,16 @@ import { CheckIcon, ChevronRightIcon, CircleDashedIcon, TriangleAlertIcon, XIcon
 import { useEffect, useRef } from "react";
 
 import { Ago, IconButton, StatusBadge } from "@/shared/kit";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
-import { Spinner } from "@/shared/ui/spinner";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@datenstrecke/ui/components/collapsible";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { type Change, changeTitle, STEPS, stepState } from "../model/packages";
 

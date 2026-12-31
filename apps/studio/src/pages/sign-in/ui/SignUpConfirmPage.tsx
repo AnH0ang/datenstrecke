@@ -5,7 +5,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 
 import { accountCreateMutation, errorText, signUpGet } from "@/shared/api";
 import { Loading } from "@/shared/kit";
-import { FieldDescription, FieldError, FieldGroup } from "@/shared/ui/field";
+import { FieldDescription, FieldError, FieldGroup } from "@datenstrecke/ui/components/field";
 
 import { AccountForm } from "./AccountForm";
 import { Entrance } from "./Entrance";

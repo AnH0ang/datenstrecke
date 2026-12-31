@@ -4,7 +4,7 @@ import { PlusIcon, SparklesIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Value } from "@/entities/flow";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
+} from "@datenstrecke/ui/components/dropdown-menu";
 import type { ColumnHead } from "@/widgets/data-table";
 
 import { columnSteps } from "../model/column-steps";

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis } from "recharts";
 
 import { percent } from "@/shared/lib/format";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@datenstrecke/ui/components/chart";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { type Curves as CurveSet, MOST_LINES, type Point, type Report, short } from "../model/report";
 import { Lines, type Mark } from "./Lines";

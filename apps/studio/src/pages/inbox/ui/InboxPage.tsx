@@ -8,9 +8,17 @@ import { useState } from "react";
 import { ApprovalCard } from "@/features/approval-decide";
 import { type InboxItem, inboxListOptions } from "@/shared/api";
 import { Ago, EmptyState, Loaded, Name, Page, PageHeader } from "@/shared/kit";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/shared/ui/item";
-import { Button } from "@/shared/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@datenstrecke/ui/components/item";
+import { Button } from "@datenstrecke/ui/components/button";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 const RunLink = ({ item, label }: { item: InboxItem; label: string }) => (
   <Button size="sm" variant="outline" asChild>

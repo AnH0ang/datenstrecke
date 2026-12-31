@@ -2,8 +2,8 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
-import { Button } from "@/shared/ui/button";
-import { FieldDescription, FieldError, FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldDescription, FieldError, FieldGroup } from "@datenstrecke/ui/components/field";
 
 import { Entrance } from "./Entrance";
 

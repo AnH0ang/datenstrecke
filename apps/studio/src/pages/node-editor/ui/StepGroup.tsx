@@ -4,9 +4,14 @@ import { ChevronDownIcon, ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { IconButton } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
 
 import type { Steps } from "../model/use-steps";
 import { StepActions } from "./StepActions";

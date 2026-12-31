@@ -8,8 +8,8 @@ import { connectionListOptions, type Diagnostic, errorText, requestTryMutation }
 import { ActionButton, Combobox } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { FieldError } from "@/shared/ui/field";
-import { Switch } from "@/shared/ui/switch";
+import { FieldError } from "@datenstrecke/ui/components/field";
+import { Switch } from "@datenstrecke/ui/components/switch";
 
 import { requestWithoutBody } from "../model/body";
 import { paramParse } from "../model/place";

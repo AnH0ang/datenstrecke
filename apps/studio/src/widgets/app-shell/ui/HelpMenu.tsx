@@ -22,8 +22,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
-import { SidebarMenuButton, SidebarMenuItem } from "@/shared/ui/sidebar";
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { SidebarMenuButton, SidebarMenuItem } from "@datenstrecke/ui/components/sidebar";
 
 import type { Entry } from "./navigation";
 

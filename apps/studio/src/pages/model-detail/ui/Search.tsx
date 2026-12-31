@@ -15,9 +15,16 @@ import {
 
 import type { Training, Trial } from "@/shared/api";
 import { metric } from "@/shared/lib/format";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { type ChartConfig, ChartContainer, ChartTooltip } from "@/shared/ui/chart";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { type ChartConfig, ChartContainer, ChartTooltip } from "@datenstrecke/ui/components/chart";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 
 import { bestAt, bestSoFar, isWide, paramsOf, powersAround, short, tickFormat } from "../model/search";
 import { Better } from "./Better";

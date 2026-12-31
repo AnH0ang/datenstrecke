@@ -22,9 +22,9 @@ import {
 } from "@/shared/api";
 import { Confirm, EmptyState, Loaded, Name, Page, PageHeader, popAt, StatusBadge } from "@/shared/kit";
 import { count, metric, moment } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@datenstrecke/ui/components/tabs";
 import { DeprecatedNote, LabelsCard } from "@/widgets/dataset-labels";
 import type { RowValues } from "@/widgets/evaluation-report";
 

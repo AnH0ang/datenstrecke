@@ -9,8 +9,8 @@ import { ProjectMarkdown } from "@/entities/flow";
 import { useFileSave } from "@/features/file-save";
 import { fileGetOptions, fileListOptions } from "@/shared/api";
 import { ActionButton, EmptyState, Loaded } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 /** The README of the branch. Hosts of git repositories show the same file. */
 export function ReadmeCard() {

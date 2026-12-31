@@ -9,8 +9,15 @@ import { useEnvironment } from "@/entities/environment";
 import { modelDriftGetOptions, modelDriftListOptions } from "@/shared/api";
 import { Ago, EmptyState, Loaded, Name, StatusBadge } from "@/shared/kit";
 import { count, moment } from "@/shared/lib/format";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 
 import { BELOW } from "../model/below";
 import { buildsKept, columnsOf, type Drift, type DriftBuild, type Scored, summaryOf } from "../model/drift";

@@ -9,9 +9,9 @@ import { useEnvironment } from "@/entities/environment";
 import { NodeIcon, useCheck } from "@/entities/flow";
 import { nodeListOptions } from "@/shared/api";
 import { ErrorState, Loading } from "@/shared/kit";
-import { Card } from "@/shared/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@datenstrecke/ui/components/collapsible";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
 
 export type Source = { name: string; columns: { name: string; type: string }[] };
 

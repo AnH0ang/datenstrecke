@@ -15,7 +15,7 @@ import {
   typeGuess,
 } from "@/entities/flow";
 import { IconButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { Choice, TextInput } from "./inputs";
 

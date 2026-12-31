@@ -21,11 +21,23 @@ import {
 } from "@/shared/api";
 import { ActionButton, Confirm, EmptyState, IconButton, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { bytes } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Sheet, SheetContent } from "@/shared/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Sheet, SheetContent } from "@datenstrecke/ui/components/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import {
   BindingCell,

@@ -5,8 +5,8 @@ import { toast } from "sonner";
 
 import { errorText, secondFactorRemoveMutation } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Button } from "@datenstrecke/ui/components/button";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@datenstrecke/ui/components/dialog";
 
 export function SecondFactorRemoval({ onClose }: { onClose: () => void }) {
   const remove = useMutation({

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import type { Cluster, Trait } from "@/shared/api";
 import { Hint } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { apartTell, strengthOf, traitName, traitShow } from "../model/clusters";
 import { ClusterMark } from "./ClusterMark";

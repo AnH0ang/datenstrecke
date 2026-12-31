@@ -6,7 +6,7 @@ import type { Diagnostic } from "@/shared/api";
 import { Combobox } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { useStep } from "../model/step";
 import { useColumnValues } from "../model/values";

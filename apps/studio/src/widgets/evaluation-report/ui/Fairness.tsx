@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 import { count, fixed, percent } from "@/shared/lib/format";
 import { StatusBadge } from "@/shared/kit";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { type Comparison, type Treatment } from "../model/report";
 import { Plot } from "./Plot";

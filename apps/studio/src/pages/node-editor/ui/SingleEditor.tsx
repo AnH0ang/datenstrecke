@@ -3,8 +3,8 @@ import { useState } from "react";
 
 import { useEnvironment } from "@/entities/environment";
 import { DATA, type FlowNode, nodeLabel, useCheck } from "@/entities/flow";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@datenstrecke/ui/components/resizable";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 import { PreviewPane } from "@/widgets/data-table";
 import { columnsJoin, NodeForm, SamplePicker, useColumnsOf, useSample, useVariables } from "@/widgets/node-form";
 

@@ -7,8 +7,8 @@ import { Fragment, useState } from "react";
 import type { Candidate, Training } from "@/shared/api";
 import { IconButton, StatusBadge } from "@/shared/kit";
 import { duration, metric, spread } from "@/shared/lib/format";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { short } from "../model/search";
 import { Better } from "./Better";

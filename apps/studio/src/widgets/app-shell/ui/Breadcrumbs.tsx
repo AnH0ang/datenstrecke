@@ -9,7 +9,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/shared/ui/breadcrumb";
+} from "@datenstrecke/ui/components/breadcrumb";
 
 import { INSTANCE, PERSONAL, PROJECT, SETTINGS } from "./navigation";
 

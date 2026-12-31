@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { ArchiveIcon } from "lucide-react";
 
 import type { NodeState } from "@/shared/api";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
 
 import { InsteadLink } from "./InsteadLink";
 

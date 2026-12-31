@@ -7,7 +7,7 @@ import { AgeBadge, TagLinks, TrustBadge } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import type { NodeState } from "@/shared/api";
 import { ActionButton, Facts } from "@/shared/kit";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 import { InsteadLink } from "./InsteadLink";
 import { LabelsForm } from "./LabelsForm";

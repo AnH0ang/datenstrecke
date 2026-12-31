@@ -9,9 +9,9 @@ import { typeShort } from "@/entities/dataset";
 import type { ComparisonCreateOutput } from "@/shared/api";
 import { StatusBadge } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 type Column = ComparisonCreateOutput["columns"][number];
 type Stats = NonNullable<Column["after"]>;

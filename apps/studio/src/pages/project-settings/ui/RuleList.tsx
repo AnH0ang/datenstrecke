@@ -7,12 +7,17 @@ import { useEnvironment } from "@/entities/environment";
 import { manifestSet } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
 import { ActionButton, EmptyState, Loading, Name, StatusBadge } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Sheet, SheetContent } from "@/shared/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Sheet, SheetContent } from "@datenstrecke/ui/components/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { eventTitle, notifyOf, type Rule, rulesOf } from "../model/rules";
 import { RuleForm } from "./RuleForm";

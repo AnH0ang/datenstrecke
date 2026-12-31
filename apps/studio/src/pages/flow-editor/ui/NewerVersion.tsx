@@ -9,10 +9,17 @@ import { filesNewer, useFlowDocument } from "@/entities/flow";
 import { useSession } from "@/entities/session";
 import { commitListOptions, type FlowFileListOutput } from "@/shared/api";
 import { Ago, IconButton, Name } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 import { DiffView } from "@/widgets/code-editor";
 
 import { useTakeOver } from "../model/take-over";

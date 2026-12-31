@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 
 import { Code } from "@/shared/kit";
 import { hexTyped, readable, setAppearance, useAppearance } from "@/shared/lib/appearance";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { ACCENTS } from "../model/options";
 

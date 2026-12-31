@@ -8,9 +8,9 @@ import type { FlowNode } from "@/entities/flow";
 import { type Diagnostic, nodeListOptions } from "@/shared/api";
 import { Combobox } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/accordion";
-import { FieldGroup } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@datenstrecke/ui/components/accordion";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
+import { Input } from "@datenstrecke/ui/components/input";
 
 import { FieldRow } from "./FieldRow";
 import { Choice, ColumnsSelect, DataSelect } from "./inputs";

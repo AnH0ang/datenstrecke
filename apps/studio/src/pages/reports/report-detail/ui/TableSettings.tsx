@@ -18,9 +18,9 @@ import {
 } from "@/entities/report";
 import { IconButton } from "@/shared/kit";
 import { capital } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Label } from "@datenstrecke/ui/components/label";
 import { MEASURES } from "@/widgets/chart-builder";
 
 import type { Column } from "../model/listing";

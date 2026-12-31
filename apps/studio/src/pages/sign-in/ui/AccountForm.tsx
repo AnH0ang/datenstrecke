@@ -3,9 +3,9 @@ import { Trans } from "@lingui/react/macro";
 
 import { useSession } from "@/entities/session";
 import { Form, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Input } from "@datenstrecke/ui/components/input";
 
 type Props = {
   /** Whose account it will be. The link that led here says so, and nobody can change it. */

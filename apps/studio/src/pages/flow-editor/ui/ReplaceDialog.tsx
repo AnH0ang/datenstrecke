@@ -18,12 +18,19 @@ import {
 } from "@/entities/flow";
 import { every, Form, required, useAppForm, useStore } from "@/shared/form";
 import { Code, Combobox } from "@/shared/kit";
-import { Alert, AlertDescription } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldLabel } from "@/shared/ui/field";
-import { Label } from "@/shared/ui/label";
+import { Alert, AlertDescription } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Field, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Label } from "@datenstrecke/ui/components/label";
 
 /**
  * What is replaced: a column wherever it is named, one of a dataset with everything after it, or what still has the

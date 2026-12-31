@@ -6,8 +6,8 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useSession } from "@/entities/session";
 import { errorText, sessionCreateMutation, sessionGetQueryKey } from "@/shared/api";
 import { email, every, Form, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { FieldDescription, FieldError, FieldGroup, FieldSeparator } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldDescription, FieldError, FieldGroup, FieldSeparator } from "@datenstrecke/ui/components/field";
 
 import { CodeForm } from "./CodeForm";
 import { Entrance } from "./Entrance";

@@ -33,11 +33,11 @@ import {
 import { word } from "@/shared/i18n";
 import { ActionButton, Ago, EmptyState, Facts, Loaded, Page, PageHeader, Problem, StatusBadge } from "@/shared/kit";
 import { bytes, count, duration, metric, moment } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Spinner } from "@/shared/ui/spinner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@datenstrecke/ui/components/tabs";
 import { ChartBuilder, specMissing, specPair, specStart, specTitle } from "@/widgets/chart-builder";
 import { FilterBar, PreviewPane, RowsPane } from "@/widgets/data-table";
 import { DeprecatedNote, LabelsCard } from "@/widgets/dataset-labels";

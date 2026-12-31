@@ -6,8 +6,13 @@ import { checkKey, type Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { IconButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
 
 import { CHECKS, TOLERANT } from "../model/checks";
 import type { ColumnInfo } from "../model/context";

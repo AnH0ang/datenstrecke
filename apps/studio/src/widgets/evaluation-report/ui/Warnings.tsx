@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { TriangleAlertIcon } from "lucide-react";
 
 import { Name } from "@/shared/kit";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
 
 import type { Warning } from "../model/report";
 

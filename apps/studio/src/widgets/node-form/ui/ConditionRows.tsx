@@ -4,7 +4,7 @@ import { PlusIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { IconButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { type Condition, isGroup, type Term } from "../model/condition";
 import { useStep } from "../model/step";

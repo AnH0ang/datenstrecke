@@ -26,7 +26,7 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from "@/shared/ui/chart";
+} from "@datenstrecke/ui/components/chart";
 
 import { barsOf, type Box, boxesOf, dotsOf, logAxis, placeLabel, trendOf } from "../model/shape";
 import { type ChartSpec, isAdded, MEASURES, type Reference } from "../model/spec";

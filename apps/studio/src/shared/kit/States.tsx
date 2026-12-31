@@ -4,9 +4,16 @@ import { type LucideIcon, TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { errorText } from "@/shared/api";
-import { Button } from "@/shared/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
-import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@datenstrecke/ui/components/empty";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
 
 type EmptyProps = { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode; className?: string };
 

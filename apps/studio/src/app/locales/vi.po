@@ -3444,7 +3444,7 @@ msgstr "Nhánh"
 msgid "Branches, and how they reach prod"
 msgstr "Các nhánh và cách chúng đến prod"
 
-#: src/shared/ui/breadcrumb.tsx
+#: src/app/labels.ts
 msgid "breadcrumb"
 msgstr "đường dẫn điều hướng"
 
@@ -4259,10 +4259,9 @@ msgstr "Bấm để mở rộng"
 msgid "Clip numbers that are too small or too large"
 msgstr "Cắt các số quá nhỏ hoặc quá lớn về giới hạn"
 
+#: src/app/labels.ts
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/flow-editor/ui/NewerVersion.tsx
-#: src/shared/ui/dialog.tsx
-#: src/shared/ui/sheet.tsx
 msgid "Close"
 msgstr "Đóng"
 
@@ -4572,7 +4571,7 @@ msgstr "Dấu phẩy"
 msgid "Command bar"
 msgstr "Thanh lệnh"
 
-#: src/shared/ui/command.tsx
+#: src/app/labels.ts
 msgid "Command palette"
 msgstr "Bảng lệnh"
 
@@ -7130,11 +7129,11 @@ msgstr "Tiếp tục với một dự án đã có. Dự án được đồng b�
 msgid "Go to"
 msgstr "Đi đến"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Go to the next page"
 msgstr "Đến trang sau"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Go to the previous page"
 msgstr "Đến trang trước"
 
@@ -8790,8 +8789,8 @@ msgstr "Các danh sách trong phản hồi. Hãy bấm vào danh sách chứa c�
 msgid "Lives outside of the project"
 msgstr "Nằm ngoài dự án"
 
+#: src/app/labels.ts
 #: src/shared/kit/States.tsx
-#: src/shared/ui/spinner.tsx
 msgid "Loading"
 msgstr "Đang tải"
 
@@ -9333,9 +9332,9 @@ msgstr "Tháng"
 msgid "Monthly"
 msgstr "Hằng tháng"
 
+#: src/app/labels.ts
 #: src/pages/flow-editor/ui/Toolbar.tsx
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
-#: src/shared/ui/breadcrumb.tsx
 msgid "More"
 msgstr "Khác"
 
@@ -9368,7 +9367,7 @@ msgstr "Tùy chọn khác cho các bước đã chọn"
 msgid "More metrics"
 msgstr "Chỉ số khác"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "More pages"
 msgstr "Các trang khác"
 
@@ -9784,8 +9783,8 @@ msgstr "Mới nhất"
 msgid "Newest snapshots per dataset and environment"
 msgstr "Số bản chụp mới nhất cho mỗi tập dữ liệu và môi trường"
 
+#: src/app/labels.ts
 #: src/features/guide/ui/GuideTour.tsx
-#: src/shared/ui/pagination.tsx
 msgid "Next"
 msgstr "Tiếp"
 
@@ -11294,7 +11293,7 @@ msgstr "Gói"
 msgid "Page"
 msgstr "Trang"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Pages"
 msgstr "Trang"
 
@@ -11713,7 +11712,7 @@ msgstr "Đã xem trước {node}"
 msgid "Previewed rows"
 msgstr "Đã xem trước các hàng"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Previous"
 msgstr "Trước"
 
@@ -13107,7 +13106,7 @@ msgstr "Tìm"
 msgid "Search datasets"
 msgstr "Tìm tập dữ liệu"
 
-#: src/shared/ui/command.tsx
+#: src/app/labels.ts
 msgid "Search for a command to run…"
 msgstr "Tìm một lệnh để chạy…"
 
@@ -13577,7 +13576,7 @@ msgstr "Hiện những gì đang ẩn"
 msgid "Shown as <0>{shown}</0>, so that the dark text on it can be read."
 msgstr "Hiển thị là <0>{shown}</0> để đọc được chữ tối trên nền màu này."
 
-#: src/shared/ui/sidebar.tsx
+#: src/app/labels.ts
 msgid "Sidebar"
 msgstr "Thanh bên"
 
@@ -15110,7 +15109,7 @@ msgstr "Kết quả"
 msgid "The outcome is deserved as often"
 msgstr "Kết quả xứng đáng với tần suất như nhau"
 
-#: src/shared/ui/sidebar.tsx
+#: src/app/labels.ts
 msgid "The pages of the Studio"
 msgstr "Các trang của Studio"
 
@@ -15887,7 +15886,7 @@ msgstr "Đến, bên kia"
 msgid "Today"
 msgstr "Hôm nay"
 
-#: src/shared/ui/sidebar.tsx
+#: src/app/labels.ts
 msgid "Toggle sidebar"
 msgstr "Hiện hoặc ẩn thanh bên"
 

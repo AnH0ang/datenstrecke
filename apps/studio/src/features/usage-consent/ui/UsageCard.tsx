@@ -1,8 +1,8 @@
 import { Trans } from "@lingui/react/macro";
 
 import { docsAddress } from "@/shared/config";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Switch } from "@/shared/ui/switch";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Switch } from "@datenstrecke/ui/components/switch";
 
 import { useUsageAnswer } from "../model/use-answer";
 

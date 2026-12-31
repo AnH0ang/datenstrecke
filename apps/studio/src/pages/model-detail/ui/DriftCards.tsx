@@ -6,7 +6,7 @@ import { type ReactNode, useState } from "react";
 import { CheckChart, type Judged } from "@/entities/run";
 import { Name } from "@/shared/kit";
 import { count, figure } from "@/shared/lib/format";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 import { Plot } from "@/widgets/evaluation-report";
 
 import {

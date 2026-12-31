@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { useEnvironment } from "@/entities/environment";
 import { errorText, notebookSessionGetOptions, notebookSessionStopMutation } from "@/shared/api";
 import { EmptyState, ErrorState, Page, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 import { HeaderActions } from "@/widgets/app-shell";
 
 /** One notebook in a frame, so that the project's navigation and the branch stay around it. */

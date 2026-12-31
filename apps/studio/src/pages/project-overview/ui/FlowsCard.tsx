@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useEnvironment } from "@/entities/environment";
 import { type FlowGraph, flowName } from "@/entities/flow";
 import { MarkdownLine } from "@/shared/kit";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 /** The flows of the project, each with what it is for. */
 export function FlowsCard({ graph }: { graph: FlowGraph }) {

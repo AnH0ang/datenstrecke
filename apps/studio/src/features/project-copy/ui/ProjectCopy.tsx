@@ -15,10 +15,17 @@ import {
 } from "@/shared/api";
 import { every, Form, key, required, useAppForm } from "@/shared/form";
 import { Name } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
 
 type Source = { slug: string; description: string };
 type Props = { source: Source | null; onClose: () => void };

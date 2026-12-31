@@ -1,9 +1,9 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Input } from "@datenstrecke/ui/components/input";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { inWords } from "../model/schedule";
 

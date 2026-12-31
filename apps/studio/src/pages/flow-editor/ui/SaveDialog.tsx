@@ -10,10 +10,17 @@ import { flowSave } from "@/features/file-save";
 import { errorCode, errorDetails, errorText } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { Name } from "@/shared/kit";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
 
 import { useTakeOver } from "../model/take-over";
 

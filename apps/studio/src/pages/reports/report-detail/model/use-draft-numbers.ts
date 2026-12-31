@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEnvironment } from "@/entities/environment";
 import type { ReportItem } from "@/entities/report";
 import { reportDraft } from "@/shared/api";
-import { useSettled } from "@/shared/lib/hooks/use-settled";
+import { useSettled } from "@/shared/lib/hooks";
 
 import { type Answer, asked } from "./use-report";
 

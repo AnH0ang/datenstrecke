@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import type { Value } from "@/entities/flow";
-import { FieldError } from "@/shared/ui/field";
-import { Textarea } from "@/shared/ui/textarea";
+import { FieldError } from "@datenstrecke/ui/components/field";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 import { bodyParse, bodyShow } from "../model/body";
 import type { Common } from "./inputs";

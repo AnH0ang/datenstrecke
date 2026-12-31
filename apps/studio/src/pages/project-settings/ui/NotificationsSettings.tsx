@@ -15,11 +15,16 @@ import {
   reportListOptions,
 } from "@/shared/api";
 import { ActionButton, Ago, Confirm, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Sheet, SheetContent } from "@/shared/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card } from "@datenstrecke/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Sheet, SheetContent } from "@datenstrecke/ui/components/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { CHANNEL_KINDS, type ChannelKind } from "../model/channel-kinds";
 import { rulesOf } from "../model/rules";

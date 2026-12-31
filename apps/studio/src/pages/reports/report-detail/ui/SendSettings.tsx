@@ -5,9 +5,9 @@ import { Link } from "@tanstack/react-router";
 import { useEnvironment } from "@/entities/environment";
 import { channelListOptions } from "@/shared/api";
 import { StatusBadge } from "@/shared/kit";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { FieldLegend, FieldSet } from "@/shared/ui/field";
-import { Label } from "@/shared/ui/label";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { FieldLegend, FieldSet } from "@datenstrecke/ui/components/field";
+import { Label } from "@datenstrecke/ui/components/label";
 
 type Props = { to: string[]; onChange: (to: string[]) => void };
 

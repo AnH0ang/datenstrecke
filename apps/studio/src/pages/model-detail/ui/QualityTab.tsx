@@ -10,10 +10,17 @@ import { CheckBadge, CheckChart } from "@/entities/run";
 import { modelQualityListOptions, type ModelQualityListOutput } from "@/shared/api";
 import { EmptyState, Loaded, Name, StatusBadge } from "@/shared/kit";
 import { count, metric, moment } from "@/shared/lib/format";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { BELOW } from "../model/below";
 import { versionMarks } from "../model/drift";

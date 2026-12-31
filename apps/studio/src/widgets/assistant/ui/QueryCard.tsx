@@ -10,7 +10,7 @@ import { useAllowed } from "@/entities/session";
 import { errorText } from "@/shared/api";
 import { ActionButton, Ago, Name } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
-import { Spinner } from "@/shared/ui/spinner";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { type Queried, queryRead, type Result } from "../model/queries";
 import { CellTable } from "./CellTable";

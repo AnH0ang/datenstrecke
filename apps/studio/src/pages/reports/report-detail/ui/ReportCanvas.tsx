@@ -4,8 +4,7 @@ import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { type Compactor, GridLayout, type Layout, type LayoutItem } from "react-grid-layout";
 
 import { COLUMNS, GAP, leastOf, type Place, placesOf, ROW, tidy } from "@/entities/report";
-import { useWidth } from "@/shared/lib/hooks/use-width";
-import { useMedia } from "@/shared/lib/media";
+import { useMedia, useWidth } from "@/shared/lib/hooks";
 
 import { moved, nudge, type RowsOf, type Tile } from "../model/draft";
 import { useEdgeScroll } from "../model/use-edge-scroll";

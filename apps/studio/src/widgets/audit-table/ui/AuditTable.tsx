@@ -5,8 +5,8 @@ import { word } from "@/shared/i18n";
 import { StatusBadge } from "@/shared/kit";
 import { moment } from "@/shared/lib/format";
 import { capital } from "@/shared/lib/text";
-import { Card } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 const TONES = { allowed: "success", denied: "warning", failed: "destructive" } as const;
 const NONE = <span className="font-sans text-sm text-muted-foreground">–</span>;

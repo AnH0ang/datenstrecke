@@ -7,7 +7,7 @@ import { useSession } from "@/entities/session";
 import { guideOffer } from "@/features/guide";
 import { errorText, invitationAcceptMutation, invitationGet, type InvitationGetOutput } from "@/shared/api";
 import { Loading } from "@/shared/kit";
-import { FieldDescription, FieldError, FieldGroup, FieldSeparator } from "@/shared/ui/field";
+import { FieldDescription, FieldError, FieldGroup, FieldSeparator } from "@datenstrecke/ui/components/field";
 
 import { AccountForm } from "./AccountForm";
 import { Entrance } from "./Entrance";

@@ -3,8 +3,8 @@ import { Plural, Trans } from "@lingui/react/macro";
 
 import type { Training } from "@/shared/api";
 import { metric, spread } from "@/shared/lib/format";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { scaleOf, Strip } from "./Strip";
 

@@ -4,9 +4,9 @@ import { useId, useState } from "react";
 
 import { opKey, type Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
-import { Label } from "@/shared/ui/label";
-import { Switch } from "@/shared/ui/switch";
-import { Textarea } from "@/shared/ui/textarea";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Switch } from "@datenstrecke/ui/components/switch";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 import { OPS, opTitle } from "@/widgets/node-form";
 
 /** What every step has: its title, whether it is used, and what somebody wants to say about it. */

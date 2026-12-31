@@ -5,9 +5,16 @@ import { graphDerive, manifestSet, paramsOf, useFlowDocument } from "@/entities/
 import { useManifest } from "@/features/file-save";
 import { every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { Combobox } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@datenstrecke/ui/components/sheet";
 
 import { type Draft, FRESH, isReady, writtenOf } from "../model/draft";
 import { CronField } from "./CronField";

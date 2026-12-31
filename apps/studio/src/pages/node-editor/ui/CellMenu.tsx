@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { ClipboardCopyIcon } from "lucide-react";
 
 import type { Value } from "@/entities/flow";
-import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/shared/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@datenstrecke/ui/components/dropdown-menu";
 import type { PickedCell } from "@/widgets/data-table";
 import { opSummary } from "@/widgets/node-form";
 

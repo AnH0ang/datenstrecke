@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 
 import { Page, PageHeader } from "@/shared/kit";
 import { DEFAULT_APPEARANCE, setAppearance, useCustomized } from "@/shared/lib/appearance";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 import { CODE_FONTS, CORNERS, DENSITIES, FONTS, MODES, OUTLINES, PALETTES, TEXT_SIZES } from "../model/options";
 import { AccentPicker } from "./AccentPicker";

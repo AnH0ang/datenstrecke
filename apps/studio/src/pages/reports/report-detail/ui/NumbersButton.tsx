@@ -3,7 +3,7 @@ import { SheetIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
 import { download } from "@/shared/lib/download";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { csvOf } from "../model/csv";
 import type { Answer } from "../model/use-report";

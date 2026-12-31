@@ -7,8 +7,8 @@ import { useDeferredValue, useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { auditListInfiniteOptions, cursorPages } from "@/shared/api";
 import { ActionButton, ErrorState, Loaded, Page, PageHeader } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
+import { Button } from "@datenstrecke/ui/components/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
 import { AuditTable } from "@/widgets/audit-table";
 
 export function AuditSettings() {

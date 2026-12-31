@@ -1,5 +1,5 @@
 import type { Cell } from "@/shared/lib/arrow";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 /** A few rows, each cell as it is and none left out. */
 export const CellTable = ({ columns, rows }: { columns: { name: string; numeric?: boolean }[]; rows: Cell[][] }) => (

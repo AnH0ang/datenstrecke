@@ -8,7 +8,7 @@ import { useSession } from "@/entities/session";
 import { errorText, sessionDeleteMutation } from "@/shared/api";
 import { type Appearance, setAppearance, useAppearance } from "@/shared/lib/appearance";
 import { usageStop } from "@/shared/usage";
-import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
+import { Avatar, AvatarFallback } from "@datenstrecke/ui/components/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,8 +18,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
-import { SidebarMenuButton, SidebarMenuItem } from "@/shared/ui/sidebar";
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { SidebarMenuButton, SidebarMenuItem } from "@datenstrecke/ui/components/sidebar";
 
 const initials = (name: string) =>
   name

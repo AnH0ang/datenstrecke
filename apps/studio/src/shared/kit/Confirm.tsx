@@ -10,7 +10,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
+} from "@datenstrecke/ui/components/alert-dialog";
 
 type Props = {
   open: boolean;

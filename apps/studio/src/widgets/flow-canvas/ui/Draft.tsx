@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent } from "@datenstrecke/ui/components/popover";
 
 import { IN } from "../model/geometry";
 

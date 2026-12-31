@@ -11,10 +11,10 @@ import { checkListOptions, type CheckMeasure, type CheckResult } from "@/shared/
 import { word } from "@/shared/i18n";
 import { Ago, Combobox, EmptyState, Hint, Loaded, Name, Page, PageHeader } from "@/shared/kit";
 import { moment } from "@/shared/lib/format";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 const RANK: Record<string, number> = { failed: 0, waiting: 1, passed: 2 };
 const TONE: Record<string, string> = { passed: "bg-success", failed: "bg-destructive", waiting: "bg-warning" };

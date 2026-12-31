@@ -6,10 +6,10 @@ import { type ReactNode, useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { DATA, edgeAdd, type FlowNode, nameFree, opKey, useCheck, useFlowDocument, type Value } from "@/entities/flow";
 import { EmptyState } from "@/shared/kit";
-import { NARROW, useMedia } from "@/shared/lib/media";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { NARROW, useMedia } from "@/shared/lib/hooks";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@datenstrecke/ui/components/resizable";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@datenstrecke/ui/components/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 import { type ColumnHead, type PickedCell, PreviewPane, usePreview } from "@/widgets/data-table";
 import {
   type ColumnInfo,

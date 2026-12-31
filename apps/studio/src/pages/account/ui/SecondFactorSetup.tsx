@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { errorCode, errorText, type SecondFactorBeginOutput, secondFactorConfirmMutation } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
 import { CopyField, ErrorState, Loading } from "@/shared/kit";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { FieldGroup } from "@/shared/ui/field";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@datenstrecke/ui/components/dialog";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 type Props = {
   /** The new key, once the server has made it. */

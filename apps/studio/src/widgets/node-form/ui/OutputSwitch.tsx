@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { useId } from "react";
 
 import { DATA, nameFree } from "@/entities/flow";
-import { Switch } from "@/shared/ui/switch";
+import { Switch } from "@datenstrecke/ui/components/switch";
 
 import { useStep } from "../model/step";
 import { TextInput } from "./inputs";

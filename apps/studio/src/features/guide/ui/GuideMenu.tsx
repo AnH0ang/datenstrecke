@@ -4,9 +4,9 @@ import { ListChecksIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/shared/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/shared/ui/sidebar";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
+import { SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@datenstrecke/ui/components/sidebar";
 
 import { guideHide } from "../model/store";
 import { useProgress } from "../model/use-progress";

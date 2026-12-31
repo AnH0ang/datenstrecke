@@ -3,7 +3,7 @@ import { BaseEdge, type Edge, EdgeLabelRenderer, type EdgeProps, getSmoothStepPa
 import { PlusIcon } from "lucide-react";
 import { memo } from "react";
 
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 import type { Point } from "@/shared/lib/layout";
 
 import { wirePath } from "../model/route";

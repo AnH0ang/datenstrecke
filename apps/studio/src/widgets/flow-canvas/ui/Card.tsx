@@ -16,7 +16,7 @@ import { type CSSProperties, memo, type ReactNode, useEffect } from "react";
 import { nodeColor, NodeIcon } from "@/entities/flow";
 import { word } from "@/shared/i18n";
 import { StatusDot, type Tone } from "@/shared/kit";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@datenstrecke/ui/components/tooltip";
 
 import { BODY, handlesOf, hasRows, HEAD, IN, OUT, ROW } from "../model/geometry";
 import type { CanvasCard, CanvasPort, Side } from "../model/types";

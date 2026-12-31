@@ -9,7 +9,7 @@ import { environmentOf, useEnvironment } from "@/entities/environment";
 import { branchListOptions } from "@/shared/api";
 import { StatusDot } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   Command,
   CommandEmpty,
@@ -18,8 +18,8 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@/shared/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+} from "@datenstrecke/ui/components/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
 import { BranchCreate } from "./BranchCreate";
 

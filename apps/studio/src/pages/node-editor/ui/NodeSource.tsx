@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { type FlowNode, useFlowDocument, useOverrides } from "@/entities/flow";
 import { codeGet, errorText } from "@/shared/api";
-import { Skeleton } from "@/shared/ui/skeleton";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
 import { CodeEditor } from "@/widgets/code-editor";
 
 /** The entry of a transform in its file. */

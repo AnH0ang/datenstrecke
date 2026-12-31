@@ -6,8 +6,8 @@ import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
 import { NameDialog } from "@/shared/form";
 import { IconButton, Sortable } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Button } from "@datenstrecke/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@datenstrecke/ui/components/dropdown-menu";
 import type { ColumnInfo } from "@/widgets/node-form";
 
 import { runsOf } from "../model/steps";

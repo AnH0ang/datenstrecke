@@ -32,10 +32,10 @@ import {
   StatusBadge,
 } from "@/shared/kit";
 import { useStored } from "@/shared/lib/storage";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { NewProject, type Way } from "./NewProject";
 import { Welcome } from "./Welcome";

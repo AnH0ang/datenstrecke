@@ -6,8 +6,8 @@ import { useEnvironment } from "@/entities/environment";
 import { connectionListOptions } from "@/shared/api";
 import { withForm } from "@/shared/form";
 import { Code, Combobox } from "@/shared/kit";
-import { Field, FieldLabel } from "@/shared/ui/field";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Field, FieldLabel } from "@datenstrecke/ui/components/field";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { type Draft, everyText, FRESH } from "../model/draft";
 import { DatasetsField, type Target } from "./DatasetsField";

@@ -3,8 +3,8 @@ import { Trans } from "@lingui/react/macro";
 import { NodeTile } from "@/entities/flow";
 import { StatusBadge } from "@/shared/kit";
 import type { Grid } from "@/shared/lib/arrow";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 import { DataTable } from "@/widgets/data-table";
 
 const ROWS: Grid = {

@@ -5,8 +5,8 @@ import { Link, useLocation } from "@tanstack/react-router";
 
 import { errorCode, errorText, passwordResetMutation } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { FieldDescription, FieldError, FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldDescription, FieldError, FieldGroup } from "@datenstrecke/ui/components/field";
 
 import { Entrance } from "./Entrance";
 

@@ -21,9 +21,9 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@/shared/ui/command";
-import { Kbd } from "@/shared/ui/kbd";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+} from "@datenstrecke/ui/components/command";
+import { Kbd } from "@datenstrecke/ui/components/kbd";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 import {
   Sidebar,
   SidebarContent,
@@ -39,7 +39,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
-} from "@/shared/ui/sidebar";
+} from "@datenstrecke/ui/components/sidebar";
 
 import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";

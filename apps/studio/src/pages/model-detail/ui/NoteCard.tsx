@@ -9,10 +9,10 @@ import { useEnvironment } from "@/entities/environment";
 import { errorText, modelGetQueryKey, modelNoteSetMutation, type Version } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { FieldGroup } from "@/shared/ui/field";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 /** What people wrote about a version, such as why it was kept. */
 export function NoteCard({ node, version }: { node: string; version: Version }) {

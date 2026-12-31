@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { Input } from "@/shared/ui/input";
+import { Input } from "@datenstrecke/ui/components/input";
 
 import { useFieldContext } from "./contexts";
 import { FieldFrame, type FrameProps } from "./FieldFrame";

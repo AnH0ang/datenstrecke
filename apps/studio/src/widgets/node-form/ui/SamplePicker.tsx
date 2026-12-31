@@ -5,10 +5,10 @@ import { useId, useState } from "react";
 
 import { count } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
-import { Button } from "@/shared/ui/button";
-import { Label } from "@/shared/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
+import { RadioGroup, RadioGroupItem } from "@datenstrecke/ui/components/radio-group";
 
 import type { ColumnInfo } from "../model/context";
 import { ExpressionInput } from "./ExpressionInput";

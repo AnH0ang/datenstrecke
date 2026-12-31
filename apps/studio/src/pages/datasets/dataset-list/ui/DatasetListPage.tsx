@@ -12,10 +12,10 @@ import { BuildButton } from "@/features/build-start";
 import { nodeListOptions, type NodeState } from "@/shared/api";
 import { Ago, EmptyState, Hint, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { bytes, count, metric } from "@/shared/lib/format";
-import { Card } from "@/shared/ui/card";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Card } from "@datenstrecke/ui/components/card";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { type State, STATES, useDatasetSearch } from "../model/search";
 import { LabelFilters } from "./LabelFilters";

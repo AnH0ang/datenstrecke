@@ -7,8 +7,8 @@ import { useEnvironment } from "@/entities/environment";
 import { type Impact, isTraining, type Loss, NodeIcon, type Place, type Reader } from "@/entities/flow";
 import type { ContractGetOutput } from "@/shared/api";
 import { Hint, Name, StatusBadge, type Tone } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 import { promisedIn } from "../model/contract";
 import type { ReportUse } from "../model/reports";

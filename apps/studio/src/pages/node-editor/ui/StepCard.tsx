@@ -6,9 +6,9 @@ import { useState } from "react";
 import { NOTE_COLORS } from "@/entities/flow";
 import { IconButton, SortableGrip, SortableRow } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { badgeVariants } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { badgeVariants } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@datenstrecke/ui/components/dropdown-menu";
 import { opSummary, opTitle } from "@/widgets/node-form";
 
 import type { Steps } from "../model/use-steps";

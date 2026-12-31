@@ -32,8 +32,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
-import { Separator } from "@/shared/ui/separator";
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Separator } from "@datenstrecke/ui/components/separator";
 
 import type { Addition } from "../model/additions";
 import { type Color, COLORS } from "../model/cards";

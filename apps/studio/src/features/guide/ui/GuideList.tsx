@@ -4,8 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowRightIcon, CircleCheckIcon, FolderPlusIcon, type LucideIcon } from "lucide-react";
 
-import { Progress as Bar } from "@/shared/ui/progress";
-import { Spinner } from "@/shared/ui/spinner";
+import { Progress as Bar } from "@datenstrecke/ui/components/progress";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { CHAPTERS } from "../model/chapters";
 import { tourStart } from "../model/store";

@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import type { ColumnInfo } from "../model/context";
 import { ColumnSelect, Rows } from "./inputs";

@@ -5,9 +5,9 @@ import { TriangleAlertIcon } from "lucide-react";
 
 import { errorCode, errorText, sessionConfirmMutation } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
-import { FieldGroup } from "@/shared/ui/field";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 type Props = { onSignedIn: () => void; onRestart: () => void };
 

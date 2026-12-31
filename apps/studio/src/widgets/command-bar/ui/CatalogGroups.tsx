@@ -6,7 +6,7 @@ import { TrustBadge } from "@/entities/dataset";
 import { flowName, NodeTile } from "@/entities/flow";
 import type { CatalogEntry } from "@/shared/api";
 import { MarkdownLine } from "@/shared/kit";
-import { CommandGroup, CommandItem } from "@/shared/ui/command";
+import { CommandGroup, CommandItem } from "@datenstrecke/ui/components/command";
 
 const GROUPS = [
   { title: t`Datasets`, kinds: ["table", "evaluation"] },

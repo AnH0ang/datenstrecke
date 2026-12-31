@@ -3444,7 +3444,7 @@ msgstr "Ramas"
 msgid "Branches, and how they reach prod"
 msgstr "Las ramas y cómo llegan a prod"
 
-#: src/shared/ui/breadcrumb.tsx
+#: src/app/labels.ts
 msgid "breadcrumb"
 msgstr "ruta de navegación"
 
@@ -4259,10 +4259,9 @@ msgstr "Haz clic para expandir"
 msgid "Clip numbers that are too small or too large"
 msgstr "Recortar números demasiado pequeños o demasiado grandes"
 
+#: src/app/labels.ts
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/flow-editor/ui/NewerVersion.tsx
-#: src/shared/ui/dialog.tsx
-#: src/shared/ui/sheet.tsx
 msgid "Close"
 msgstr "Cerrar"
 
@@ -4572,7 +4571,7 @@ msgstr "Coma"
 msgid "Command bar"
 msgstr "Barra de comandos"
 
-#: src/shared/ui/command.tsx
+#: src/app/labels.ts
 msgid "Command palette"
 msgstr "Paleta de comandos"
 
@@ -7130,11 +7129,11 @@ msgstr "Sigue con un proyecto que ya existe. Se mantiene sincronizado con GitHub
 msgid "Go to"
 msgstr "Ir a"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Go to the next page"
 msgstr "Ir a la página siguiente"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Go to the previous page"
 msgstr "Ir a la página anterior"
 
@@ -8790,8 +8789,8 @@ msgstr "Listas en la respuesta. Haz clic en la que contiene las filas"
 msgid "Lives outside of the project"
 msgstr "Vive fuera del proyecto"
 
+#: src/app/labels.ts
 #: src/shared/kit/States.tsx
-#: src/shared/ui/spinner.tsx
 msgid "Loading"
 msgstr "Cargando"
 
@@ -9333,9 +9332,9 @@ msgstr "Mes"
 msgid "Monthly"
 msgstr "Cada mes"
 
+#: src/app/labels.ts
 #: src/pages/flow-editor/ui/Toolbar.tsx
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
-#: src/shared/ui/breadcrumb.tsx
 msgid "More"
 msgstr "Más"
 
@@ -9368,7 +9367,7 @@ msgstr "Más opciones de los pasos seleccionados"
 msgid "More metrics"
 msgstr "Más métricas"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "More pages"
 msgstr "Más páginas"
 
@@ -9784,8 +9783,8 @@ msgstr "Más reciente"
 msgid "Newest snapshots per dataset and environment"
 msgstr "Instantáneas más recientes por conjunto de datos y entorno"
 
+#: src/app/labels.ts
 #: src/features/guide/ui/GuideTour.tsx
-#: src/shared/ui/pagination.tsx
 msgid "Next"
 msgstr "Siguiente"
 
@@ -11294,7 +11293,7 @@ msgstr "Paquetes"
 msgid "Page"
 msgstr "Página"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Pages"
 msgstr "Páginas"
 
@@ -11713,7 +11712,7 @@ msgstr "Vista previa de {node}"
 msgid "Previewed rows"
 msgstr "Vista previa de filas"
 
-#: src/shared/ui/pagination.tsx
+#: src/app/labels.ts
 msgid "Previous"
 msgstr "Anterior"
 
@@ -13107,7 +13106,7 @@ msgstr "Buscar"
 msgid "Search datasets"
 msgstr "Buscar conjuntos de datos"
 
-#: src/shared/ui/command.tsx
+#: src/app/labels.ts
 msgid "Search for a command to run…"
 msgstr "Buscar un comando para ejecutar…"
 
@@ -13577,7 +13576,7 @@ msgstr "Mostrar lo oculto"
 msgid "Shown as <0>{shown}</0>, so that the dark text on it can be read."
 msgstr "Se muestra como <0>{shown}</0>, para que se pueda leer el texto oscuro que lleva encima."
 
-#: src/shared/ui/sidebar.tsx
+#: src/app/labels.ts
 msgid "Sidebar"
 msgstr "Barra lateral"
 
@@ -15110,7 +15109,7 @@ msgstr "El resultado"
 msgid "The outcome is deserved as often"
 msgstr "El resultado se merece con la misma frecuencia"
 
-#: src/shared/ui/sidebar.tsx
+#: src/app/labels.ts
 msgid "The pages of the Studio"
 msgstr "Las páginas del Studio"
 
@@ -15887,7 +15886,7 @@ msgstr "Hasta, allí"
 msgid "Today"
 msgstr "Hoy"
 
-#: src/shared/ui/sidebar.tsx
+#: src/app/labels.ts
 msgid "Toggle sidebar"
 msgstr "Mostrar u ocultar la barra lateral"
 

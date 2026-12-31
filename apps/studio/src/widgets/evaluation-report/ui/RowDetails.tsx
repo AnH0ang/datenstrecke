@@ -3,7 +3,7 @@ import { FlaskConicalIcon } from "lucide-react";
 
 import { brief } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { type Reason, Reasons } from "./Reasons";
 

@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 import { language } from "@/shared/i18n";
 
-import { useMedia } from "../media";
+import { useMedia } from "../hooks";
 import { readable } from "./accent";
 
 /**

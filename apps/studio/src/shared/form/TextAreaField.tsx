@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { Textarea } from "@/shared/ui/textarea";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 import { useFieldContext } from "./contexts";
 import { FieldFrame, type FrameProps } from "./FieldFrame";

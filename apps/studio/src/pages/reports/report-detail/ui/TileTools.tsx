@@ -15,7 +15,7 @@ import type { KeyboardEvent } from "react";
 import { COLUMNS, type Place, type ReportItem } from "@/entities/report";
 import { IconButton } from "@/shared/kit";
 import { shortcutKeys } from "@/shared/lib/commands";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
+} from "@datenstrecke/ui/components/dropdown-menu";
 
 /** What can be done with a tile. */
 export type TileActions = {

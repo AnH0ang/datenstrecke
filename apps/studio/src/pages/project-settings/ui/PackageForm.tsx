@@ -6,9 +6,9 @@ import { useEnvironment } from "@/entities/environment";
 import { errorCode, errorText, packageSetMutation } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
 import { Name } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { FieldGroup } from "@/shared/ui/field";
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
 
 export type PackageDraft = { known: boolean; engine: boolean; name: string; version: string; extras: string };
 

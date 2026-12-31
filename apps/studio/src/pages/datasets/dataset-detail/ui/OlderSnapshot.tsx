@@ -8,8 +8,8 @@ import { useEnvironment } from "@/entities/environment";
 import { isMissing, snapshotGetOptions, type SnapshotGetOutput } from "@/shared/api";
 import { EmptyState, Loaded, Name } from "@/shared/kit";
 import { moment, shortHash } from "@/shared/lib/format";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
 
 type Props = {
   node: string;

@@ -11,10 +11,17 @@ import { graphDerive, nodeSet, useFlowDocument } from "@/entities/flow";
 import { type Cluster, flowFileListOptions } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Field, FieldError, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Input } from "@datenstrecke/ui/components/input";
 
 import { namesNow, namesOf, namesProblem, usualName } from "../model/clusters";
 import { ClusterMark } from "./ClusterMark";

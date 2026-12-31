@@ -8,9 +8,9 @@ import { errorText, modelTogetherGetOptions, type ModelTogetherGetOutput, type V
 import { Combobox } from "@/shared/kit";
 import { percent } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 import { Plot, short } from "@/widgets/evaluation-report";
 
 const written = (value: unknown) => (typeof value === "number" ? short(value) : textOf(value));

@@ -10,11 +10,18 @@ import { useEnvironment } from "@/entities/environment";
 import type { ReportItem } from "@/entities/report";
 import { nodeListOptions } from "@/shared/api";
 import { Combobox, Problem } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { Spinner } from "@/shared/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 import { ChartBuilder, type ChartSpec, specMissing, specRead, specResult, specStart } from "@/widgets/chart-builder";
 import { CodeEditor } from "@/widgets/code-editor";
 import { FilterBar } from "@/widgets/data-table";

@@ -2,7 +2,14 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { Form } from "@/shared/form";
 import { ActionButton } from "@/shared/kit";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
 
 type Props = {
   title: string;

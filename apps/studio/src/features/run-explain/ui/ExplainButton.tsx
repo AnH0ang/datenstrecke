@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { SparklesIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { useHandover } from "../model/handover";
 

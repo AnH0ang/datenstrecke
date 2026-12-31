@@ -6,10 +6,10 @@ import { type ReactNode, useId } from "react";
 import { opKey, type Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { IconButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { FieldGroup } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
+import { Input } from "@datenstrecke/ui/components/input";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { type ColumnInfo, useColumnsOf } from "../model/context";
 import { type Step, StepProvider, useStep } from "../model/step";

@@ -7,7 +7,7 @@ import { useEnvironment } from "@/entities/environment";
 import { evaluationRowList, type EvaluationRowListOutput } from "@/shared/api";
 import { Loaded, Name } from "@/shared/kit";
 import { count, metric, percent } from "@/shared/lib/format";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
 
 import type { Cell } from "./Confusion";
 import { RowDetails, type RowValues, valueShow } from "./RowDetails";

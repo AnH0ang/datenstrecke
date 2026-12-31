@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import type { Ref } from "react";
 
-import { Input } from "@/shared/ui/input";
+import { Input } from "@datenstrecke/ui/components/input";
 
 type Props = {
   fieldRef: Ref<HTMLInputElement>;

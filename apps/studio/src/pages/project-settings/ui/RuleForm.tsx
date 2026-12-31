@@ -4,11 +4,11 @@ import { Trans } from "@lingui/react/macro";
 import { useEnvironment } from "@/entities/environment";
 import { Form, useAppForm } from "@/shared/form";
 import { StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { FieldGroup, FieldLegend, FieldSet } from "@/shared/ui/field";
-import { Label } from "@/shared/ui/label";
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { FieldGroup, FieldLegend, FieldSet } from "@datenstrecke/ui/components/field";
+import { Label } from "@datenstrecke/ui/components/label";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
 
 import { EVENTS, flip, type Rule } from "../model/rules";
 

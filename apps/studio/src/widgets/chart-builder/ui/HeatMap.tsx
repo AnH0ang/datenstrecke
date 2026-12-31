@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { ChartCreateOutput } from "@/shared/api";
 import { figure } from "@/shared/lib/format";
-import { useSize } from "@/shared/lib/hooks/use-width";
+import { useSize } from "@/shared/lib/hooks";
 
 import { cellsOf } from "../model/shape";
 import { type ChartSpec, MEASURES } from "../model/spec";

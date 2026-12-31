@@ -20,14 +20,14 @@ import type { Report, ReportItem } from "@/entities/report";
 import { useFileSave } from "@/features/file-save";
 import { Confirm, EmptyState, IconButton, Page, Problem, UnsavedGuard } from "@/shared/kit";
 import { shortcutKeys, useCommands } from "@/shared/lib/commands";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
+} from "@datenstrecke/ui/components/dropdown-menu";
 import { HeaderActions } from "@/widgets/app-shell";
 
 import { draftWrite, itemsOf, type Tile } from "../model/draft";

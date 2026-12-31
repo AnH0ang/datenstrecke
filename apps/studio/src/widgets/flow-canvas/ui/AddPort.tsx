@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { PlusIcon } from "lucide-react";
 import { type MouseEvent, useRef } from "react";
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@datenstrecke/ui/components/tooltip";
 
 import { DATA_SIZE, OUT } from "../model/geometry";
 import { PortMark } from "./PortMark";

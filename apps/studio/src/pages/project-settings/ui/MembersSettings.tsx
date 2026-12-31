@@ -24,11 +24,18 @@ import {
 } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Confirm, Loaded, Page, PageHeader } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Input } from "@/shared/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
 import { MemberTable } from "@/widgets/member-table";
 
 export function MembersSettings() {

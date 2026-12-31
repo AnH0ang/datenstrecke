@@ -19,12 +19,12 @@ import { columnKind, type Filter } from "@/entities/dataset";
 import { useEnvironment } from "@/entities/environment";
 import { type ChartKind, chartCreate } from "@/shared/api";
 import { Combobox, Problem } from "@/shared/kit";
-import { Label } from "@/shared/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { Spinner } from "@/shared/ui/spinner";
-import { Switch } from "@/shared/ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
+import { Switch } from "@datenstrecke/ui/components/switch";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import {
   allows,

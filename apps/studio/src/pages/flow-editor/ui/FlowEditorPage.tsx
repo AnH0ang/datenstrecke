@@ -50,9 +50,9 @@ import { NameDialog } from "@/shared/form";
 import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, Page, StatusBadge } from "@/shared/kit";
 import { type Command, useCommands } from "@/shared/lib/commands";
 import { ago } from "@/shared/lib/format";
-import { useMedia } from "@/shared/lib/media";
+import { useMedia } from "@/shared/lib/hooks";
 import { useStored } from "@/shared/lib/storage";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,11 +60,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@datenstrecke/ui/components/resizable";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 import { HeaderActions, HeaderPath } from "@/widgets/app-shell";
 import { AssistantActions, AssistantPane, useAssistant } from "@/widgets/assistant";
 import { CodeEditor } from "@/widgets/code-editor";

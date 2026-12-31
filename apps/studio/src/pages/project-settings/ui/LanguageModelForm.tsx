@@ -5,11 +5,18 @@ import { useMutation } from "@tanstack/react-query";
 import { useEnvironment } from "@/entities/environment";
 import { errorText, type LanguageModel, languageModelSetMutation } from "@/shared/api";
 import { type Check, every, Form, key, required, url, useAppForm, useStore } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { Switch } from "@/shared/ui/switch";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@datenstrecke/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
+import { Switch } from "@datenstrecke/ui/components/switch";
 
 /** The kinds that a project can connect. Only an installation provides others, by their names. */
 export type Type = Exclude<LanguageModel["type"], "named">;

@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { cn } from "cn";
 
 import { count, metric } from "@/shared/lib/format";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { type Grouping, type Report, signed } from "../model/report";
 import { Plot } from "./Plot";

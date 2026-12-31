@@ -4,9 +4,9 @@ import { CopyIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/shared/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field";
-import { Input } from "@/shared/ui/input";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Field, FieldDescription, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Input } from "@datenstrecke/ui/components/input";
 
 type Props = { id: string; label: string; text: string; description?: ReactNode };
 

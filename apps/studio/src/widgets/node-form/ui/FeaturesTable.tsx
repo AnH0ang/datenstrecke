@@ -8,9 +8,9 @@ import { type ReactNode, useState } from "react";
 import { type FlowNode, nodeSet, useCheck, useFlowDocument, type Value } from "@/entities/flow";
 import { EmptyState, IconButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -20,13 +20,13 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/shared/ui/dialog";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { Toggle } from "@/shared/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+} from "@datenstrecke/ui/components/dialog";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
+import { Toggle } from "@datenstrecke/ui/components/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import type { ColumnInfo } from "../model/context";
 import { UNLABELED } from "../model/field";

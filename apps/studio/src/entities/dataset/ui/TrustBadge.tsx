@@ -1,6 +1,6 @@
 import { ArchiveIcon, BadgeCheckIcon } from "lucide-react";
 
-import { Badge } from "@/shared/ui/badge";
+import { Badge } from "@datenstrecke/ui/components/badge";
 
 import { TRUST } from "../model/labels";
 

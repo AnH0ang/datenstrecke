@@ -1,7 +1,14 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
 
 type Props = {
   title: ReactNode;

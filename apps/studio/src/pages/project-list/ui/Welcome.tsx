@@ -7,9 +7,16 @@ import type { ReactNode } from "react";
 import { useSession } from "@/entities/session";
 import { useDemoOpen } from "@/features/guide";
 import { Page, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import type { Way } from "./NewProject";
 

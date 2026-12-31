@@ -7,9 +7,9 @@ import { typeShort } from "@/entities/dataset";
 import type { Column } from "@/shared/api";
 import { MarkdownLine } from "@/shared/kit";
 import { count, figure, share } from "@/shared/lib/format";
-import { Badge } from "@/shared/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { Histogram } from "@/widgets/data-table";
 
 /** Above it, the engine estimates distinct values and quantiles. */

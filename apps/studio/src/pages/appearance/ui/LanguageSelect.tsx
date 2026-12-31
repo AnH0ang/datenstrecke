@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 
 import { languageChoose, languageChosen, LANGUAGES } from "@/shared/i18n";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 
 /** A select can't have an empty value. */
 const BROWSER = "browser";

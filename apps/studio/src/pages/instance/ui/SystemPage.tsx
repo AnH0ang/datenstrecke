@@ -6,9 +6,9 @@ import { ExternalLinkIcon, MegaphoneIcon } from "lucide-react";
 import { instanceAuditListOptions, systemGetOptions } from "@/shared/api";
 import { Facts, Loaded, Page, PageHeader } from "@/shared/kit";
 import { bytes, count } from "@/shared/lib/format";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 import { AuditTable } from "@/widgets/audit-table";
 
 export function SystemPage() {

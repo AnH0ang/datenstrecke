@@ -5,7 +5,7 @@ import { PresentationIcon } from "lucide-react";
 
 import { useEnvironment } from "@/entities/environment";
 import { EmptyState, ErrorState, Loading, Page } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import type { ReportSearch } from "../model/search";
 import { useReport } from "../model/use-report";

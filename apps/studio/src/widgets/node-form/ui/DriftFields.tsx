@@ -4,8 +4,8 @@ import { ChevronRightIcon } from "lucide-react";
 
 import type { Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@datenstrecke/ui/components/collapsible";
 
 import type { ColumnInfo } from "../model/context";
 import { driftBounds, measureSet } from "../model/drift";

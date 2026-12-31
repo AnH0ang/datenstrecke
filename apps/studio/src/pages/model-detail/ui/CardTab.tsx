@@ -18,10 +18,23 @@ import {
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Ago, Loaded } from "@/shared/kit";
 import { download } from "@/shared/lib/download";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 import { BELOW } from "../model/below";
 

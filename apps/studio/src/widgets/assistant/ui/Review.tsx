@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 
 import { type FlowGraph, NodeTile } from "@/entities/flow";
 import { Form, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Textarea } from "@/shared/ui/textarea";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 import type { Proposal } from "../model/descriptions";
 

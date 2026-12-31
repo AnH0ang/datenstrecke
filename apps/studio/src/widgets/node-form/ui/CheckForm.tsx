@@ -5,8 +5,8 @@ import { ChevronRightIcon, SparklesIcon } from "lucide-react";
 import { checkKey, useFlowGraph, type Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 import { Combobox } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@datenstrecke/ui/components/collapsible";
 
 import { type ColumnInfo, isNumber, isTime, useColumnsOf } from "../model/context";
 import { useMetrics } from "../model/schema";

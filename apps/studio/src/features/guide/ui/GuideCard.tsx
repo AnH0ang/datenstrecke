@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 import { useProgress } from "../model/use-progress";
 import { GuideList, GuideProgress } from "./GuideList";

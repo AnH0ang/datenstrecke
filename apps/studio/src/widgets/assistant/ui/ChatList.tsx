@@ -17,7 +17,7 @@ import {
 } from "@/shared/api";
 import { NameDialog } from "@/shared/form";
 import { Ago, Confirm, EmptyState, IconButton, Loaded } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import type { Assistant } from "../model/use-assistant";
 

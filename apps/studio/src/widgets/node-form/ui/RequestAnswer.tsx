@@ -5,7 +5,7 @@ import { cn } from "cn";
 import type { Answer } from "@/shared/api";
 import { StatusBadge } from "@/shared/kit";
 import { bytes, duration } from "@/shared/lib/format";
-import { FieldError } from "@/shared/ui/field";
+import { FieldError } from "@datenstrecke/ui/components/field";
 
 type Props = {
   answer: Answer;

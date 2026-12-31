@@ -7,9 +7,9 @@ import { SHARED, type Value } from "@/entities/flow";
 import type { Diagnostic } from "@/shared/api";
 import { Combobox } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { Switch } from "@/shared/ui/switch";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { Switch } from "@datenstrecke/ui/components/switch";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { type ColumnInfo, isNumber, useColumnsOf } from "../model/context";
 import { OPS } from "../model/ops";

@@ -35,16 +35,16 @@ import {
 } from "@/shared/kit";
 import { shortcutKeys } from "@/shared/lib/commands";
 import { moment } from "@/shared/lib/format";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
-import { Spinner } from "@/shared/ui/spinner";
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import type { Choice } from "../model/search";
 import { useFull } from "../model/use-full";

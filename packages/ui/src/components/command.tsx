@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro";
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
@@ -10,7 +9,8 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/shared/ui/dialog"
+} from "@datenstrecke/ui/components/dialog"
+import { useLabels } from "@datenstrecke/ui/labels"
 
 function Command({
   className,
@@ -29,8 +29,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = t`Command palette`,
-  description = t`Search for a command to run…`,
+  title,
+  description,
   children,
   className,
   showCloseButton = true,
@@ -41,11 +41,12 @@ function CommandDialog({
   className?: string
   showCloseButton?: boolean
 }) {
+  const labels = useLabels()
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle>{title ?? labels.commandPalette}</DialogTitle>
+        <DialogDescription>{description ?? labels.commandDescription}</DialogDescription>
       </DialogHeader>
       <DialogContent
         className={cn("overflow-hidden p-0", className)}

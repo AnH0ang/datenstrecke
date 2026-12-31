@@ -12,10 +12,10 @@ import { Problem } from "@/shared/kit";
 import { type Grid, rowsRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
 import { useStored } from "@/shared/lib/storage";
-import { Input } from "@/shared/ui/input";
-import { Toggle } from "@/shared/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-import { Spinner } from "@/shared/ui/spinner";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Toggle } from "@datenstrecke/ui/components/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { gridView, PLAIN, type View } from "../model/view";
 import { ColumnsMenu } from "./ColumnsMenu";

@@ -3,9 +3,9 @@ import { ChevronRightIcon } from "lucide-react";
 
 import { isNumber, type Param, paramProblem } from "@/entities/flow";
 import { withForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
-import { FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@datenstrecke/ui/components/collapsible";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 import { FRESH } from "../model/draft";
 

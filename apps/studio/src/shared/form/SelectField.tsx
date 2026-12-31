@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 
 import { useFieldContext } from "./contexts";
 import { FieldFrame, type FrameProps } from "./FieldFrame";

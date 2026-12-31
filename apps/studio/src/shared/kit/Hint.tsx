@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
-import { Button } from "@/shared/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@datenstrecke/ui/components/tooltip";
 
 export const Hint = ({
   text,

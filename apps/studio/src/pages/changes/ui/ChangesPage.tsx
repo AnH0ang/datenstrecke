@@ -39,15 +39,22 @@ import { word } from "@/shared/i18n";
 import { ActionButton, Ago, Confirm, EmptyState, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { listed, shortHash } from "@/shared/lib/format";
 import { capital } from "@/shared/lib/text";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { FieldGroup } from "@/shared/ui/field";
-import { Label } from "@/shared/ui/label";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@datenstrecke/ui/components/tabs";
 import { ChangeDraft } from "@/widgets/assistant";
 import { CodeEditor, DiffView } from "@/widgets/code-editor";
 import { type CanvasCard, cardEdges, cardShape, FlowCanvas } from "@/widgets/flow-canvas";

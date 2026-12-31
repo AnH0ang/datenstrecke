@@ -1,8 +1,15 @@
 import { Trans } from "@lingui/react/macro";
 
 import { withForm } from "@/shared/form";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/field";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@datenstrecke/ui/components/field";
 
 import { FRESH } from "../model/draft";
 

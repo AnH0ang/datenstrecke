@@ -5,7 +5,7 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import type { Value } from "@/entities/flow";
 import { IconButton } from "@/shared/kit";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import type { ColumnInfo } from "../model/context";
 import { ExpressionInput } from "./ExpressionInput";

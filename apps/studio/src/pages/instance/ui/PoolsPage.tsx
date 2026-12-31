@@ -9,10 +9,24 @@ import { useInstanceAllowed } from "@/entities/session";
 import { errorText, type Pool, poolDeleteMutation, poolListOptions, poolSetMutation } from "@/shared/api";
 import { every, Form, key, required, useAppForm } from "@/shared/form";
 import { ActionButton, Ago, Code, Confirm, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 type Draft = { name: string; description: string; known: boolean };
 const FRESH: Draft = { name: "", description: "", known: false };

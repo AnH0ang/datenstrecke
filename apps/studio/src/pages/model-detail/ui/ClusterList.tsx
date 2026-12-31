@@ -4,8 +4,8 @@ import { cn } from "cn";
 
 import type { Clustering, Version } from "@/shared/api";
 import { count, metric, share } from "@/shared/lib/format";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { colorOf, traitName, traitShow, traitsOf } from "../model/clusters";
 import { ClusterMark } from "./ClusterMark";

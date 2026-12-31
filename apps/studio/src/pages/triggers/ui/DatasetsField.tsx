@@ -3,8 +3,8 @@ import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Combobox } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Field, FieldDescription, FieldLabel } from "@datenstrecke/ui/components/field";
 
 /** A dataset that a trigger can build or watch. */
 export type Target = { name: string; kind: string; read: boolean };

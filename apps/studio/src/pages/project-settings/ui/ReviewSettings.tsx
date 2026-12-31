@@ -7,8 +7,8 @@ import { manifestSet } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
 import { useAppForm, useStore } from "@/shared/form";
 import { Name } from "@/shared/kit";
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Switch } from "@/shared/ui/switch";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Switch } from "@datenstrecke/ui/components/switch";
 
 import { Section } from "./Section";
 

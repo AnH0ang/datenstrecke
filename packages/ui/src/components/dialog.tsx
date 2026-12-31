@@ -1,12 +1,12 @@
 "use client"
 
-import { t } from "@lingui/core/macro";
 import * as React from "react"
 import { cn } from "cn"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
-import { Button } from "@/shared/ui/button"
+import { Button } from "@datenstrecke/ui/components/button"
+import { useLabels } from "@datenstrecke/ui/labels"
 
 function Dialog({
   ...props
@@ -56,6 +56,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const labels = useLabels()
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -74,7 +75,7 @@ function DialogContent({
             className="absolute top-3.5 right-3.5 rounded-sm border border-transparent p-0.5 transition-colors hover:border-border hover:on-main focus:ring-2 focus:ring-ring focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">{t`Close`}</span>
+            <span className="sr-only">{labels.close}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -100,6 +101,7 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
 }) {
+  const labels = useLabels()
   return (
     <div
       data-slot="dialog-footer"
@@ -112,7 +114,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">{t`Close`}</Button>
+          <Button variant="outline">{labels.close}</Button>
         </DialogPrimitive.Close>
       )}
     </div>

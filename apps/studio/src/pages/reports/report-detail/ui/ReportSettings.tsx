@@ -2,10 +2,10 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Settings2Icon } from "lucide-react";
 
-import { Button } from "@/shared/ui/button";
-import { Label } from "@/shared/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { Switch } from "@/shared/ui/switch";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
+import { Switch } from "@datenstrecke/ui/components/switch";
 
 import type { Draft } from "../model/draft";
 import { SendSettings } from "./SendSettings";

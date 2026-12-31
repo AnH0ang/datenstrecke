@@ -6,8 +6,8 @@ import { CompassIcon } from "lucide-react";
 
 import { EmptyState, ErrorState, Page } from "@/shared/kit";
 import { useDark } from "@/shared/lib/appearance";
-import { Button } from "@/shared/ui/button";
-import { Toaster } from "@/shared/ui/sonner";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Toaster } from "@datenstrecke/ui/components/sonner";
 
 function Root() {
   const dark = useDark();

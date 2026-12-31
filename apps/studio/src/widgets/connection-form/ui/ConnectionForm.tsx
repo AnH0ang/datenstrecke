@@ -7,10 +7,10 @@ import { toast } from "sonner";
 
 import { errorCode, errorText } from "@/shared/api";
 import { every, Form, key, required, useAppForm, withForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Label } from "@/shared/ui/label";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Label } from "@datenstrecke/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -19,9 +19,9 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@/shared/ui/select";
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+} from "@datenstrecke/ui/components/select";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@datenstrecke/ui/components/tabs";
 
 import {
   type Connection,

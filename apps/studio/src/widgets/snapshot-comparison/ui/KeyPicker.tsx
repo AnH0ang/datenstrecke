@@ -3,9 +3,16 @@ import { Trans } from "@lingui/react/macro";
 import { CheckIcon, ChevronDownIcon, KeyRoundIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/shared/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@datenstrecke/ui/components/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
 type Props = { columns: string[]; value: string[]; onChange: (keys: string[]) => void };
 

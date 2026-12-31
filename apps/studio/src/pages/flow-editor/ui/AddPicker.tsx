@@ -6,8 +6,8 @@ import { type KeyboardEvent, useState } from "react";
 
 import { type FlowNode, NodeTile, useFlowGraph, usePlugins } from "@/entities/flow";
 import { ActionButton } from "@/shared/kit";
-import { Command, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Command, CommandInput, CommandItem, CommandList } from "@datenstrecke/ui/components/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
 import {
   type Addition,

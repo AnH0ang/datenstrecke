@@ -7,9 +7,9 @@ import { useEnvironment } from "@/entities/environment";
 import { graphDerive, manifestSet, useFlowDocument, type Value } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
 import { ActionButton, Confirm, EmptyState, Loaded, MarkdownLine, Name, Page, PageHeader } from "@/shared/kit";
-import { Card } from "@/shared/ui/card";
-import { Sheet, SheetContent } from "@/shared/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Sheet, SheetContent } from "@datenstrecke/ui/components/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { textOf } from "@/shared/lib/text";
 
 import { type ParameterDraft, ParameterForm } from "./ParameterForm";

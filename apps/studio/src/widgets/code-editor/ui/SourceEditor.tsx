@@ -5,7 +5,7 @@ import { lazy, Suspense, useMemo } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { codeSet, type FlowNode, nodeSet, useCheck, useFlowDocument } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
-import { Skeleton } from "@/shared/ui/skeleton";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
 
 import { monacoTexts } from "../model/texts";
 

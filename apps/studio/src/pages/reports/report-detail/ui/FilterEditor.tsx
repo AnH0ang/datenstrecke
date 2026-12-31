@@ -5,10 +5,10 @@ import { useId } from "react";
 
 import type { ReportFilter, ReportItem } from "@/entities/report";
 import { Combobox } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
 import { useColumns } from "../model/use-columns";
 

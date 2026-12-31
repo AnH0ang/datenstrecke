@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { type LabelSearch, labelSearchRead } from "@/entities/dataset";
-import { useSettled } from "@/shared/lib/hooks/use-settled";
+import { useSettled } from "@/shared/lib/hooks";
 
 export const STATES = { stale: t`Stale`, failing: t`Failing checks` } as const;
 export type State = keyof typeof STATES;

@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { type ReactNode, useId } from "react";
 
 import type { Diagnostic } from "@/shared/api";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@datenstrecke/ui/components/field";
 
 type Props = {
   id?: string;

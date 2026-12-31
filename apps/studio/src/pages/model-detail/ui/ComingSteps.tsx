@@ -4,13 +4,13 @@ import { cn } from "cn";
 import { ArrowRightToLineIcon, ListChecksIcon, RotateCcwIcon, TrendingUpIcon } from "lucide-react";
 
 import { Hint, IconButton } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Input } from "@/shared/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Spinner } from "@/shared/ui/spinner";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { type ForecastPoint, short, signed, timeShow } from "@/widgets/evaluation-report";
 
 import { isValid, isYesNo, type Known, planRepeat, type Plans, planSet, plansChanged } from "../model/plans";

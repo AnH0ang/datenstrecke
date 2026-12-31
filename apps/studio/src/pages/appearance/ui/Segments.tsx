@@ -1,5 +1,5 @@
 import { type Appearance, setAppearance, useAppearance } from "@/shared/lib/appearance";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import type { Option } from "../model/options";
 

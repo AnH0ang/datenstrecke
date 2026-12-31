@@ -8,9 +8,9 @@ import { useEnvironment } from "@/entities/environment";
 import type { NodeGetOutput } from "@/shared/api";
 import { EmptyState, StatusBadge } from "@/shared/kit";
 import { bytes, count, moment } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { ComparisonSheet } from "@/widgets/snapshot-comparison";
 
 type Snapshot = NodeGetOutput["history"][number];

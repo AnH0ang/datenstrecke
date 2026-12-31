@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro";
 import * as React from "react"
 import { cn } from "cn"
 import {
@@ -7,13 +6,15 @@ import {
   MoreHorizontalIcon,
 } from "lucide-react"
 
-import { buttonVariants, type Button } from "@/shared/ui/button"
+import { buttonVariants, type Button } from "@datenstrecke/ui/components/button"
+import { useLabels } from "@datenstrecke/ui/labels"
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+  const labels = useLabels()
   return (
     <nav
       role="navigation"
-      aria-label={t`Pages`}
+      aria-label={labels.pages}
       data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
@@ -70,15 +71,16 @@ function PaginationPrevious({
   className,
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
+  const labels = useLabels()
   return (
     <PaginationLink
-      aria-label={t`Go to the previous page`}
+      aria-label={labels.previousPage}
       size="default"
       className={cn("gap-1 px-2.5 sm:pl-2.5", className)}
       {...props}
     >
       <ChevronLeftIcon />
-      <span className="hidden sm:block">{t`Previous`}</span>
+      <span className="hidden sm:block">{labels.previous}</span>
     </PaginationLink>
   )
 }
@@ -87,14 +89,15 @@ function PaginationNext({
   className,
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
+  const labels = useLabels()
   return (
     <PaginationLink
-      aria-label={t`Go to the next page`}
+      aria-label={labels.nextPage}
       size="default"
       className={cn("gap-1 px-2.5 sm:pr-2.5", className)}
       {...props}
     >
-      <span className="hidden sm:block">{t`Next`}</span>
+      <span className="hidden sm:block">{labels.next}</span>
       <ChevronRightIcon />
     </PaginationLink>
   )
@@ -104,6 +107,7 @@ function PaginationEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const labels = useLabels()
   return (
     <span
       aria-hidden
@@ -112,7 +116,7 @@ function PaginationEllipsis({
       {...props}
     >
       <MoreHorizontalIcon className="size-4" />
-      <span className="sr-only">{t`More pages`}</span>
+      <span className="sr-only">{labels.morePages}</span>
     </span>
   )
 }

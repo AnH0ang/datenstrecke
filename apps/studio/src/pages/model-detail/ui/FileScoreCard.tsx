@@ -8,9 +8,9 @@ import { useRef, useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { errorText, modelFileScore, type Version } from "@/shared/api";
 import { download } from "@/shared/lib/download";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { scoredName } from "../model/scored-name";
 

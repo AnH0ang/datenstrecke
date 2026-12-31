@@ -4,8 +4,15 @@ import { SquareFunctionIcon } from "lucide-react";
 import { useState } from "react";
 
 import { IconButton } from "@/shared/kit";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
-import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@datenstrecke/ui/components/command";
+import { Popover, PopoverAnchor, PopoverContent } from "@datenstrecke/ui/components/popover";
 
 import { FUNCTION_GROUPS, type SqlFunction } from "../model/functions";
 

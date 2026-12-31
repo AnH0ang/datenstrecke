@@ -5,7 +5,7 @@ import { ChevronDownIcon, MoreHorizontalIcon } from "lucide-react";
 import { memo } from "react";
 
 import type { Point } from "@/shared/lib/layout";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 export type FrameNode = Node<
   {

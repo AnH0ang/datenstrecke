@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { Badge } from "@/shared/ui/badge";
+import { Badge } from "@datenstrecke/ui/components/badge";
 
 /** The tags of a dataset. Each leads to all datasets that have it. */
 export const TagLinks = ({ project, env, tags }: { project: string; env: string; tags: string[] }) => (

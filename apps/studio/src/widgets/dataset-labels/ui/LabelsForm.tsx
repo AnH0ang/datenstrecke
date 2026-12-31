@@ -9,8 +9,8 @@ import { useFileSave } from "@/features/file-save";
 import { flowFileListOptions, nodeListOptions } from "@/shared/api";
 import { duration, Form, useAppForm } from "@/shared/form";
 import { Combobox } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
 
 import type { Labels } from "./LabelsCard";
 

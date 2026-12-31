@@ -5,8 +5,13 @@ import { ChevronDownIcon, DownloadIcon } from "lucide-react";
 import { useEnvironment } from "@/entities/environment";
 import { ActionButton } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
 
 /** What a sheet of Excel holds below its header. */
 const SHEET = 1_048_575;

@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { useSession } from "@/entities/session";
 import { errorText, passwordForgetMutation } from "@/shared/api";
 import { email, every, Form, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { FieldDescription, FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldDescription, FieldGroup } from "@datenstrecke/ui/components/field";
 
 import { Entrance } from "./Entrance";
 import { LinkSent } from "./LinkSent";

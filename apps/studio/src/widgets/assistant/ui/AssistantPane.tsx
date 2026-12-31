@@ -8,7 +8,7 @@ import { useEnvironment } from "@/entities/environment";
 import type { FlowGraph } from "@/entities/flow";
 import type { LanguageModel } from "@/shared/api";
 import { EmptyState, ErrorState, IconButton, Loading } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { stepIn, usageSum } from "../model/messages";
 import { tryKey } from "../model/tries";

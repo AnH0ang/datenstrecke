@@ -36,11 +36,11 @@ import { word } from "@/shared/i18n";
 import { ActionButton, Ago, Facts, Loaded, Page, PageHeader } from "@/shared/kit";
 import { bytes, count, duration, moment, rows, shortHash } from "@/shared/lib/format";
 import { capital } from "@/shared/lib/text";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Progress } from "@/shared/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@datenstrecke/ui/components/alert";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Progress } from "@datenstrecke/ui/components/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@datenstrecke/ui/components/tabs";
 import { type CanvasCard, type CanvasEdge, FlowCanvas, PLAIN_PORTS } from "@/widgets/flow-canvas";
 
 import { LogView } from "./LogView";

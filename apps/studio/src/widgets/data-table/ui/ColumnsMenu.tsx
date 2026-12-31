@@ -5,10 +5,10 @@ import { useState } from "react";
 
 import { Sortable, SortableGrip, SortableRow } from "@/shared/kit";
 import type { Grid } from "@/shared/lib/arrow";
-import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Input } from "@/shared/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
 
 import { columnsOrder, type View } from "../model/view";
 

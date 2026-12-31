@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@datenstrecke/ui/components/field";
 
 export type FrameProps = {
   id: string;

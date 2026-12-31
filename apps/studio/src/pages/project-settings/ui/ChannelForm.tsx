@@ -5,9 +5,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEnvironment } from "@/entities/environment";
 import { channelListOptions, channelSetMutation, errorText } from "@/shared/api";
 import { email, every, Form, key, required, url, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { FieldError, FieldGroup } from "@/shared/ui/field";
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldError, FieldGroup } from "@datenstrecke/ui/components/field";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
 
 import { CHANNEL_KINDS, type ChannelKind } from "../model/channel-kinds";
 

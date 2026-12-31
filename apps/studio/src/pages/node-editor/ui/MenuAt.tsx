@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@datenstrecke/ui/components/dropdown-menu";
 
 export type Place = { left: number; top: number; width: number; height: number };
 

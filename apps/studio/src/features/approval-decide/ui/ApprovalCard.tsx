@@ -7,8 +7,15 @@ import { toast } from "sonner";
 import { approvalDecideMutation, errorText, inboxListQueryKey, runGetQueryKey } from "@/shared/api";
 import { useAppForm } from "@/shared/form";
 import { ActionButton } from "@/shared/kit";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Textarea } from "@/shared/ui/textarea";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 type Props = {
   project: string;

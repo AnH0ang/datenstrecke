@@ -11,8 +11,8 @@ import { BuildButton } from "@/features/build-start";
 import { flowFileListOptions } from "@/shared/api";
 import { EmptyState, Page, StatusBadge } from "@/shared/kit";
 import { useCommands } from "@/shared/lib/commands";
-import { Button } from "@/shared/ui/button";
-import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
 import { HeaderActions } from "@/widgets/app-shell";
 
 import { QueryBuilder } from "./QueryBuilder";

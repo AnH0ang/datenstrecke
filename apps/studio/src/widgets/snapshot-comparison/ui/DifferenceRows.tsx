@@ -12,8 +12,8 @@ import { language, word } from "@/shared/i18n";
 import { IconButton, Problem } from "@/shared/kit";
 import { type Cell, rowsRead } from "@/shared/lib/arrow";
 import { count } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { differencesRead, type Pair } from "../model/differences";
 

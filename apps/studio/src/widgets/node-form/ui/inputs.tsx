@@ -8,12 +8,19 @@ import { type ReactNode, useState } from "react";
 import { DATA, type Kind, NodeIcon, useFlowGraph } from "@/entities/flow";
 import { word } from "@/shared/i18n";
 import { Combobox, IconButton } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/shared/ui/command";
-import { Input } from "@/shared/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@datenstrecke/ui/components/command";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 
 import { type ColumnInfo } from "../model/context";
 import { textOf } from "@/shared/lib/text";

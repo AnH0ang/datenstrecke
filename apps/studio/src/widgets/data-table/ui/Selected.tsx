@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { CopyIcon } from "lucide-react";
 
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 type Props = {
   /** Nothing when a single cell or none is selected. */

@@ -2,8 +2,8 @@ import { t } from "@lingui/core/macro";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@datenstrecke/ui/components/chart";
+import { ToggleGroup, ToggleGroupItem } from "@datenstrecke/ui/components/toggle-group";
 
 import { type Dependence, LINES, MOST_LINES, type Report, short } from "../model/report";
 import { Legend } from "./Lines";

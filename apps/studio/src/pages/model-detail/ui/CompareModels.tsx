@@ -14,9 +14,16 @@ import {
 } from "@/shared/api";
 import { Combobox, IconButton, Loading } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { type Curves, LINES, Lines, MOST_LINES, Plot, PLOTS } from "@/widgets/evaluation-report";
 
 import { BELOW } from "../model/below";

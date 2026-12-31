@@ -7,8 +7,13 @@ import { toast } from "sonner";
 import type { ChartCreateOutput } from "@/shared/api";
 import { colorsOf } from "@/shared/lib/color";
 import { download, pngOf } from "@/shared/lib/download";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
 
 import { pictureOf } from "../model/picture";
 import { chartNote } from "./ChartPlot";

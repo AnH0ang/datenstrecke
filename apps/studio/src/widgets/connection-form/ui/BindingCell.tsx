@@ -4,7 +4,7 @@ import { WaypointsIcon } from "lucide-react";
 
 import type { BindingView } from "@/shared/api";
 import { Ago, Hint, StatusBadge } from "@/shared/kit";
-import { Badge } from "@/shared/ui/badge";
+import { Badge } from "@datenstrecke/ui/components/badge";
 
 import { placeOf } from "../model/connection-types";
 

@@ -9,7 +9,14 @@ import { branchApproveMutation, type ChangeGetOutput, changeGetQueryKey, errorTe
 import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Ago, StatusBadge } from "@/shared/kit";
 import { shortHash } from "@/shared/lib/format";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
 
 import type { Asked } from "../model/contract";
 

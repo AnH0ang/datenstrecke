@@ -8,8 +8,15 @@ import { useEnvironment } from "@/entities/environment";
 import { evaluationGetOptions, type Version } from "@/shared/api";
 import { Ago, EmptyState, Loaded } from "@/shared/kit";
 import { metric } from "@/shared/lib/format";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 import {
   DependencePlot,
   Effects,

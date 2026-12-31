@@ -5,8 +5,8 @@ import { FlaskConicalIcon, GitMergeIcon } from "lucide-react";
 import { useEnvironment } from "@/entities/environment";
 import { errorCode, errorDetails, errorText } from "@/shared/api";
 import { ActionButton, Name } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import type { Assistant } from "../model/use-assistant";
 

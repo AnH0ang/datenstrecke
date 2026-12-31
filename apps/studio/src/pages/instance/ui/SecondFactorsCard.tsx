@@ -12,8 +12,8 @@ import {
   secondFactorTakeMutation,
 } from "@/shared/api";
 import { ActionButton, Ago, Confirm } from "@/shared/kit";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Card, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 /** Who signs in with a second factor, for the day when somebody has lost theirs. */
 export function SecondFactorsCard() {

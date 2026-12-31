@@ -1,4 +1,3 @@
-import { language } from "@/shared/i18n";
 
 "use client"
 
@@ -6,6 +5,8 @@ import * as React from "react"
 import { cn } from "cn"
 import * as RechartsPrimitive from "recharts"
 import type { TooltipValueType } from "recharts"
+
+import { useLabels } from "@datenstrecke/ui/labels"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const
@@ -145,6 +146,7 @@ function ChartTooltipContent({
     >,
     "accessibilityLayer"
   >) {
+  const labels = useLabels()
   const { config } = useChart()
 
   const tooltipLabel = React.useMemo(() => {
@@ -256,7 +258,7 @@ function ChartTooltipContent({
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
                           {typeof item.value === "number"
-                            ? item.value.toLocaleString(language)
+                            ? item.value.toLocaleString(labels.locale)
                             : String(item.value)}
                         </span>
                       )}

@@ -7,8 +7,15 @@ import { FileIcon, FlaskConicalIcon, GitBranchIcon, type LucideIcon } from "luci
 
 import { branchCreate, errorText, projectCreateMutation, projectListQueryKey, type Template } from "@/shared/api";
 import { every, Form, key as projectKey, required, url, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
 import {
   Field,
   FieldContent,
@@ -17,8 +24,8 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@/shared/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+} from "@datenstrecke/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@datenstrecke/ui/components/radio-group";
 
 export type Way = "example" | "empty" | "git";
 type Example = Exclude<Template, "empty">;

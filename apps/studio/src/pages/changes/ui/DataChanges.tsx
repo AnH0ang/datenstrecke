@@ -12,10 +12,10 @@ import { useAllowed } from "@/entities/session";
 import { BuildButton } from "@/features/build-start";
 import { type DataChangeListOutput, dataChangeListOptions, errorText } from "@/shared/api";
 import { Ago, Hint, Loaded, Name, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Spinner } from "@/shared/ui/spinner";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 import { ComparisonSheet, RowsChanged } from "@/widgets/snapshot-comparison";
 
 type Change = DataChangeListOutput["changes"][number];

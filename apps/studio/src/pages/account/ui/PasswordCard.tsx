@@ -6,10 +6,17 @@ import { toast } from "sonner";
 
 import { errorCode, errorText, passwordChangeMutation } from "@/shared/api";
 import { Form, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 export function PasswordCard() {
   const [open, setOpen] = useState(false);

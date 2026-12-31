@@ -8,8 +8,15 @@ import { useState } from "react";
 import { useEnvironment } from "@/entities/environment";
 import { reportListOptions } from "@/shared/api";
 import { ActionButton, EmptyState, Loaded, MarkdownLine, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/shared/ui/item";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@datenstrecke/ui/components/item";
 
 import { NewReport } from "./NewReport";
 

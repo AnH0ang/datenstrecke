@@ -3,9 +3,9 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import { IconButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Label } from "@datenstrecke/ui/components/label";
 
 import type { Reference } from "../model/spec";
 

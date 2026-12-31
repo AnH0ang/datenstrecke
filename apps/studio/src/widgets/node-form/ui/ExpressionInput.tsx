@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import { cn } from "cn";
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from "react";
 
-import { Textarea } from "@/shared/ui/textarea";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 import type { ColumnInfo } from "../model/context";
 import { FUNCTIONS, type SqlFunction } from "../model/functions";

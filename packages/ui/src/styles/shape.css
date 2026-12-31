@@ -34,15 +34,3 @@
 [data-density="compact"] {
   --spacing: 0.21875rem;
 }
-
-/* What is laid out in pixels, such as the cards of a flow, keeps its text and its room, or they would not fit. */
-@utility in-pixels {
-  --spacing: 4px;
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 16px;
-  --text-lg: 18px;
-}
-.react-flow__viewport {
-  @apply in-pixels;
-}

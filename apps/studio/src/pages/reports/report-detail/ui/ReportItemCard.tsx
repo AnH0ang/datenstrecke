@@ -10,11 +10,17 @@ import { useEnvironment } from "@/entities/environment";
 import { ProjectMarkdown } from "@/entities/flow";
 import { listingRead, type ReportItem } from "@/entities/report";
 import { ago, moment } from "@/shared/lib/format";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { Textarea } from "@/shared/ui/textarea";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card } from "@datenstrecke/ui/components/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 import { chartNote, ChartPlot, PictureMenu, specMissing, specRead, specTitle } from "@/widgets/chart-builder";
 
 import { answerFit, tableNote } from "../model/listing";

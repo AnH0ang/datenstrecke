@@ -7,10 +7,15 @@ import { useEnvironment } from "@/entities/environment";
 import { edgeAdd, type FlowNode, useFlowDocument, useFlowGraph, useOverrides } from "@/entities/flow";
 import { word } from "@/shared/i18n";
 import { shortcutKeys, useCommands } from "@/shared/lib/commands";
-import { Button } from "@/shared/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu";
-import { Kbd } from "@/shared/ui/kbd";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/shared/ui/resizable";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@datenstrecke/ui/components/dropdown-menu";
+import { Kbd } from "@datenstrecke/ui/components/kbd";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@datenstrecke/ui/components/resizable";
 import { SourceEditor } from "@/widgets/code-editor";
 import { PreviewPane, type Trial } from "@/widgets/data-table";
 import { columnsJoin, SamplePicker, useColumnsOf, useSample, useVariables } from "@/widgets/node-form";

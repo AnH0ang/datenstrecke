@@ -10,12 +10,12 @@ import { useEnvironment } from "@/entities/environment";
 import { errorText, packageRemoveMutation } from "@/shared/api";
 import { ActionButton, Confirm, EmptyState, Loaded, Name, Page, PageHeader, StatusBadge } from "@/shared/kit";
 import { useStored } from "@/shared/lib/storage";
-import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/ui/input-group";
-import { Sheet, SheetContent } from "@/shared/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { Badge } from "@datenstrecke/ui/components/badge";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@datenstrecke/ui/components/input-group";
+import { Sheet, SheetContent } from "@datenstrecke/ui/components/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@datenstrecke/ui/components/table";
 
 import { type Package, usePackages } from "../model/packages";
 import { type PackageDraft, PackageForm } from "./PackageForm";

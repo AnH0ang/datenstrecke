@@ -7,9 +7,16 @@ import { reportFile, reportName, reportWrite } from "@/entities/report";
 import { useFileSave } from "@/features/file-save";
 import { Form, required, useAppForm } from "@/shared/form";
 import { Name } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { FieldGroup } from "@/shared/ui/field";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; taken: { name: string }[] };
 

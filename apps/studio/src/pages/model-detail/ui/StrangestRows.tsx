@@ -9,7 +9,7 @@ import { useEnvironment } from "@/entities/environment";
 import { modelStrangestListOptions, type ModelStrangestListOutput, type Version } from "@/shared/api";
 import { EmptyState, Loaded, StatusBadge } from "@/shared/kit";
 import { count, metric } from "@/shared/lib/format";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 import { RowDetails, type RowValues, valueShow } from "@/widgets/evaluation-report";
 
 import { placeOf, reasonsShow, reasonsTell } from "../model/scores";

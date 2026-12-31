@@ -8,7 +8,7 @@ import { useEnvironment } from "@/entities/environment";
 import { modelTreeGetOptions, type Version } from "@/shared/api";
 import { IconButton, Loaded } from "@/shared/kit";
 import { count } from "@/shared/lib/format";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 import { Plot, type Tree, TreeView } from "@/widgets/evaluation-report";
 
 const UNITS: Record<string, string> = {

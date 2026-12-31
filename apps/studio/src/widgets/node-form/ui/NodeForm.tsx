@@ -37,13 +37,13 @@ import {
 import { word } from "@/shared/i18n";
 import { Combobox, EmptyState, IconButton } from "@/shared/kit";
 import { bytes } from "@/shared/lib/format";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/accordion";
-import { Button } from "@/shared/ui/button";
-import { FieldGroup } from "@/shared/ui/field";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { Skeleton } from "@/shared/ui/skeleton";
-import { Switch } from "@/shared/ui/switch";
-import { Textarea } from "@/shared/ui/textarea";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@datenstrecke/ui/components/accordion";
+import { Button } from "@datenstrecke/ui/components/button";
+import { FieldGroup } from "@datenstrecke/ui/components/field";
+import { Popover, PopoverContent, PopoverTrigger } from "@datenstrecke/ui/components/popover";
+import { Skeleton } from "@datenstrecke/ui/components/skeleton";
+import { Switch } from "@datenstrecke/ui/components/switch";
+import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 import { isNumber, isTime, useColumnsOf } from "../model/context";
 import { type FieldProps, TRAINING, UNLABELED, useSteps } from "../model/field";

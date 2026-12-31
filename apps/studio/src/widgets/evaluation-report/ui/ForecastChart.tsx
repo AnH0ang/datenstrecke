@@ -3,7 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts";
 
 import { figure, percent } from "@/shared/lib/format";
-import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
+import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@datenstrecke/ui/components/chart";
 
 import { type ForecastPoint, timeShow } from "../model/forecast";
 import { LINES, short } from "../model/report";

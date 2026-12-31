@@ -8,7 +8,7 @@ import { graphDerive, ProjectMarkdown } from "@/entities/flow";
 import { GuideCard } from "@/features/guide";
 import { flowFileListOptions, projectGetOptions } from "@/shared/api";
 import { Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { CertifiedCard } from "./CertifiedCard";
 import { FlowsCard } from "./FlowsCard";

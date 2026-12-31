@@ -7,8 +7,15 @@ import { toast } from "sonner";
 import { useEnvironment } from "@/entities/environment";
 import { branchCreateMutation, branchListQueryKey, errorText } from "@/shared/api";
 import { Form, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@datenstrecke/ui/components/dialog";
 
 type Props = {
   open: boolean;

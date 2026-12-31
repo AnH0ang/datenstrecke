@@ -5,10 +5,10 @@ import { useEnvironment } from "@/entities/environment";
 import { type Files, isNumber, manifestSet, paramProblem, paramTyped, type Value } from "@/entities/flow";
 import { useManifest } from "@/features/file-save";
 import { type Check, every, Form, identifier, required, useAppForm } from "@/shared/form";
-import { Button } from "@/shared/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/shared/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
 
 export type ParameterDraft = {
   known: boolean;

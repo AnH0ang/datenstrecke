@@ -9,11 +9,11 @@ import { comparisonOptions, type Compared, type Kind, type Rules, RULES, type Si
 import type { ComparisonCreateOutput } from "@/shared/api";
 import { Ago, Loading, Name, Problem, StatusDot, type Tone } from "@/shared/kit";
 import { count, moment, share } from "@/shared/lib/format";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
-import { Spinner } from "@/shared/ui/spinner";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Label } from "@datenstrecke/ui/components/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@datenstrecke/ui/components/sheet";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 
 import { ColumnTable } from "./ColumnTable";
 import { DifferenceRows } from "./DifferenceRows";

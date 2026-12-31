@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { Checkbox } from "@/shared/ui/checkbox";
-import { Label } from "@/shared/ui/label";
+import { Checkbox } from "@datenstrecke/ui/components/checkbox";
+import { Label } from "@datenstrecke/ui/components/label";
 
 import { useFieldContext } from "./contexts";
 

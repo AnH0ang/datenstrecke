@@ -4,8 +4,8 @@ import { XIcon } from "lucide-react";
 
 import { type LabelSearch, labelsKnown, TRUST } from "@/entities/dataset";
 import type { NodeState } from "@/shared/api";
-import { Button } from "@/shared/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 
 type Props = { datasets: NodeState[]; filter: LabelSearch; onFilter: (filter: LabelSearch) => void };
 

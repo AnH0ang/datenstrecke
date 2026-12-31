@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 
 import { columnKind, type Filter, filterReady, OPS, opsOf } from "@/entities/dataset";
 import { Combobox, IconButton } from "@/shared/kit";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { Button } from "@datenstrecke/ui/components/button";
+import { Input } from "@datenstrecke/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
 
 type Props = {
   filters: Filter[];

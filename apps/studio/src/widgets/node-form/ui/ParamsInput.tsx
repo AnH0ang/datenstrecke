@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { SparklesIcon } from "lucide-react";
 
-import { Button } from "@/shared/ui/button";
+import { Button } from "@datenstrecke/ui/components/button";
 
 import { paramsFind } from "../model/address";
 import { useStep } from "../model/step";

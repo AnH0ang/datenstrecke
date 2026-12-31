@@ -19,12 +19,19 @@ import { Form, useAppForm } from "@/shared/form";
 import { ActionButton, Combobox, IconButton, Name } from "@/shared/kit";
 import { brief, metric, percent } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
-import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field";
-import { Input as TextBox } from "@/shared/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { Spinner } from "@/shared/ui/spinner";
+import { Button } from "@datenstrecke/ui/components/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@datenstrecke/ui/components/card";
+import { Field, FieldDescription, FieldLabel } from "@datenstrecke/ui/components/field";
+import { Input as TextBox } from "@datenstrecke/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@datenstrecke/ui/components/select";
+import { Spinner } from "@datenstrecke/ui/components/spinner";
 import { Reasons, reportRead, type RowValues, short } from "@/widgets/evaluation-report";
 
 import {
