@@ -36,7 +36,10 @@ services:
   api:
     image: ${COMPOSE_PROJECT_NAME}-server
     build: .
-    environment: *environment
+    environment:
+      <<: *environment
+      # e2e/studio/test_assistant.py connects a language model at an address where nobody answers.
+      DATENSTRECKE_REACHABLE_NETWORKS: 127.0.0.0/8,::1
 
   # Where e2e/api.py reads the mails that people get.
   mail:

@@ -143,6 +143,7 @@ A captcha doesn't stop a person who wants free computing. Set tight [limits](#li
 
 - **The kernel** of the server, as [above](#run-project-code-in-a-jail).
 - **A bucket for the snapshots.** Steps open it with the identity of the machine, and that identity opens the snapshots of every project. So with `DATENSTRECKE_SANDBOX=on`, a bucket can't be the store: keep the snapshots on a volume. With `auto`, a bucket goes on working, and projects can use that identity.
+- **The disk.** `storage_gb` is checked before a build starts, and a step that runs can write more than that. Watch the free space of the server.
 - **Groups and custom roles.** Groups come from the one identity provider of the installation, and everybody who is signed in can read the list of roles.
 - **Pools.** A project can name every pool, unless you name the ones of its organization under **Limits**.
 

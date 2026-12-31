@@ -10,7 +10,7 @@ from pathlib import Path
 import structlog
 from django.conf import settings
 
-from datenstrecke.integrations.runtime import READY, nothing, process_wait, uv_environment
+from datenstrecke.integrations.runtime import READY, nothing, process_wait, uv_environment, uv_room
 
 logger = structlog.get_logger(__name__)
 
@@ -76,8 +76,8 @@ def cache_clean(names: set[str], *, space: str) -> None:
     """The files of an environment are links into the cache of uv, so the space is free only once it forgets them."""
     if names:
         command = ["uv", "cache", "clean", *sorted(names)]
-        code, printed = process_wait(
-            command, settings.ENVIRONMENTS_DIR, uv_environment(Path(), space), nothing, nothing
-        )
+        # Packages of projects could have left links in the cache of a space, which must lead nowhere either.
+        room = uv_room(space) if space else None
+        code, printed = process_wait(command, Path("/"), uv_environment(Path(), space), nothing, nothing, room=room)
         if code:
             logger.warning("the cache of uv was not cleaned", error=printed[-500:])

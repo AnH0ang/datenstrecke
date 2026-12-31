@@ -467,7 +467,7 @@ msgstr "{0} para {1}"
 msgid "{0} gave you the role {role}. Choose a password to make your account."
 msgstr "{0} te ha dado el rol {role}. Elige una contraseña para crear tu cuenta."
 
-#. placeholder {0}: limits.memory_gb
+#. placeholder {0}: count(limits.memory_gb)
 #: src/pages/instance/ui/LimitTiles.tsx
 msgid "{0} GB of memory for a step"
 msgstr "{0} GB de memoria por paso"

@@ -467,7 +467,7 @@ msgstr "{0} cho {1}"
 msgid "{0} gave you the role {role}. Choose a password to make your account."
 msgstr "{0} đã cấp cho bạn vai trò {role}. Hãy đặt mật khẩu để tạo tài khoản."
 
-#. placeholder {0}: limits.memory_gb
+#. placeholder {0}: count(limits.memory_gb)
 #: src/pages/instance/ui/LimitTiles.tsx
 msgid "{0} GB of memory for a step"
 msgstr "{0} GB bộ nhớ cho một bước"

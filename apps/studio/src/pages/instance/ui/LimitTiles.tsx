@@ -29,7 +29,7 @@ export function LimitTiles({ limits, used }: Props) {
   const each = [
     limits.steps !== null && t`${limits.steps} steps at once`,
     limits.notebooks !== null && t`${limits.notebooks} notebooks at once`,
-    limits.memory_gb !== null && t`${limits.memory_gb} GB of memory for a step`,
+    limits.memory_gb !== null && t`${count(limits.memory_gb)} GB of memory for a step`,
     limits.cpus !== null && t`${limits.cpus} processors for a step`,
     limits.step_minutes !== null && t`${limits.step_minutes} minutes for a step`,
   ].filter(Boolean);

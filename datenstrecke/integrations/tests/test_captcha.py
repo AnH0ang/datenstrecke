@@ -1,9 +1,16 @@
 import httpx
 import pytest
+from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APIClient
 
 from datenstrecke.integrations import captcha
+
+
+@pytest.fixture(autouse=True)
+def nobody_has_tried():
+    """The limits on tries count in the cache of the process, which other tests use as well."""
+    cache.clear()
 
 
 @pytest.fixture

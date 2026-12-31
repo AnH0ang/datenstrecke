@@ -21,7 +21,12 @@ def root(settings, tmp_path, monkeypatch):
 def cleaned(root, monkeypatch):
     """What uv is told to forget."""
     commands = []
-    monkeypatch.setattr(environments, "process_wait", lambda command, *_: commands.append(command[3:]) or (0, ""))
+
+    def ran(command, *_, **options):
+        commands.append(command[3:])
+        return 0, ""
+
+    monkeypatch.setattr(environments, "process_wait", ran)
     return commands
 
 
