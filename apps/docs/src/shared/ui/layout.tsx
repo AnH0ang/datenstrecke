@@ -16,6 +16,14 @@ const GitHub = () => (
   </Button>
 );
 
+/** Stands where Fumadocs has its switch for the theme, because that place is the same at every width. */
+const HeaderButtons = () => (
+  <div className="flex items-center gap-1">
+    <GitHub />
+    <ThemeButton />
+  </div>
+);
+
 /** The header, which is the same on every page. */
 export const layout = {
   nav: {
@@ -26,6 +34,5 @@ export const layout = {
       </>
     ),
   },
-  links: [{ type: "custom", secondary: true, children: <GitHub /> }],
-  slots: { searchTrigger: { sm: SearchButton, full: SearchField }, themeSwitch: ThemeButton },
+  slots: { searchTrigger: { sm: SearchButton, full: SearchField }, themeSwitch: HeaderButtons },
 } satisfies BaseLayoutProps & { slots: unknown };

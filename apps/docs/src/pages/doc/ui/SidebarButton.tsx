@@ -16,10 +16,10 @@ export const sidebar = {
   provider: SidebarProvider,
   root: Sidebar,
   trigger: ({ className, ...props }: ComponentProps<"button">) => (
-    <SidebarTrigger {...props} className={cn(className, BUTTON)} />
+    <SidebarTrigger {...props} className={cn(className, BUTTON, "bg-transparent")} />
   ),
   collapseTrigger: ({ className, ...props }: ComponentProps<"button">) => (
-    <SidebarCollapseTrigger {...props} className={cn(className, BUTTON)} />
+    <SidebarCollapseTrigger {...props} className={cn(className, BUTTON, "bg-transparent")} />
   ),
   useSidebar,
 };
