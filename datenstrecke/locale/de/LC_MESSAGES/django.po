@@ -268,6 +268,11 @@ msgstr "Der Assistent ist gerade mit anderen beschäftigt. Versuchen Sie es glei
 msgid "No answer within {patience} seconds"
 msgstr "Keine Antwort innerhalb von {patience} Sekunden"
 
+#: datenstrecke/assistant/services/language_models.py
+#, python-brace-format
+msgid "The installation provides {name}, so no project can delete it"
+msgstr "Die Installation stellt {name} bereit, daher kann kein Projekt es löschen"
+
 #: datenstrecke/authentication/apis/passwords.py
 msgid "A token cannot change the password"
 msgstr "Ein Token kann das Passwort nicht ändern"

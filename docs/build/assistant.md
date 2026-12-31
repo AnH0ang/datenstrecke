@@ -5,7 +5,7 @@ description: "Connect a language model of your choice, and let it explain a flow
 
 The assistant is a chat beside the canvas. You describe what a flow should do, and it adds, changes, and connects datasets and transforms while you watch.
 It also says why a build failed, answers questions about the data, and drafts descriptions, checks, and flow tests.
-It uses a language model that you connect yourself, from a provider or on a server of your own.
+It uses a language model that you connect yourself, from a provider or on a server of your own, or one that your installation provides.
 
 ![The Flow page with the assistant on the right: a question, the steps of the answer, and a list of the changes with an Undo button](../images/assistant.png)
 
@@ -15,6 +15,8 @@ It uses a language model that you connect yourself, from a provider or on a serv
 - To connect a model, you need `connection:write`, which `admin` has.
 
 ## Connect a model
+
+An installation can [provide models](../self-hosting/configuration.md#provide-models-to-every-project) to every project. If the assistant already answers, you don't need to connect one.
 
 1. Go to **Settings** > **Assistant**.
 1. Click **Connect a model**.
@@ -32,7 +34,9 @@ It uses a language model that you connect yourself, from a provider or on a serv
 The test asks the model to use a tool, because the assistant can't work without that. If the test fails, the table says why.
 How good the answers are depends on the model. Small models often use tools in the wrong way.
 
-A project can have several models. You choose one below the message field.
+A project can have several models. You choose one below the message field, also in the middle of a chat.
+
+A model that the installation provides says so in the table. You can test it, but not change or delete it. If you connect a model with the same name, your project uses that one instead.
 
 ## Ask for a change
 

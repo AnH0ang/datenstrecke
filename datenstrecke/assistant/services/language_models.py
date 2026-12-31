@@ -6,10 +6,12 @@ from typing import Any
 import structlog
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext_noop as _
 
 from datenstrecke.assistant.models import LanguageModel
 from datenstrecke.assistant.providers import BaseProvider
 from datenstrecke.assistant.selectors import provider_get
+from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.models import Project
 
 logger = structlog.get_logger(__name__)
@@ -39,6 +41,9 @@ def language_model_set(
 
 @transaction.atomic
 def language_model_delete(*, language_model: LanguageModel) -> None:
+    if language_model.provided:
+        message = _("The installation provides {name}, so no project can delete it")
+        raise ApplicationError(message, code="provided_model", values={"name": language_model.name})
     language_model.delete()
 
 
@@ -49,11 +54,12 @@ class LanguageModelTest:
 
 
 def language_model_test(*, language_model: LanguageModel) -> LanguageModelTest:
-    """Ask the model to use a tool, as the assistant does, and remember how it went."""
+    """Ask the model to use a tool, as the assistant does, and remember how it went for a model of the project."""
     provider = provider_get(type=language_model.type, config=language_model.config, secrets=language_model.secrets)
     error = asyncio.run(tool_try(provider))
-    language_model.tested_at, language_model.test_error = timezone.now(), error[:500]
-    language_model.save(update_fields=["tested_at", "test_error", "updated_at"])
+    if not language_model.provided:
+        language_model.tested_at, language_model.test_error = timezone.now(), error[:500]
+        language_model.save(update_fields=["tested_at", "test_error", "updated_at"])
     logger.info("language model tested", project=language_model.project.slug, name=language_model.name, ok=not error)
     return LanguageModelTest(ok=not error, error=error)
 

@@ -27,6 +27,11 @@ class LanguageModel(BaseModel):
         constraints = [models.UniqueConstraint(fields=["project", "name"], name="language_model_name")]
 
     @property
+    def provided(self) -> bool:
+        """Whether the installation provides it to every project. Such a one is in no table."""
+        return self._state.adding
+
+    @property
     def secret_names(self) -> list[str]:
         """The secrets that are set. Their values can never be read back."""
         return sorted(self.secrets)

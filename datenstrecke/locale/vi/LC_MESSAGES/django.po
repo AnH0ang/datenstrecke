@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:12+0000\n"
+"POT-Creation-Date: 2026-12-30 19:01+0000\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -268,6 +268,11 @@ msgstr "Trợ lý đang bận với người khác. Hãy thử lại sau giây l
 msgid "No answer within {patience} seconds"
 msgstr "Không có trả lời trong {patience} giây"
 
+#: datenstrecke/assistant/services/language_models.py
+#, python-brace-format
+msgid "The installation provides {name}, so no project can delete it"
+msgstr "Bản cài đặt cung cấp {name}, nên không dự án nào xóa được"
+
 #: datenstrecke/authentication/apis/passwords.py
 msgid "A token cannot change the password"
 msgstr "Token không thể đổi mật khẩu"
@@ -292,6 +297,10 @@ msgstr "Địa chỉ email hoặc mật khẩu không đúng"
 #: datenstrecke/authentication/apis/tokens.py
 msgid "A token cannot create tokens"
 msgstr "Token không thể tạo token"
+
+#: datenstrecke/authentication/apis/usage.py
+msgid "A token cannot agree for a person"
+msgstr "Token không thể đồng ý thay cho một người"
 
 #: datenstrecke/authentication/forms.py
 msgid "Too many attempts. Try again later."

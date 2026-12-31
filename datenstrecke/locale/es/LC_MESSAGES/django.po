@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:12+0000\n"
+"POT-Creation-Date: 2026-12-30 19:01+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -268,6 +268,11 @@ msgstr "El asistente está ocupado con otras personas. Inténtalo de nuevo en un
 msgid "No answer within {patience} seconds"
 msgstr "Sin respuesta en {patience} segundos"
 
+#: datenstrecke/assistant/services/language_models.py
+#, python-brace-format
+msgid "The installation provides {name}, so no project can delete it"
+msgstr "La instalación proporciona {name}, así que ningún proyecto puede eliminarlo"
+
 #: datenstrecke/authentication/apis/passwords.py
 msgid "A token cannot change the password"
 msgstr "Un token no puede cambiar la contraseña"
@@ -292,6 +297,10 @@ msgstr "La dirección de correo o la contraseña es incorrecta"
 #: datenstrecke/authentication/apis/tokens.py
 msgid "A token cannot create tokens"
 msgstr "Un token no puede crear tokens"
+
+#: datenstrecke/authentication/apis/usage.py
+msgid "A token cannot agree for a person"
+msgstr "Un token no puede dar su consentimiento en nombre de una persona"
 
 #: datenstrecke/authentication/forms.py
 msgid "Too many attempts. Try again later."

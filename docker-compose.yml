@@ -93,6 +93,13 @@ services:
 
   api:
     <<: *server
+    # The key of the assistant goes to nobody else. The workers run the code of projects.
+    environment:
+      <<: *environment
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
+      ASSISTANT_OPTIONS: ${ASSISTANT_OPTIONS:-}
+      ASSISTANT_MODELS: ${ASSISTANT_MODELS:-}
+      ASSISTANT_SEES_ROWS: ${ASSISTANT_SEES_ROWS:-false}
     depends_on:
       <<: *after-migrate
     healthcheck:

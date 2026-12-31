@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, ClassVar, Literal
 
 from pydantic import Field
 
@@ -11,6 +11,8 @@ if TYPE_CHECKING:
 
 class OpenAICompatible(BaseProvider):
     """OpenAI, and everything that speaks its Chat Completions API: Azure, OpenRouter, Ollama, vLLM and more."""
+
+    home: ClassVar[str] = "https://api.openai.com/v1"
 
     type: Literal["openai"] = "openai"
     base_url: str = Field(min_length=1)
