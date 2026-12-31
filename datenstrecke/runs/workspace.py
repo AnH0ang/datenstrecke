@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, replace
 import polars as pl
 
 from datenstrecke.connections.types.empty import EmptyAnswer
+from datenstrecke.connections.types.service import BaseServiceConnection
 from datenstrecke.core.exceptions import StepError
 from datenstrecke.core.expressions import Context, Frames
 from datenstrecke.core.hashing import short
@@ -46,8 +47,10 @@ class Workspace:
     def snapshot_asked(self, dataset: str) -> Manifest | None:
         """What a web service answered to the same request before. It counts its requests, so nobody asks twice."""
         spec, manifest = self.project.datasets[dataset], self.snapshot(dataset)
-        same = spec.request and manifest and manifest.output and manifest.parts.definition == short(spec.place)
-        return manifest if same else None
+        service = isinstance(self.context.connections.get(spec.connection or ""), BaseServiceConnection)
+        if not (spec.request or service) or not manifest or not manifest.output:
+            return None
+        return manifest if manifest.parts.definition == short(spec.place) else None
 
     def columns_expected(self, dataset: str) -> pl.Schema:
         """What a dataset should look like when its source shows no rows: as its last snapshot, and as its contract."""

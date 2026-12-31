@@ -6,7 +6,7 @@ from base64 import b64encode
 from dataclasses import dataclass, field
 from functools import cache
 from threading import Lock
-from typing import Any
+from typing import Any, ClassVar
 from urllib.parse import quote_plus
 
 import httpx
@@ -17,11 +17,15 @@ from datenstrecke.core.exceptions import DefinitionError
 SPARE = 30
 """Seconds before its end at which a token is no longer used, because a question takes time as well."""
 
+type Way = tuple[dict[str, str], dict[str, str]]
+"""A form that asks for a token, and the headers that go with it."""
+
 
 @dataclass
 class TokenSource:
     """Asks for a token when one is needed. It is only kept here, in the memory of the process."""
 
+    advice: ClassVar[str] = "Check the ID and the secret of the client, and the scope"
     address: str
     client: str
     secret: str = field(repr=False)
@@ -60,16 +64,22 @@ class TokenSource:
         self.token, self.until = token.strip(), time.monotonic() + max(seconds - SPARE, seconds / 2)
         self.issued.append(self.token)
 
-    def ask(self) -> httpx.Response:
+    def ways(self) -> list[Way]:
         """With the sign-in in the header, as the standard wants it, or else in the form, as some services do."""
         form = {"grant_type": "client_credentials", **({"scope": self.scope} if self.scope else {})}
+        own = {"client_id": self.client, "client_secret": self.secret}
+        return [(form, {"Authorization": f"Basic {self.pair}"}), ({**form, **own}, {})]
+
+    def ask(self) -> httpx.Response:
+        """The answer to the first way that is not refused, or else to the last one."""
+        first, *others = self.ways()
         # Another address never gets the secret, so a redirect is not followed.
         with httpx.Client(timeout=self.timeout, follow_redirects=False) as client:
             try:
-                answer = client.post(self.address, data=form, headers={"Authorization": f"Basic {self.pair}"})
-                if answer.status_code in (400, 401):
-                    own = {"client_id": self.client, "client_secret": self.secret}
-                    answer = client.post(self.address, data={**form, **own})
+                answer = client.post(self.address, data=first[0], headers=first[1])
+                for form, headers in others:
+                    if answer.status_code in (400, 401):
+                        answer = client.post(self.address, data=form, headers=headers)
             except httpx.TransportError as error:
                 raise ConnectionError(f"{self.address}: {error or type(error).__name__}") from None
         if answer.status_code == 429 or answer.status_code >= 500:
@@ -82,8 +92,8 @@ class TokenSource:
         if answer.is_redirect:
             return f"{told}. Enter the address that it leads to as the address of the token"
         text = ": ".join([told, *(str(body[name]) for name in ("error", "error_description") if name in body)])
-        text = blanked(text, [self.secret, self.pair])
-        return f"{text[:300]}. It gave no token. Check the ID and the secret of the client, and the scope"
+        text = blanked(text, [self.secret, self.pair, *self.issued])
+        return f"{text[:300]}. It gave no token. {self.advice}"
 
 
 @cache

@@ -27,6 +27,7 @@ pytestmark = pytest.mark.xdist_group("bikeshare")
 ACCOUNTS = {
     *("Azure", "Gcs", "S3", "Database.password"),
     *("BigQuery", "Databricks", "Iceberg", "MySql", "Oracle", "Snowflake", "SqlServer"),
+    *("GoogleSheets", "HubSpot", "SharePoint"),
     *("Rest", "Sftp", "WebDav", "Place.request", "Place.dataset"),
     *(f"BaseTunneledConnection.ssh_{name}" for name in ("host", "port", "user", "host_key", "password")),
     *(f"BaseTunneledConnection.ssh_{name}" for name in ("private_key", "private_key_passphrase")),

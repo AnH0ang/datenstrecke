@@ -42,7 +42,7 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `connection` | string | | The [connection](../manage/connections.md) that the dataset lives in, which makes it external. |
 | `dataset` | string | | To read: a dataset that another project shares, as `PROJECT/DATASET`. See [Datasets of other projects](#datasets-of-other-projects). |
 | `path` | string | | A file. To read, also a folder or a pattern such as `events/*.parquet`. |
-| `table` | string | | A table of a database, or of an Iceberg catalog as `namespace.name`. |
+| `table` | string | | A table of a database, or of an Iceberg catalog as `namespace.name`. In Google Sheets a tab, and in HubSpot an object such as `contacts`. |
 | `query` | string | | To read: a query that runs in the database. |
 | `request` | mapping | | To read: what to ask a web service for. See [Web services](#web-services). |
 | `format` | string | | The [file format](file-formats.md). Inferred from the file extension if you leave it out. |
@@ -180,7 +180,7 @@ A dataset that is read from files is stale when a file that matches the path is 
 
 A dataset that is read from an Iceberg catalog is stale when its table has a new snapshot or other columns.
 
-A dataset that is read from a database or a web service is read once per build. Because datenstrecke can't see whether a table changed, `refresh` decides:
+A dataset that is read from a database, a web service, Google Sheets, or HubSpot is read once per build. Because datenstrecke can't see whether a table changed, `refresh` decides:
 
 | Value | The dataset is stale |
 | --- | --- |
@@ -309,6 +309,7 @@ The `mode` field says what happens to data that is already there. The modes depe
 | --- | --- |
 | A file | `replace` |
 | A Delta table, or a table of an Iceberg catalog | `replace`, `append`, and `merge`. A merge updates the rows with a matching key and inserts the others. |
+| A tab in Google Sheets | `replace` and `append`. See [`google_sheets`](connections.md#google_sheets). |
 | A database table | `replace`, `append`, and `merge`. See [Merging into a table](connections.md#merging-into-a-table) for how each database does it, and for the one that can't. |
 
 With `append` or `merge`, the place holds more than the rows of the last build, and a snapshot holds one build.

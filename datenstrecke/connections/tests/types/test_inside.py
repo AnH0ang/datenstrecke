@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from datenstrecke.connections.types import Place
 from datenstrecke.connections.types.inside import leaves
 from datenstrecke.connections.types.local import Local
+from datenstrecke.connections.types.sharepoint import SharePoint
 from datenstrecke.connections.types.webdav import WebDav
 from datenstrecke.core.exceptions import DefinitionError
 
@@ -45,6 +46,8 @@ def test_a_path_cannot_leave_in_any_spelling(path, tmp_path):
 def test_neither_can_the_folder_of_a_connection(path):
     with pytest.raises(ValidationError, match="must stay inside the address"):
         WebDav(url="https://cloud.example.com/dav", root=path)
+    with pytest.raises(ValidationError, match="must stay inside the library"):
+        SharePoint(site="https://contoso.sharepoint.com", tenant="contoso.com", client_id="etl", root=path)
 
 
 @pytest.mark.parametrize(

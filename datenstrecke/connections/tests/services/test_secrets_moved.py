@@ -25,6 +25,18 @@ OAUTH = {
 }
 SNOWFLAKE = {"type": "snowflake", "account": "acme-one", "database": "SHOP", "user": "etl", "password": "hush"}
 ICEBERG = {"type": "iceberg", "uri": "https://catalog.example.com", "credential": "id:hush"}
+SHAREPOINT = {
+    "type": "sharepoint",
+    "site": "https://contoso.sharepoint.com/sites/Finance",
+    "tenant": "contoso.com",
+    "client_id": "etl",
+    "client_secret": "hush",
+}
+SHEETS = {
+    "type": "google_sheets",
+    "spreadsheet": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms",
+    "service_account_key": "hush",
+}
 DATABRICKS = {
     "type": "databricks",
     "host": "dbc.example.com",
@@ -76,6 +88,8 @@ def without_secrets(given: dict[str, Any]) -> dict[str, Any]:
         (SNOWFLAKE, {"account": "evil"}),
         (ICEBERG, {"token_url": "https://evil.example.com"}),
         (DATABRICKS, {"host": "evil"}),
+        # Whoever owns another directory sees who tries to sign in there.
+        (SHAREPOINT, {"tenant": "evil.example.com"}),
     ],
 )
 def test_a_secret_goes_to_no_other_place_than_it_was_given_for(shop, lent, given, changed):
@@ -103,6 +117,12 @@ def test_a_secret_goes_to_no_other_place_than_it_was_given_for(shop, lent, given
         (S3, {"bucket": "lake/raw"}),
         (SFTP, {"root": "/exports"}),
         (SNOWFLAKE, {"warehouse": "BIG", "role": "ETL"}),
+        # Google and Microsoft get them, whatever is read there.
+        (
+            SHEETS,
+            {"spreadsheet": "https://docs.google.com/spreadsheets/d/2BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit"},
+        ),
+        (SHAREPOINT, {"site": "https://contoso.sharepoint.com/sites/Sales", "library": "Reports", "root": "2026"}),
     ],
 )
 def test_what_leads_to_the_same_place_keeps_them(shop, given, changed):

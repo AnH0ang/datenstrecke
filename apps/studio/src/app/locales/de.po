@@ -3724,6 +3724,10 @@ msgstr "Gebaut in"
 msgid "built in, runs the triggers"
 msgstr "eingebaut, führt die Trigger aus"
 
+#: src/widgets/connection-form/model/connection-types.ts
+msgid "Business applications"
+msgstr "Geschäftsanwendungen"
+
 #. placeholder {0}: textOf(inner.names)
 #: src/widgets/node-form/model/ops.ts
 msgid "by {0}"
@@ -13752,6 +13756,10 @@ msgstr "Geteilte Verbindungen"
 #: src/widgets/node-form/ui/SharingFields.tsx
 msgid "Shared with"
 msgstr "Geteilt mit"
+
+#: src/widgets/connection-form/model/connection-types.ts
+msgid "SharePoint or OneDrive"
+msgstr "SharePoint oder OneDrive"
 
 #: src/pages/reports/report-detail/model/listing.ts
 msgid "shares"

@@ -5,13 +5,13 @@ import shutil
 from abc import ABC
 from collections.abc import Mapping
 from pathlib import Path
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory, mkdtemp
 from typing import Any
 
 import polars as pl
 
 from datenstrecke.connections.types.files import BaseFileConnection
-from datenstrecke.connections.types.formats import format_of
+from datenstrecke.connections.types.formats import Format, Options, Storage, format_of
 from datenstrecke.connections.types.local import Local
 from datenstrecke.connections.types.place import Place
 from datenstrecke.core.exceptions import DefinitionError
@@ -62,6 +62,12 @@ class BaseFetchedConnection(BaseFileConnection, ABC):
     def sink(self, frame: pl.LazyFrame, place: Place) -> None:
         self.single(place)
         super().sink(frame, place)
+
+    def put(self, frame: pl.LazyFrame, path: str, found: Format, options: Options) -> None:
+        """Straight to its name. The server puts it there when it is complete, and links to the file go on working."""
+        with TemporaryDirectory(prefix="datenstrecke-") as folder:
+            found.sink(frame, f"{folder}/rows", options, Storage())
+            self.filesystem()[0].put_file(f"{folder}/rows", path)
 
     def single(self, place: Place) -> None:
         if not place.path:

@@ -1,6 +1,6 @@
 ---
 title: "Connections"
-description: "Connect a project to buckets, servers, web services, databases, warehouses, and Iceberg catalogs. A dataset uses a connection by name, and each name leads somewhere else in prod and on branches."
+description: "Connect a project to buckets, SharePoint, servers, Google Sheets, HubSpot, web services, databases, warehouses, and Iceberg catalogs. A dataset uses a connection by name, and each name leads somewhere else in prod and on branches."
 ---
 
 A connection is a name for a place where data lives: a bucket, a web service, a database, a warehouse, an Iceberg catalog, or a folder.
@@ -44,8 +44,11 @@ To check a binding later, click the **Actions** button of the connection, and th
 | **Amazon S3 or compatible** | `s3` | Files in a bucket of Amazon S3 or of a store that speaks its protocol. |
 | **Google Cloud Storage** | `gcs` | Files in a bucket. |
 | **Azure Blob Storage** | `azure` | Files in a container of Blob Storage or Data Lake Storage. |
+| **SharePoint or OneDrive** | `sharepoint` | Files in a document library of SharePoint, or in OneDrive for work or school. |
 | **Nextcloud or WebDAV** | `webdav` | Files in Nextcloud, ownCloud, or on another server that speaks WebDAV. |
 | **SFTP server** | `sftp` | Files on a server that is reached over SSH. |
+| **Google Sheets** | `google_sheets` | The tabs of a spreadsheet. |
+| **HubSpot** | `hubspot` | Contacts, companies, deals, and other objects of the CRM. It only reads. |
 | **REST API or files on the web** | `rest` | The answers of a web service in JSON or CSV, and files that have an address. It only reads. |
 | **MySQL or MariaDB** | `mysql` | Tables and queries. |
 | **Microsoft SQL Server** | `sqlserver` | Tables and queries of SQL Server or Azure SQL. |
@@ -59,11 +62,17 @@ To check a binding later, click the **Actions** button of the connection, and th
 
 For the fields of each type, see the [connection reference](../reference/connections.md).
 
+SharePoint, Google Sheets, and HubSpot let nobody in without a key that you make there first. The reference has the steps, with the smallest permissions that are enough:
+
+- [Let an app into SharePoint](../reference/connections.md#let-an-app-into-sharepoint)
+- [Let a service account into a spreadsheet](../reference/connections.md#let-a-service-account-into-a-spreadsheet)
+- [Get a service key of HubSpot](../reference/connections.md#get-a-service-key-of-hubspot)
+
 If a database is in a private network, enter an **SSH server** in its connection. The builds then reach it [through that server](../reference/connections.md#behind-an-ssh-server).
 
 ## Use a connection in a flow
 
-A dataset with a `connection` is external. Besides the connection, it names a `path`, a `table`, a `query`, or a `request`:
+A dataset with a `connection` is external. Besides the connection, it names a `path`, a `table`, a `query`, or a `request`. In Google Sheets, a table is a tab, and in HubSpot an object such as `contacts`:
 
 ```yaml title="flows/model.yaml"
 datasets:

@@ -16,7 +16,7 @@ from datenstrecke.connections.services import (
     shared_connection_set,
     shared_connection_test,
 )
-from datenstrecke.connections.tests.types import dav_server, sftp_server
+from datenstrecke.connections.tests.types import account, dav_server, library, sftp_server, spreadsheet
 from datenstrecke.connections.tests.types.web_service import serving
 from datenstrecke.connections.types import BaseConnection
 from datenstrecke.integrations.runtime import process_environment
@@ -87,10 +87,38 @@ def webdav(tmp_path: Path) -> Generator[dict[str, Any]]:
         yield {"type": "webdav", "url": cloud.url, "user": "etl", "password": SECRET}
 
 
+@pytest.fixture
+def sharepoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[dict[str, Any]]:
+    (tmp_path / "library").mkdir()
+    (tmp_path / "library/orders.csv").write_text("id\n1\n")
+    with library.opened(tmp_path / "library", monkeypatch) as found:
+        found.secret = SECRET
+        app = {"tenant": "contoso.com", "client_id": "etl", "client_secret": SECRET}
+        yield {"type": "sharepoint", "site": library.SITE, **app}
+
+
+@pytest.fixture
+def google_sheets(monkeypatch: pytest.MonkeyPatch) -> Generator[dict[str, Any]]:
+    with spreadsheet.opened(monkeypatch) as found:
+        found.put("Orders", ["id"], [1])
+        key = spreadsheet.key_file(private_key_id=SECRET)
+        yield {"type": "google_sheets", "spreadsheet": spreadsheet.ID, "service_account_key": key}
+
+
+@pytest.fixture
+def hubspot(monkeypatch: pytest.MonkeyPatch) -> Generator[dict[str, Any]]:
+    with account.opened(monkeypatch) as found:
+        found.token, found.records = SECRET, {"0-1": [{"email": "anna@example.com"}]}
+        yield {"type": "hubspot", "token": SECRET}
+
+
 PLACES = {
     "oauth": ("request: {path: orders}", "request: {path: broken}"),
     "tunnel": ("query: SELECT 1 AS id", "query: SELECT nothing"),
     "webdav": ("path: orders.csv", "path: broken.csv"),
+    "sharepoint": ("path: orders.csv", "path: broken.csv"),
+    "google_sheets": ("table: Orders", "table: Broken"),
+    "hubspot": ("table: contacts", "table: broken"),
 }
 """Something that is there, and something that is not."""
 
@@ -152,7 +180,8 @@ def test_no_secret_is_shown_or_written_down(server: Path, shop, owner, client_of
     everything = "\n".join(seen)
     assert "partner" in everything
     pairs = {b64encode(f"{given.get('user', 'etl')}:{secret}".encode()).decode() for secret in hidden}
-    assert [secret for secret in {*hidden, *pairs, TOKEN} if secret in everything] == []
+    assert [secret for secret in {*hidden, *pairs, SECRET, TOKEN} if secret in everything] == []
+    assert "PRIVATE KEY" not in everything
 
 
 def test_a_secret_reaches_no_connection_but_its_own(shop, monkeypatch):

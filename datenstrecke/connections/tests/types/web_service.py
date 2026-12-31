@@ -49,7 +49,7 @@ def serving() -> Generator[Service]:
             if self.command != "HEAD":
                 self.wfile.write(content)
 
-        do_HEAD = do_POST = do_GET
+        do_HEAD = do_POST = do_PUT = do_GET
 
         def log_message(self, *_: Any) -> None: ...
 
