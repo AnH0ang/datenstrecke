@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.7.0](https://github.com/AnH0ang/datenstrecke/compare/v0.6.0...v0.7.0) (2026-12-31)
+
+
+### Features
+
+* Always offer sign-up and a new password, with a link by mail ([#134](https://github.com/AnH0ang/datenstrecke/issues/134)) ([8923598](https://github.com/AnH0ang/datenstrecke/commit/892359807a409290a1bb2b766f19f2359e0ff9f5))
+* Arrange reports by dragging, and let readers filter them ([#138](https://github.com/AnH0ang/datenstrecke/issues/138)) ([392dc8e](https://github.com/AnH0ang/datenstrecke/commit/392dc8e6beaabee6297d74d521074b126b71e792))
+* Follow with PostHog how people use an installation, if they agree ([#147](https://github.com/AnH0ang/datenstrecke/issues/147)) ([ed6b608](https://github.com/AnH0ang/datenstrecke/commit/ed6b608a10d79501a30ff28b3ca8ff309741a1aa))
+* Give the top bar one path, and build from the canvas ([#142](https://github.com/AnH0ang/datenstrecke/issues/142)) ([ba1dd40](https://github.com/AnH0ang/datenstrecke/commit/ba1dd404d529ef491153ac5576ad8118b220b766))
+* Make a blue dachshund the icon ([#141](https://github.com/AnH0ang/datenstrecke/issues/141)) ([e82c39a](https://github.com/AnH0ang/datenstrecke/commit/e82c39a3925f09a500865bec322a6e650d70e9a5))
+* Provide language models to every project through environment variables ([#145](https://github.com/AnH0ang/datenstrecke/issues/145)) ([ec351bb](https://github.com/AnH0ang/datenstrecke/commit/ec351bb41847e2877fc2f09d84217bed54ed360f))
+* Report errors of the server and the Studio to Sentry ([#148](https://github.com/AnH0ang/datenstrecke/issues/148)) ([230d196](https://github.com/AnH0ang/datenstrecke/commit/230d196645e6a9bdb7d0980698241233b5c23445))
+* Run a small language model for the assistant with just dev --ollama ([#64](https://github.com/AnH0ang/datenstrecke/issues/64)) ([bded8fb](https://github.com/AnH0ang/datenstrecke/commit/bded8fbf598ae17944556df41dc3fe5e7fdea267))
+* Serve the website and documentation at datenstrecke.com ([#151](https://github.com/AnH0ang/datenstrecke/issues/151)) ([d00601c](https://github.com/AnH0ang/datenstrecke/commit/d00601caf3b3bf9cc9b6b49a65d7c7f99c54f6a4))
+* Speak German in the Studio and in the errors of the API ([#115](https://github.com/AnH0ang/datenstrecke/issues/115)) ([f836436](https://github.com/AnH0ang/datenstrecke/commit/f836436b1dc638bdcef697af1f32c276656d765c))
+* Speak Spanish and Vietnamese in the Studio and in the errors of the API ([#146](https://github.com/AnH0ang/datenstrecke/issues/146)) ([90cf104](https://github.com/AnH0ang/datenstrecke/commit/90cf10402a3bb077f324d707690457938f47e562))
+
+
+### Bug Fixes
+
+* Name the spam folder, and reword the mail to sign up ([#140](https://github.com/AnH0ang/datenstrecke/issues/140)) ([f05f48e](https://github.com/AnH0ang/datenstrecke/commit/f05f48ec0bd05df2d3f3ceac72e52df32604f61c))
+* Offer the members of a project when somebody adds a member ([#152](https://github.com/AnH0ang/datenstrecke/issues/152)) ([2cd4f68](https://github.com/AnH0ang/datenstrecke/commit/2cd4f68df274acfe2698d9598f7af8c91442f589))
+
+
+### Reverts
+
+* Remove the small language model of just dev --ollama ([#143](https://github.com/AnH0ang/datenstrecke/issues/143)) ([87bc0be](https://github.com/AnH0ang/datenstrecke/commit/87bc0beefcc8521039804250df5b4d20452358b4))
+* Remove the small language model of just dev --ollama ([#64](https://github.com/AnH0ang/datenstrecke/issues/64)) ([87bc0be](https://github.com/AnH0ang/datenstrecke/commit/87bc0beefcc8521039804250df5b4d20452358b4))
+
 ## [0.6.0](https://github.com/AnH0ang/datenstrecke/compare/v0.5.0...v0.6.0) (2026-12-30)
 
 
