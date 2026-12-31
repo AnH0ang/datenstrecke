@@ -15,6 +15,7 @@ import { Route as R404RouteImport } from './routes/404'
 import { Route as DocsRouteRouteImport } from './routes/docs/route'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as OpenapiDotjsonRouteImport } from './routes/openapi[.]json'
 import { Route as SearchDotjsonRouteImport } from './routes/search[.]json'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as Char123Char125DotjsonRouteImport } from './routes/{$}[.]json'
@@ -53,6 +54,11 @@ const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpenapiDotjsonRoute = OpenapiDotjsonRouteImport.update({
+  id: '/openapi.json',
+  path: '/openapi.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchDotjsonRoute = SearchDotjsonRouteImport.update({
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof R404Route
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/openapi.json': typeof OpenapiDotjsonRoute
   '/search.json': typeof SearchDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/{$}.json': typeof Char123Char125DotjsonRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/404': typeof R404Route
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/openapi.json': typeof OpenapiDotjsonRoute
   '/search.json': typeof SearchDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/{$}.json': typeof Char123Char125DotjsonRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/404': typeof R404Route
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/openapi.json': typeof OpenapiDotjsonRoute
   '/search.json': typeof SearchDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/{$}.json': typeof Char123Char125DotjsonRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/openapi.json'
     | '/search.json'
     | '/sitemap.xml'
     | '/{$}.json'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/openapi.json'
     | '/search.json'
     | '/sitemap.xml'
     | '/{$}.json'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/404'
     | '/llms-full.txt'
     | '/llms.txt'
+    | '/openapi.json'
     | '/search.json'
     | '/sitemap.xml'
     | '/{$}.json'
@@ -216,6 +228,7 @@ export interface RootRouteChildren {
   R404Route: typeof R404Route
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  OpenapiDotjsonRoute: typeof OpenapiDotjsonRoute
   SearchDotjsonRoute: typeof SearchDotjsonRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   Char123Char125DotjsonRoute: typeof Char123Char125DotjsonRoute
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/openapi.json': {
+      id: '/openapi.json'
+      path: '/openapi.json'
+      fullPath: '/openapi.json'
+      preLoaderRoute: typeof OpenapiDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search.json': {
@@ -358,6 +378,7 @@ const rootRouteChildren: RootRouteChildren = {
   R404Route: R404Route,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  OpenapiDotjsonRoute: OpenapiDotjsonRoute,
   SearchDotjsonRoute: SearchDotjsonRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   Char123Char125DotjsonRoute: Char123Char125DotjsonRoute,

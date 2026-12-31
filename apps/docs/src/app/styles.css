@@ -1,6 +1,7 @@
 @import "@datenstrecke/ui/styles.css";
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
+@import "fumadocs-openapi/css/preset.css";
 @import "@fontsource-variable/dm-sans";
 @import "@fontsource-variable/geist-mono";
 

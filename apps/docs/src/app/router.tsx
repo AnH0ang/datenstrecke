@@ -1,5 +1,5 @@
 import { createRouter } from "@tanstack/react-router";
-import { DefaultNotFound } from "fumadocs-ui/layouts/home/not-found";
+import { NotFound } from "@/shared/ui";
 
 import { routeTree } from "./routeTree.gen";
 
@@ -10,6 +10,6 @@ export function getRouter() {
     trailingSlash: "always",
     defaultPreload: "intent",
     scrollRestoration: true,
-    defaultNotFoundComponent: DefaultNotFound,
+    defaultNotFoundComponent: NotFound,
   });
 }

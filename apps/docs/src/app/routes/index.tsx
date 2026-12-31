@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { HomePage } from "@/pages/home";
 import { SITE, siteUrl } from "@/shared/config";
-import { pictureAddress } from "@/shared/source";
+import { pictureAddress } from "@/shared/content";
 
 const title = "datenstrecke: pipelines and models on a canvas, kept in git";
 const description =

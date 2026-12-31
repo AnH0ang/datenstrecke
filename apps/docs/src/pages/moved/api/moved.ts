@@ -7,7 +7,8 @@ import { source } from "@/shared/source";
  */
 export function movedAnswer({ request }: { request: Request }) {
   const page = source.getPage(sitePath(request).split("/").filter(Boolean));
-  if (!page) return new Response(null, { status: 404 });
+  // The pages of the API are newer than the move.
+  if (page?.type !== "docs") return new Response(null, { status: 404 });
   const address = siteUrl(`${page.url}/`);
   const html = `<!doctype html>
 <html lang="en">

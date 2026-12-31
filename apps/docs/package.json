@@ -2,6 +2,9 @@
   "name": "@datenstrecke/docs",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "dev": "vite dev",
     "build": "vite build && node scripts/check-links.ts",
@@ -12,6 +15,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@datenstrecke/api-client": "workspace:*",
     "@datenstrecke/ui": "workspace:*",
     "@fontsource-variable/dm-sans": "catalog:",
     "@fontsource-variable/geist-mono": "catalog:",
@@ -20,13 +24,15 @@
     "cn": "catalog:",
     "fumadocs-core": "^17.0.8",
     "fumadocs-mdx": "^16.1.7",
+    "fumadocs-openapi": "^13.0.3",
     "fumadocs-ui": "^17.0.8",
     "lucide-react": "catalog:",
     "mermaid": "^13.0.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "remark-directive": "^4.0.0",
-    "takumi-js": "^2.24.2"
+    "takumi-js": "^2.24.2",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@datenstrecke/config": "workspace:*",

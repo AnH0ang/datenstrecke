@@ -1,6 +1,7 @@
 ---
 title: "Example projects"
 description: "Three projects with demo data to start from: churn, which is small, bakery, which forecasts sales, and bikeshare, which uses every feature of the engine."
+icon: FolderGit2
 ---
 
 datenstrecke comes with three example projects. All of them create their own demo data, so you can build them right away, and you can change every part of them.

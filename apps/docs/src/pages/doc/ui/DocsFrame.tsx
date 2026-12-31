@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 
 import { layout } from "@/shared/ui";
 
-import type { PageTree } from "../api/page";
+import type { PageTree } from "@/shared/source";
+import { sidebar } from "./SidebarButton";
 
 /** The header and the navigation around every page. */
 export function DocsFrame({ data, children }: { data: PageTree; children: ReactNode }) {
   const { tree } = useFumadocsLoader(data);
   return (
-    <DocsLayout {...layout} nav={{ ...layout.nav, mode: "top" }} tree={tree}>
+    <DocsLayout {...layout} nav={{ ...layout.nav, mode: "top" }} slots={{ ...layout.slots, sidebar }} tree={tree}>
       {children}
     </DocsLayout>
   );

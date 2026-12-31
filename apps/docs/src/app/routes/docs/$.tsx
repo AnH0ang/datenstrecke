@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { DocPage, pageGet } from "@/pages/doc";
+import { DocPage, pageGet, schemaGet } from "@/pages/doc";
 import { SITE, siteUrl } from "@/shared/config";
-import { docsClient } from "@/shared/source";
+import { docsClient } from "@/shared/content";
 
 export const Route = createFileRoute("/docs/$")({
   loader: async ({ params }) => {
     const page = await pageGet(params._splat ?? "");
-    await docsClient.getPage(page.path)?.preload();
+    await (page.kind === "api" ? schemaGet() : docsClient.getPage(page.path)?.preload());
     return page;
   },
   head: ({ loaderData: page }) => ({

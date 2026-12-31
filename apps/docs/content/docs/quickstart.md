@@ -1,6 +1,7 @@
 ---
 title: "Quickstart in the Studio"
 description: "Start the stack, create the example project, and build a flow that trains a churn model."
+icon: MousePointerClick
 ---
 
 This quickstart takes you from an empty computer to a trained model in the Studio, the web app of datenstrecke.
@@ -17,7 +18,7 @@ You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose 5.3 o
 | Memory | 1.6 GB after the start, and 2.3 GB at most while this example is built |
 | Disk | 8 GB, with this example |
 
-## Start the stack
+## 1. Start the stack
 
 1. Run this command in a terminal. On Windows, use a terminal of [WSL](https://learn.microsoft.com/windows/wsl/):
 
@@ -37,7 +38,7 @@ This stack is for your own computer. It answers only there, because its password
 
 :::
 
-## Sign in
+## 2. Sign in
 
 1. In the **E-mail** field, enter `admin@example.com`.
 1. In the **Password** field, enter `datenstrecke`.
@@ -55,7 +56,7 @@ Click **Open the demo**. You get the same project, already being built, with a [
 
 :::
 
-## Create the example project
+## 3. Create the example project
 
 1. Click **See all examples**. If you already have a project, click **New project** on the **Projects** page, and then select **Example**.
 1. Keep **Churn** selected under **Which example**.
@@ -71,7 +72,7 @@ Click **Open the demo**. You get the same project, already being built, with a [
 The Studio creates the project and opens its flow on a new branch named `first-steps`.
 The `main` branch is read-only, so every project opens on a branch where you can start to work.
 
-## Build the flow
+## 4. Build the flow
 
 The canvas shows two flows, `features` and `model`. Each one holds datasets, which are the results, and transforms, which make them. Nothing is built yet, so the datasets that the transforms write are stale: they have no snapshot that matches their definition.
 
@@ -88,7 +89,7 @@ The run page shows each step as it runs. The first build takes about a minute, m
 
 ![The page of a succeeded run with a timeline of its steps and the details of the selected step](images/run-detail.png)
 
-## Look at the results
+## 5. Look at the results
 
 After the run succeeds, look at what it produced:
 
@@ -98,12 +99,12 @@ After the run succeeds, look at what it produced:
 
 ![The Evaluation tab of the churn_model page with a slider for the threshold and the metrics at it, the confusion matrix, and the ROC curve](images/model-evaluation.png)
 
-## Build again
+## 6. Build again
 
 Click **Flow** in the sidebar, and then click **Build** again.
 The button in the plan now reads **Everything is current**, because no definition and no input file changed. This is the central promise of datenstrecke: a build does only the work that is missing.
 
-## Stop the stack
+## 7. Stop the stack
 
 The stack has the name `datenstrecke-local`. These commands work in every folder:
 

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DefaultNotFound } from "fumadocs-ui/layouts/home/not-found";
+import { NotFound } from "@/shared/ui";
 
 /** GitHub Pages shows this page for every unknown address. */
-export const Route = createFileRoute("/404")({ component: DefaultNotFound });
+export const Route = createFileRoute("/404")({ component: NotFound });

@@ -1,23 +1,21 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
-import { getSlugs } from "fumadocs-core/source";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { nitro } from "nitro/vite";
-import { globSync } from "node:fs";
 import { defineConfig, runnerImport } from "vite";
 import { imagetools } from "vite-imagetools";
 
-import { CONTENT, dataAddress, pictureAddress } from "./src/shared/source/addresses.ts";
+import { dataAddress, pictureAddress } from "./src/shared/content/addresses.ts";
 
-const files = globSync("**/*.{md,mdx}", { cwd: CONTENT });
-const pages = files.map((file) => getSlugs(file));
-const { docsLlms } = (
+const { docsLlms, source } = (
   await runnerImport<typeof import("./src/shared/source/source.ts")>("./src/shared/source/source.ts", {
     plugins: [fumadocsMdx()],
     resolve: { tsconfigPaths: true },
   })
 ).module;
+const pages = source.getPages();
+const texts = pages.filter((page) => page.type === "docs");
 
 export default defineConfig({
   // The address on GitHub Pages is https://anh0ang.github.io/datenstrecke/.
@@ -34,10 +32,10 @@ export default defineConfig({
       // Every page becomes a file, and there is no server.
       prerender: { enabled: true, crawlLinks: true },
       pages: [
-        { path: "/docs" },
         { path: "/404", prerender: { autoSubfolderIndex: false } },
         // Where the pages were before they moved to /docs.
-        ...pages.map((slugs) => ({ path: `/${slugs.join("/")}` })),
+        ...texts.map(({ slugs }) => ({ path: `/${slugs.join("/")}` })),
+        ...pages.map(({ url }) => ({ path: url })),
       ],
     }),
     react(),
@@ -46,9 +44,10 @@ export default defineConfig({
     nitro({
       prerender: {
         routes: [
-          ...pages.map(pictureAddress),
-          ...files.map(dataAddress),
+          ...texts.map(({ slugs }) => pictureAddress(slugs)),
+          ...pages.map(({ slugs }) => dataAddress(slugs)),
           "/navigation.json",
+          "/openapi.json",
           "/search.json",
           "/sitemap.xml",
           ...(await docsLlms.files()),

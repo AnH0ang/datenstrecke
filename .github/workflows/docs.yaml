@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # each page says when it was changed
       - uses: jdx/mise-action@v5
         with:
           install_args: just node pnpm

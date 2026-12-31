@@ -1,7 +1,8 @@
-import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
+import { Pre } from "fumadocs-ui/components/codeblock";
 import type { ReactNode } from "react";
 
 import { DEMO } from "@/shared/config";
+import { CodeBlock } from "@/shared/ui";
 
 import { LINK, PageLink } from "./PageLink";
 

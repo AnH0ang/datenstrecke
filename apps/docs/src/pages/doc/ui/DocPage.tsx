@@ -1,47 +1,46 @@
-import {
-  DocsBody,
-  DocsDescription,
-  DocsPage,
-  DocsTitle,
-  MarkdownCopyButton,
-  ViewOptionsPopover,
-} from "fumadocs-ui/layouts/notebook/page";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import { Suspense, use } from "react";
 
-import { REPOSITORY, siteUrl } from "@/shared/config";
-import { docsClient } from "@/shared/source";
+import { SITE, siteUrl } from "@/shared/config";
+import { docsClient } from "@/shared/content";
 import { markdown } from "@/shared/ui";
 
-import type { PageInfo } from "../api/page";
+import type { PageInfo } from "@/shared/source";
+import { ApiPage } from "./ApiPage";
+import { PageActions } from "./PageActions";
+import { Neighbours, PageState } from "./PageEnd";
 
-function Content({ path, url, title, description }: PageInfo) {
+type OfKind<Kind extends PageInfo["kind"]> = Extract<PageInfo, { kind: Kind }>;
+
+const slots = { footer: Neighbours };
+
+function TextContent({ path, url, title, description, changed }: OfKind<"text">) {
   const page = docsClient.getPage(path);
   if (!page) throw new Error(`There is no page ${path}`);
   const { toc } = use(page.load());
   const Text = page.body;
-  const copy = siteUrl(`${url}.md`);
   return (
-    <DocsPage toc={toc}>
+    <DocsPage toc={toc} slots={slots}>
       <DocsTitle>{title}</DocsTitle>
       <DocsDescription>{description}</DocsDescription>
-      <div className="-mt-4 flex flex-row items-center gap-2 border-b pb-6">
-        <MarkdownCopyButton markdownUrl={copy} />
-        <ViewOptionsPopover
-          markdownUrl={copy}
-          githubUrl={`${REPOSITORY}/edit/main/apps/docs/content/docs/${encodeURI(path)}`}
-        />
-      </div>
+      <PageActions path={path} url={url} />
       <DocsBody>
         <Text components={markdown} />
       </DocsBody>
+      <PageState title={title} url={`${SITE}${siteUrl(url)}/`} changed={changed} />
     </DocsPage>
   );
 }
 
+const ApiContent = ({ title, operation }: OfKind<"api">) => (
+  <DocsPage full slots={slots}>
+    <DocsTitle>{title}</DocsTitle>
+    <DocsBody>
+      <ApiPage {...operation} />
+    </DocsBody>
+  </DocsPage>
+);
+
 export function DocPage(page: PageInfo) {
-  return (
-    <Suspense>
-      <Content {...page} />
-    </Suspense>
-  );
+  return <Suspense>{page.kind === "api" ? <ApiContent {...page} /> : <TextContent {...page} />}</Suspense>;
 }

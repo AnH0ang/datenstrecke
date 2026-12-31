@@ -1,5 +1,6 @@
 {
   "title": "Build flows",
+  "icon": "Workflow",
   "pages": [
     "edit-flows",
     "assistant",

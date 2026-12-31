@@ -1,5 +1,6 @@
 {
   "title": "Self-hosting",
+  "icon": "Server",
   "pages": [
     "---Deploy---",
     "docker-compose",

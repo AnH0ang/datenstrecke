@@ -5,7 +5,8 @@
   "exports": {
     ".": "./generated/index.ts",
     "./client": "./generated/client.gen.ts",
-    "./react-query": "./generated/@tanstack/react-query.gen.ts"
+    "./react-query": "./generated/@tanstack/react-query.gen.ts",
+    "./openapi.yaml": "./openapi.yaml"
   },
   "scripts": {
     "generate": "openapi-ts"

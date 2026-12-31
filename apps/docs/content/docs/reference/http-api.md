@@ -19,6 +19,8 @@ The schema lists every operation with its parameters, its body, and its answer. 
 
 All paths in the schema are relative to `/api/v1`.
 
+The pages below **API operations** in the navigation show the same schema: what each operation takes, what it answers, and how to call it with curl, Python, or JavaScript. Start with the [list of projects](/docs/reference/api/projects/project_list) or [the start of a build](/docs/reference/api/runs/run_create). They describe the newest version, so an older installation can lack some of them. They leave out what only the Studio calls, such as signing in and the second factor.
+
 ## Authenticate
 
 Send a [token](../manage/tokens.md) as a bearer token:

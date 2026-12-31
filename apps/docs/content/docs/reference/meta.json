@@ -1,5 +1,6 @@
 {
   "title": "Reference",
+  "icon": "BookOpen",
   "pages": [
     "---Project files---",
     "manifest",
@@ -15,6 +16,7 @@
     "cli",
     "python-api",
     "http-api",
+    "api",
     "mcp",
     "---Access---",
     "scopes",

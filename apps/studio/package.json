@@ -53,7 +53,7 @@
     "recharts": "catalog:",
     "remark-gfm": "^4.0.1",
     "sonner": "catalog:",
-    "yaml": "^2.9.1",
+    "yaml": "catalog:",
     "zod": "^4.6.7",
     "zustand": "^5.1.1"
   },

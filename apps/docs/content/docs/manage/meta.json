@@ -1,5 +1,6 @@
 {
   "title": "Manage a project",
+  "icon": "Settings",
   "pages": [
     "connections",
     "members",

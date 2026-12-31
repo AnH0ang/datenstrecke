@@ -1,5 +1,6 @@
 {
   "title": "Train models",
+  "icon": "BrainCircuit",
   "pages": [
     "train",
     "features",

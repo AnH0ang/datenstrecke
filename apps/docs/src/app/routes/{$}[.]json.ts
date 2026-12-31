@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { dataAnswer } from "@/pages/doc";
+import { dataAnswer } from "@/shared/source";
 
 export const Route = createFileRoute("/{$}.json")({ server: { handlers: { GET: dataAnswer } } });

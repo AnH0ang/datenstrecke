@@ -1,5 +1,6 @@
 {
   "title": "Switch to datenstrecke",
+  "icon": "ArrowRightLeft",
   "pages": [
     "coming-from-knime",
     "coming-from-excel"

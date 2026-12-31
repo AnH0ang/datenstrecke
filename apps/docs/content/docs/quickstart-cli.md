@@ -1,6 +1,7 @@
 ---
 title: "Quickstart on a laptop"
 description: "Create a project folder and build it with the command line, without a server."
+icon: Terminal
 ---
 
 The engine of datenstrecke needs no server.
@@ -11,7 +12,7 @@ This quickstart creates the churn example with its demo data and builds it.
 
 Install [uv](https://docs.astral.sh/uv/). It downloads datenstrecke from [PyPI](https://pypi.org/project/datenstrecke/) and installs Python and the dependencies.
 
-## Create a project
+## 1. Create a project
 
 1. Create the churn example in a new folder:
 
@@ -27,7 +28,7 @@ Install [uv](https://docs.astral.sh/uv/). It downloads datenstrecke from [PyPI](
     cd churn
     ```
 
-## Check and plan
+## 2. Check and plan
 
 1. Check the project:
 
@@ -64,7 +65,7 @@ Install [uv](https://docs.astral.sh/uv/). It downloads datenstrecke from [PyPI](
 
     A step is a transform, which writes the datasets in its outputs, or the read of a dataset from its connection. The datasets `customers` and `events` are `inline`, because the engine scans their files in place and stores no copy.
 
-## Build
+## 3. Build
 
 1. Build everything:
 
@@ -109,7 +110,7 @@ Install [uv](https://docs.astral.sh/uv/). It downloads datenstrecke from [PyPI](
     uv run datenstrecke preview features
     ```
 
-## Change something
+## 4. Change something
 
 1. Open `flows/features.yaml` in an editor and add a filter as the first op of the `join_features` transform:
 
@@ -150,7 +151,7 @@ Install [uv](https://docs.astral.sh/uv/). It downloads datenstrecke from [PyPI](
     uv run datenstrecke test
     ```
 
-## Send the project to a server
+## 5. Send the project to a server
 
 If you have a datenstrecke server, you can commit the folder to a branch there and build it remotely.
 

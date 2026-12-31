@@ -30,6 +30,7 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 
 - Link to the file of the other page, such as `../build/checks.md#check-types`. The link also works on GitHub, and the site turns it into the address of the page.
 - Indent what belongs to a list item by four spaces, such as a code block under a step.
+- Number the headings of a procedure, such as `## 1. Start the stack`, to show them as steps. A link to the heading leaves the number out.
 - Write a note between `:::note` and `:::`, and a warning between `:::warning` and `:::`, with an empty line after the first and before the second. A title goes in brackets: `:::tip[In a hurry?]`.
 - Put the name of a file after the language of a code block: `title="flows/model.yaml"`.
 - Code blocks that stand right below each other and have a `tab="Kubernetes"` become tabs.
@@ -39,6 +40,14 @@ Create a Markdown file with a `title` and a `description` at the top, and add it
 A page that needs more than Markdown ends in `.mdx`: tabs with text in them (`<Tabs>`), cards (`<Cards>`), or keys (`<kbd>`). In such a file, `{` and `<` outside of code start an expression or a component, so keep to `.md` where it's enough.
 
 [Markdown in Fumadocs](https://www.fumadocs.dev/docs/markdown) lists the rest.
+
+## Pages of the HTTP API
+
+The pages below `/docs/reference/api` have no files. The build draws them from `packages/api-client/openapi.yaml`, so they change with `just gen-api-client`. What a page says about an operation is the docstring of its class in Django. `src/shared/source/openapi.ts` has the names and the order of the groups, and leaves out what only the Studio calls. A new app of the server needs a name there.
+
+## Parts of the site
+
+Buttons, tabs, cards, notes, menus, and keys are the components of `packages/ui`. `src/shared/ui/markdown.tsx` says which one a page gets for its Markdown, and `src/shared/ui/layout.tsx` puts them into the header of Fumadocs. Code for the build only is in `src/shared/source`: the browser must not import it, and gets files such as `navigation.json` instead.
 
 ## Change the start page
 

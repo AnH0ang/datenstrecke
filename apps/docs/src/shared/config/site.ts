@@ -3,6 +3,8 @@ export const SITE = "https://anh0ang.github.io";
 export const REPOSITORY = "https://github.com/AnH0ang/datenstrecke";
 export const DEMO = "https://demo.datenstrecke.com";
 export const DOCS = "/docs";
+/** The installation in the examples. */
+export const INSTALLATION = "https://datenstrecke.example.com";
 
 /** An address of the site for what the router does not build, such as a file. Vite knows the folder of the site. */
 export const siteUrl = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}`;

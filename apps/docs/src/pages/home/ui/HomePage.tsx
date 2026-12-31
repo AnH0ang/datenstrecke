@@ -18,7 +18,7 @@ const LINKS = [
 /** The start page of the site. */
 export function HomePage() {
   return (
-    <HomeLayout {...layout} links={LINKS}>
+    <HomeLayout {...layout} links={[...LINKS, ...layout.links]}>
       <Hero />
       <Line />
       <Builds />

@@ -1,5 +1,6 @@
 {
   "title": "Run and publish",
+  "icon": "Play",
   "pages": [
     "builds",
     "datasets",
