@@ -39,9 +39,9 @@ class Sharing:
 
 
 @lru_cache(maxsize=512)
-def sharing_read(slug: str, commit: str) -> Sharing:
+def sharing_read(folder: str, commit: str) -> Sharing:
     """A commit never changes, so its files are parsed once."""
-    definition = project_load(repositories.files_read(slug, commit))
+    definition = project_load(repositories.files_read(folder, commit))
     reads = {name: spec.dataset for name, spec in definition.datasets.items() if spec.dataset}
     offers = {}
     for name, spec in definition.datasets.items():
@@ -53,9 +53,10 @@ def sharing_read(slug: str, commit: str) -> Sharing:
 
 def sharing_get(slug: str) -> Sharing:
     """What counts, which is what stands on `main`."""
-    if not Project.objects.filter(slug=slug).exists():
+    project = Project.objects.filter(slug=slug).first()
+    if project is None:
         return Sharing()
-    return sharing_read(slug, repositories.commit_get(slug, MAIN).id)
+    return sharing_read(project.folder, repositories.commit_get(project.folder, MAIN).id)
 
 
 def offers_find(*, project: Project, paths: Iterable[str]) -> dict[str, Offer]:
@@ -83,5 +84,5 @@ def projects_missing(*, project: Project) -> list[str]:
 def shared_paths(*, project: Project, commit: str, overrides: Mapping[str, str]) -> set[str]:
     """The datasets of other projects that a version of a project names, with the edits that are not saved yet."""
     unsaved = {path for text in overrides.values() for path in NAMED.findall(text)}
-    known = sharing_read(project.slug, repositories.commit_get(project.slug, commit).id)
+    known = sharing_read(project.folder, repositories.commit_get(project.folder, commit).id)
     return {*known.reads.values(), *unsaved}

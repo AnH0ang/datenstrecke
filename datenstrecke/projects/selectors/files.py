@@ -53,7 +53,7 @@ def code_is_new(*, project: Project, refs: list[str], files: Mapping[str, str | 
     """
     if not files:
         return False
-    versions = [repositories.files_read(project.slug, ref) for ref in refs]
+    versions = [repositories.files_read(project.folder, ref) for ref in refs]
     after = {path: text for path, text in {**versions[0], **files}.items() if text is not None}
     if any(path_is_code(path) and after.get(path) not in [version.get(path) for version in versions] for path in files):
         return True
@@ -63,19 +63,19 @@ def code_is_new(*, project: Project, refs: list[str], files: Mapping[str, str | 
 
 def file_list(*, project: Project, ref: str) -> Listing:
     """Paths, hashes and sizes, without the text."""
-    commit = repositories.commit_get(project.slug, ref).id
-    return Listing(commit, repositories.file_list(project.slug, commit))
+    commit = repositories.commit_get(project.folder, ref).id
+    return Listing(commit, repositories.file_list(project.folder, commit))
 
 
 def file_get(*, project: Project, ref: str, path: str) -> TextFile:
-    content, digest = repositories.file_read(project.slug, ref, path)
+    content, digest = repositories.file_read(project.folder, ref, path)
     return TextFile(path, digest, content)
 
 
 def agents_file_get(*, project: Project, ref: str) -> AgentsFile:
     """The rules for language models of a branch, up to the last whole line that fits."""
     try:
-        text = repositories.file_read(project.slug, ref, AGENTS)[0].strip()
+        text = repositories.file_read(project.folder, ref, AGENTS)[0].strip()
     except ApplicationError as error:
         if error.code not in ("unknown_file", "binary_file"):
             raise
@@ -86,8 +86,8 @@ def agents_file_get(*, project: Project, ref: str) -> AgentsFile:
 
 def flow_file_list(*, project: Project, ref: str) -> Listing:
     """The text of the manifest and of every flow at once: what the editor opens."""
-    commit = repositories.commit_get(project.slug, ref).id
-    hashes = {file.path: file.hash for file in repositories.file_list(project.slug, commit)}
-    texts = repositories.files_read(project.slug, commit)
+    commit = repositories.commit_get(project.folder, ref).id
+    hashes = {file.path: file.hash for file in repositories.file_list(project.folder, commit)}
+    texts = repositories.files_read(project.folder, commit)
     paths = [path for path in [MANIFEST, *flow_files(texts)] if path in texts]
     return Listing(commit, [TextFile(path, hashes[path], texts[path]) for path in paths])

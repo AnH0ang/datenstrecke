@@ -2,6 +2,7 @@ import pytest
 
 from datenstrecke.connections.services import channel_set
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import NodeExecution, Run
 from datenstrecke.runs.services import notifications
 from datenstrecke.runs.services.notifications import run_notify
@@ -22,7 +23,7 @@ def sent(shop, monkeypatch):
 
 
 def finished(project, environment="prod"):
-    commit = repositories.commit_get("shop", "main").id
+    commit = repositories.commit_get(folder_of("shop"), "main").id
     return RunFactory(project=project, environment=environment, commit=commit, status=Run.Status.FAILED)
 
 

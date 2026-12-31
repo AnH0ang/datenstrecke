@@ -32,7 +32,9 @@ def snapshots_current(*, reader: str, paths: list[str]) -> dict[str, Snapshot]:
     for path in paths:
         slug, _, name = path.partition("/")
         wanted |= Q(project__slug=slug, node=name)
-    pointers = Pointer.objects.filter(wanted, environment=PROD).select_related("snapshot__run", "project")
+    pointers = Pointer.objects.filter(wanted, environment=PROD).select_related(
+        "snapshot__run", "snapshot__project", "project"
+    )
     found = {f"{pointer.project.slug}/{pointer.node}": pointer.snapshot for pointer in pointers}
     return {path: snapshot for path, snapshot in found.items() if snapshot_meant(snapshot, path=path, reader=reader)}
 
@@ -55,7 +57,7 @@ def shared_resolve(
         snapshot = snapshots.get(path)
         found[path] = SharedSnapshot(
             fingerprint=snapshot.fingerprint if snapshot else "",
-            file=rows_location(snapshot=snapshot, path=path) if snapshot else "",
+            file=rows_location(snapshot=snapshot) if snapshot else "",
             comes_from=datasets_behind(project=project, path=path),
             notice=notice_of(path=path, spec=offer.spec),
         ).model_dump()
@@ -67,14 +69,14 @@ def snapshots_pinned(*, reader: str, paths: list[str], pinned: Mapping[str, str]
     for path in paths:
         slug, _, name = path.partition("/")
         asked = Snapshot.objects.filter(project__slug=slug, node=name, fingerprint=pinned.get(path, ""))
-        snapshot = asked.select_related("run").first()
+        snapshot = asked.select_related("run", "project").first()
         if snapshot and snapshot_meant(snapshot, path=path, reader=reader):
             found[path] = snapshot
     return found
 
 
-def rows_location(*, snapshot: Snapshot, path: str) -> str:
-    store = store_open(path.partition("/")[0])
+def rows_location(*, snapshot: Snapshot) -> str:
+    store = store_open(snapshot.project.folder)
     return store.location(store.rows_path(Manifest.model_validate(snapshot.manifest)))
 
 

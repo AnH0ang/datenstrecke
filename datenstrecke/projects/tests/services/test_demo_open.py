@@ -47,4 +47,4 @@ def test_somebody_else_can_take_the_key_at_the_same_moment(server, newcomer, inl
     monkeypatch.setattr(demos, "demo_key", lambda: next(keys))
     monkeypatch.setattr(Project, "full_clean", lambda project: None)
     assert demo_open(actor=newcomer).slug == "demo-2"
-    assert repositories.files_read(other.slug, "main")
+    assert repositories.files_read(other.folder, "main")

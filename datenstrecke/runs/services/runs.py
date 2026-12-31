@@ -123,7 +123,7 @@ def run_task(
         task=task,
         **values,
     )
-    checkout = repositories.checkout(run.project.slug, run.commit)
+    checkout = repositories.checkout(run.project.folder, run.commit)
     return runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat, output=output)
 
 

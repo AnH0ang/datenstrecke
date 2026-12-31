@@ -29,7 +29,7 @@ def test_the_alias_of_a_model_follows(monkeypatch, django_capture_on_commit_call
     model = ModelFactory()
     with django_capture_on_commit_callbacks(execute=True):
         pointer_move(project=model.project, environment="prod", snapshot=model, actor=UserFactory())
-    assert moved == [{"project": model.project.slug, "node": "churn_model", "environment": "prod", "version": "3"}]
+    assert moved == [{"workspace": model.project.folder, "node": "churn_model", "environment": "prod", "version": "3"}]
 
 
 def test_a_new_environment_starts_where_its_origin_is():

@@ -64,7 +64,7 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
     }
     model_update(instance=execution, fields=[*data], data=data)
     log = logger.bind(run=run_id, project=project.slug, node=node, attempt=execution.attempts)
-    store, number = store_open(project.slug), execution.attempts * 1_000_000
+    store, number = store_open(project.folder), execution.attempts * 1_000_000
 
     def output(text: str) -> None:
         nonlocal number

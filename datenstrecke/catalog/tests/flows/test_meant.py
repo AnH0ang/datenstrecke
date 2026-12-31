@@ -12,6 +12,7 @@ from datenstrecke.catalog.selectors.sharing import shared_list, shared_resolve
 from datenstrecke.catalog.tests.utils import READS, commit, problems, rows, shared
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.projects import project_create
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.selectors.nodes import node_state_list
 from datenstrecke.runs.tests.utils import build, edit, statuses
 from datenstrecke.users.tests.factories import UserFactory
@@ -23,11 +24,11 @@ PATH = "flows/main.yaml"
 
 
 def flow_of(branch: str = "main") -> str:
-    return repositories.file_read("shop", branch, PATH)[0]
+    return repositories.file_read(folder_of("shop"), branch, PATH)[0]
 
 
 def replaced(old: str, new: str, path: str = PATH) -> None:
-    text = repositories.file_read("shop", "main", path)[0]
+    text = repositories.file_read(folder_of("shop"), "main", path)[0]
     assert old in text
     commit("shop", text.replace(old, new), path)
 
@@ -58,7 +59,7 @@ def clean_with_a_parameter() -> None:
 @pytest.fixture
 def finance(shop, owner, inline):
     """`finance` reads `totals`, which `shop` has in `prod` and shares with nobody."""
-    manifest = repositories.file_read("shop", "main", "datenstrecke.yaml")[0]
+    manifest = repositories.file_read(folder_of("shop"), "main", "datenstrecke.yaml")[0]
     params = 'params:\n  without:\n    type: string\n    default: ""\n'
     commit("shop", f"{manifest}\n{params}", "datenstrecke.yaml")
     replaced("agg: {amount: SUM(amount)}", "agg: {amount: SUM(amount)}\n      - filter: kind <> ${params.without}")
@@ -108,7 +109,9 @@ def test_what_stays_as_it_is_can_be_read_at_once(shop, finance, owner, inline):
 
 def test_what_a_branch_shares_counts_for_nothing(shop, finance, owner, inline):
     """The branch has shared the rows as they are, and built them. `main` has only ever shared the clean ones."""
-    repositories.merge("shop", source="main", target="work", message="Update", author="Olga", email="owner@example.com")
+    repositories.merge(
+        folder_of("shop"), source="main", target="work", message="Update", author="Olga", email="owner@example.com"
+    )
     edit(shop, owner, "  totals:\n", "  totals:\n    shared: [finance]\n")
     build(shop, owner, inline)
     clean()

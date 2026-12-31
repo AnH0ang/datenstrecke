@@ -9,6 +9,7 @@ from datenstrecke.connections.services import channel_set
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Run, TriggerState
 from datenstrecke.runs.selectors.triggers import trigger_list
 from datenstrecke.runs.services import notifications
@@ -79,8 +80,10 @@ def test_a_follower_that_cannot_start_is_reported(shop, started, monkeypatch):
     channel_set(project=shop, name="team", kind="email", target="team@example.com", url="")
     sent = []
     monkeypatch.setattr(notifications, "channel_send", lambda **values: sent.append(values) or True)
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
-    repositories.commit_write("shop", "main", {"flows/main.yaml": flow.replace("query", "qery")}, "x", "Olga", "")
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
+    repositories.commit_write(
+        folder_of("shop"), "main", {"flows/main.yaml": flow.replace("query", "qery")}, "x", "Olga", ""
+    )
     before = succeeded(shop, "nightly")
     assert started(lambda: trigger_follow(run_id=str(before.id))) == []
     trigger_follow(run_id=str(before.id))
@@ -103,22 +106,26 @@ def test_the_address_and_the_alert_of_a_trigger_that_is_gone_end_with_it(shop, s
     trigger_webhook_create(project=shop, name="upload", actor=owner)
     alert_open(project=shop, event="trigger_missed", subject="gone")
     alert_open(project=shop, event="trigger_missed", subject="nightly")
-    text = repositories.file_read("shop", "main", "datenstrecke.yaml")[0].replace("webhook: true", "after: mail")
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": text}, "Edit", "Olga", "")
+    text = repositories.file_read(folder_of("shop"), "main", "datenstrecke.yaml")[0].replace(
+        "webhook: true", "after: mail"
+    )
+    repositories.commit_write(folder_of("shop"), "main", {"datenstrecke.yaml": text}, "Edit", "Olga", "")
     trigger_sync(project=shop)
     assert not shop.trigger_webhooks.exists()
     assert [alert.subject for alert in shop.alerts.all()] == ["nightly"]
 
 
 def test_a_trigger_waits_for_its_next_time_while_main_has_an_error(shop, started):
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
-    repositories.commit_write("shop", "main", {"flows/main.yaml": flow.replace("query", "qery")}, "x", "Olga", "")
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
+    repositories.commit_write(
+        folder_of("shop"), "main", {"flows/main.yaml": flow.replace("query", "qery")}, "x", "Olga", ""
+    )
     assert trigger_fire(slug="shop", name="nightly", scheduled_at=timezone.now()) is None
     nightly = trigger_list(project=shop)[0][0]
     assert (nightly.name, nightly.error.split(":")[0]) == ("nightly", "flows/main.yaml")
     # It did not do what its schedule wants, so a rule for missed triggers still tells.
     assert TriggerState.objects.get(name="nightly").fired_at is None
-    repositories.commit_write("shop", "main", {"flows/main.yaml": flow}, "x", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", {"flows/main.yaml": flow}, "x", "Olga", "")
     assert trigger_fire(slug="shop", name="nightly", scheduled_at=timezone.now())
     assert trigger_list(project=shop)[0][0].error == ""
 

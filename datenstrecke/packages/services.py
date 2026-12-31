@@ -65,7 +65,7 @@ def package_change_start(
 ) -> PackageChange:
     if branch == MAIN:
         raise ApplicationError(_("main changes only through a publish. Edit on a branch"), code="protected_branch")
-    asked = {item.key for item in requirements_read(repositories.file_read(project.slug, branch, MANIFEST)[0])}
+    asked = {item.key for item in requirements_read(repositories.file_read(project.folder, branch, MANIFEST)[0])}
     if action == PackageChange.Action.REMOVE and requirement.key not in asked:
         raise ApplicationError(
             _("{manifest} on {branch} does not name {name}"),
@@ -125,7 +125,7 @@ def package_change_execute(*, change_id: str, beat: Callable[[], None]) -> str:
     A package that can't be installed is never committed, so that no build of the branch fails because of it.
     """
     change = PackageChange.objects.select_related("project", "actor", "token_maker").get(id=change_id)
-    slug, branch = change.project.slug, change.branch
+    stored, branch = change.project.folder, change.branch
     change.actor.token_maker = change.token_maker
 
     def step(status: str, **more: Any) -> None:
@@ -139,13 +139,13 @@ def package_change_execute(*, change_id: str, beat: Callable[[], None]) -> str:
 
     step(PackageChange.Status.LOCKING, started_at=timezone.now())
     try:
-        commit = repositories.commit_get(slug, branch).id
-        hashes = {file.path: file.hash for file in repositories.file_list(slug, commit)}
-        before = repositories.files_read(slug, commit)
+        commit = repositories.commit_get(stored, branch).id
+        hashes = {file.path: file.hash for file in repositories.file_list(stored, commit)}
+        before = repositories.files_read(stored, commit)
         with tempfile.TemporaryDirectory(prefix="datenstrecke-packages-") as home:
             # The whole project, because a dependency can be a folder in it.
             folder = Path(home) / "project"
-            shutil.copytree(repositories.checkout(slug, commit), folder)
+            shutil.copytree(repositories.checkout(stored, commit), folder)
             packages_edit(change=change, folder=folder, beat=beat, output=output)
             after = {path: (folder / path).read_text() for path in (MANIFEST, LOCK)}
             changed = [path for path, text in after.items() if before.get(path) != text]

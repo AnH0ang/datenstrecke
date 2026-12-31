@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.selectors.datasets import dataset_get
 from datenstrecke.runs.selectors.nodes import node_state_list
 from datenstrecke.runs.tests.factories import PointerFactory, SnapshotFactory
@@ -28,10 +29,10 @@ def test_only_datasets_have_details(shop, node):
     ("environment", "hours", "outdated"), [("prod", 27, True), ("prod", 25, False), ("work", 27, False)]
 )
 def test_only_prod_has_to_keep_the_promised_age(shop, environment, hours, outdated):
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     promised = {"flows/main.yaml": flow.replace("  totals:\n", "  totals:\n    max_age: 26h\n")}
     for branch in ("main", "work"):
-        repositories.commit_write("shop", branch, promised, "Promise", "Olga", "")
+        repositories.commit_write(folder_of("shop"), branch, promised, "Promise", "Olga", "")
     snapshot = SnapshotFactory(project=shop, built_at=timezone.now() - timedelta(hours=hours))
     PointerFactory(snapshot=snapshot, environment=environment)
     states = {state.node: state for state in node_state_list(project=shop, environment=environment)}

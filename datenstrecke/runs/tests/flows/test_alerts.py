@@ -4,6 +4,7 @@ import pytest
 
 from datenstrecke.connections.services import channel_set
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Alert, CheckResult, NodeExecution, Run
 from datenstrecke.runs.services import notifications, runs
 from datenstrecke.runs.services.triggers import trigger_fire, trigger_run
@@ -41,7 +42,7 @@ def finish(shop, sent):
     """Ends a run in `prod` and gives the messages that this caused, in the order of the channels."""
 
     def end(error="", *, trigger="nightly", targets=("out",), checks=False, warns=None, severity="warn", **params):
-        commit = repositories.commit_get("shop", "main").id
+        commit = repositories.commit_get(folder_of("shop"), "main").id
         values = {"targets": [*targets], "params": params, "trigger": trigger}
         run = RunFactory(project=shop, environment="prod", commit=commit, status=Run.Status.RUNNING, **values)
         if error:

@@ -27,19 +27,19 @@ def snapshot_meant(snapshot: Snapshot, *, path: str, reader: str) -> bool:
     So a new definition stops nobody who could read the one before, and somebody who is new waits for its first build.
     """
     slug, _, name = path.partition("/")
-    run, shared_at = snapshot.run, []
+    run, folder, shared_at = snapshot.run, snapshot.project.folder, []
     params = json.dumps(run.params if run else {}, sort_keys=True)
     # A run builds what `main` was when it started. Git counts in whole seconds.
     asked = (min(snapshot.built_at, run.created_at) if run else snapshot.built_at).replace(microsecond=0)
     try:
-        made = definitions_read(slug, snapshot.commit, snapshot.environment, params).get(name)
+        made = definitions_read(folder, snapshot.commit, snapshot.environment, params).get(name)
     except ApplicationError:
         made = None
-    for commit in repositories.commit_list_past(slug, MAIN):
-        offer = sharing_read(slug, commit.id).offers.get(name)
+    for commit in repositories.commit_list_past(folder, MAIN):
+        offer = sharing_read(folder, commit.id).offers.get(name)
         if offer is None or not offer.spec.shared_with(reader):
             break
-        if made and definitions_read(slug, commit.id, PROD, params).get(name) == made:
+        if made and definitions_read(folder, commit.id, PROD, params).get(name) == made:
             return True
         shared_at.append(commit.id)
         if commit.created_at < asked:
@@ -57,12 +57,12 @@ def snapshot_meant(snapshot: Snapshot, *, path: str, reader: str) -> bool:
 
 
 @lru_cache(maxsize=512)
-def definitions_read(slug: str, commit: str, environment: str, params: str) -> Mapping[str, str]:
+def definitions_read(folder: str, commit: str, environment: str, params: str) -> Mapping[str, str]:
     """What the rows of each dataset are made by at a commit, as a hash: its step and every step before it.
 
     `params` are the parameters that a run was given, as JSON. A project with errors has no datasets here.
     """
-    project = project_load(repositories.files_read(slug, commit))
+    project = project_load(repositories.files_read(folder, commit))
     if project.errors:
         return {}
     known: dict[str, Any] = {}

@@ -13,7 +13,7 @@ logger = structlog.get_logger(__name__)
 
 def snapshots_record(*, run: Run, datasets: list[str], fingerprint: str) -> list[Snapshot]:
     """The snapshots that a step left in the store, as rows that lists can read."""
-    store, found = store_open(run.project.slug), []
+    store, found = store_open(run.project.folder), []
     for dataset in datasets:
         manifest = store.manifest_get(dataset, fingerprint)
         if manifest is None:
@@ -53,7 +53,7 @@ def snapshots_collect(*, project: Project, now: datetime | None = None) -> int:
     elsewhere = Run.objects.filter(status__in=Run.ACTIVE).exclude(project=project).values_list("plan", flat=True)
     read = [item for plan in elsewhere if plan for item in plan.get("shared", {}).items()]
     in_use |= {(path.split("/")[1], found) for path, found in read if path.split("/")[0] == project.slug}
-    store, deleted = store_open(project.slug), 0
+    store, deleted = store_open(project.folder), 0
     for node, environment in project.snapshots.values_list("node", "environment").distinct():
         snapshots = project.snapshots.filter(node=node, environment=environment).order_by("-built_at")
         for snapshot in snapshots[project.keep_snapshots :]:

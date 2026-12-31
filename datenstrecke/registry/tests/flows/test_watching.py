@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.services.commits import FileWrite, commit_create
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.registry.services import questions
 from datenstrecke.runs.tests.utils import build, statuses
 
@@ -134,5 +135,5 @@ def test_a_model_is_watched_while_it_scores(shop, owner, inline, client_of, monk
     monkeypatch.setattr(questions, "LARGEST", 10)
     assert upload("a.csv", b"plan;spend\nfree;10\n").json()["errors"][0]["code"] == "too_large"
     # Nothing of it stays, also when it failed.
-    store = store_open("shop")
+    store = store_open(folder_of("shop"))
     assert store.files.glob(f"{store.root}/.server/uploads/*") == []

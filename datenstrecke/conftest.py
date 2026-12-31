@@ -120,7 +120,9 @@ def shop(server: Path, owner: "User") -> "Project":
     )
     bindings = {"prod": {"type": "local", "root": "files"}, "dev": {"type": "local", "root": "files"}}
     connection_set(project=project, name="files", description="", bindings=bindings)
-    repositories.commit_write("shop", "main", {"flows/main.yaml": FLOW}, "Add a flow", "Olga", "owner@example.com")
+    repositories.commit_write(
+        project.folder, "main", {"flows/main.yaml": FLOW}, "Add a flow", "Olga", "owner@example.com"
+    )
     branch_create(project=project, name="work")
     return project
 

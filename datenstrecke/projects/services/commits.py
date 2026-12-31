@@ -41,8 +41,8 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
     """The only write path for files. The Studio, `datenstrecke push` and notebooks all end here."""
     if branch == MAIN:
         raise ApplicationError(_("main changes only through a publish. Edit on a branch"), code="protected_branch")
-    before = repositories.files_read(project.slug, branch)
-    hashes = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
+    before = repositories.files_read(project.folder, branch)
+    hashes = {file.path: file.hash for file in repositories.file_list(project.folder, branch)}
     writes: dict[str, str | None] = {}
     for file in files:
         path = path_check(file.path)
@@ -58,11 +58,11 @@ def commit_create(*, project: Project, branch: str, message: str, files: list[Fi
         writes[path] = file_format(path=path, content=file.content)
     files_validate(before=before, writes=writes)
     commit = repositories.commit_write(
-        project.slug, branch, writes, message.strip() or "Edit files", actor.label, actor.email, actor.token_maker
+        project.folder, branch, writes, message.strip() or "Edit files", actor.label, actor.email, actor.token_maker
     )
-    after = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
+    after = {file.path: file.hash for file in repositories.file_list(project.folder, branch)}
     return Committed(
-        commit=commit or repositories.commit_get(project.slug, branch).id,
+        commit=commit or repositories.commit_get(project.folder, branch).id,
         changed=commit is not None,
         files=[{"path": path, "hash": after.get(path), "content": text} for path, text in writes.items()],
     )
@@ -72,7 +72,7 @@ def commit_revert(*, project: Project, branch: str, commit: str, actor: User) ->
     """Undo a commit of a branch with a new one."""
     if branch == MAIN:
         raise ApplicationError(_("main changes only through a publish"), code="protected_branch")
-    return repositories.commit_revert(project.slug, branch, commit, actor.label, actor.email, actor.token_maker)
+    return repositories.commit_revert(project.folder, branch, commit, actor.label, actor.email, actor.token_maker)
 
 
 def file_format(*, path: str, content: str | None) -> str | None:
@@ -110,6 +110,6 @@ def files_validate(*, before: dict[str, str], writes: dict[str, str | None]) -> 
 
 def file_merge(*, project: Project, branch: str, path: str, base_hash: str | None, content: str) -> dict[str, Any]:
     """An edit that was based on an older version, merged with the version that is on the branch now."""
-    current, current_hash = repositories.file_read(project.slug, branch, path)
-    merged, conflict = repositories.text_merge(project.slug, base_hash, content, current, path)
+    current, current_hash = repositories.file_read(project.folder, branch, path)
+    merged, conflict = repositories.text_merge(project.folder, base_hash, content, current, path)
     return {"content": merged, "conflict": conflict, "base_hash": current_hash}

@@ -60,7 +60,7 @@ def project_create(
         triggers_hold(project=project)
     except Exception:
         # The database rolls back by itself, the disk does not.
-        repositories.repository_delete(slug)
+        repositories.repository_delete(project.folder)
         shutil.rmtree(project.data_folder, ignore_errors=True)
         raise
     project_describe(project=project)
@@ -89,26 +89,25 @@ def project_members_create(*, project: Project, actor: User) -> None:
 
 def repository_fill(*, project: Project, template: str, actor: User) -> None:
     """The first commit: a clone of a remote, or the files of a template with its demo data and its connections."""
-    slug = project.slug
     if project.remote_url:
         remote_check(project.remote_url)
-        repositories.repository_clone(slug, project.remote_url, project.remote_token)
+        repositories.repository_clone(project.folder, project.remote_url, project.remote_token)
         return
     chosen = template_get(template)
-    files = chosen.files(slug, source=str(settings.PACKAGE_DIR))
+    files = chosen.files(project.slug, source=str(settings.PACKAGE_DIR))
     if project.description:
         manifest = document_load(files[MANIFEST])
         manifest["description"] = project.description
         files[MANIFEST] = document_format(document_dump(manifest))
-    repositories.repository_create(slug)
-    repositories.commit_write(slug, MAIN, files, "Create the project", actor.label, actor.email)
+    repositories.repository_create(project.folder)
+    repositories.commit_write(project.folder, MAIN, files, "Create the project", actor.label, actor.email)
     chosen.seed(project.data_folder, project.data_folder / "uploads")
     for name, bindings in chosen.connections(project.data_folder).items():
         connection_set(project=project, name=name, description="Demo data", bindings=bindings)
 
 
 def project_describe(*, project: Project) -> None:
-    manifest = project_load(repositories.files_read(project.slug, MAIN)).manifest
+    manifest = project_load(repositories.files_read(project.folder, MAIN)).manifest
     if manifest:
         data = {"description": manifest.description[:500]}
         model_update(instance=project, fields=["description"], data=data)
@@ -139,15 +138,15 @@ def project_delete(*, project: Project, despite_readers: bool = False) -> None:
         raise ApplicationError(
             message, code="has_readers", values={"readers": ", ".join(readers), "slug": project.slug}
         )
-    slug, folder, store = project.slug, project.data_folder, store_open(project.slug)
+    slug, folder, data, store = project.slug, project.folder, project.data_folder, store_open(project.folder)
 
     def files_delete() -> None:
-        repositories.repository_delete(slug)
-        shutil.rmtree(folder, ignore_errors=True)
+        repositories.repository_delete(folder)
+        shutil.rmtree(data, ignore_errors=True)
         store.delete(store.root)
         logger.info("project deleted", project=slug)
         # The last step, because MLflow can be away. The project is gone either way.
-        models_delete(project=slug)
+        models_delete(workspace=folder)
 
     # Runs and snapshots point at the accounts of the project, so they go first.
     project.runs.all().delete()

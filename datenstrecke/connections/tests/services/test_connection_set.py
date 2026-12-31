@@ -34,7 +34,7 @@ def test_local_folders_stay_in_the_project(shop, root):
         binding = connection_set(
             project=shop, name="x", description="", bindings={"dev": {"type": "local", "root": root}}
         )
-        assert binding.bindings.get().config["root"].endswith("/data/shop/etc")
+        assert binding.bindings.get().config["root"].endswith(f"/data/{shop.folder}/etc")
         return
     with pytest.raises(ApplicationError, match="must stay inside"):
         connection_set(project=shop, name="x", description="", bindings={"dev": {"type": "local", "root": root}})

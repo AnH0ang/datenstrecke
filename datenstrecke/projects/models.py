@@ -54,14 +54,24 @@ class Project(BaseModel):
     )
     demo = models.BooleanField(default=False)
     """Whether a newcomer looks around in it. Each person has one at most."""
+    named_folder = models.CharField(max_length=64, blank=True, editable=False)
+    """Projects from before version 0.8 keep their files under their name."""
 
     def __str__(self) -> str:
         return self.slug
 
     @property
+    def folder(self) -> str:
+        """The name of its folders on every volume and in the store, and of its workspace in MLflow.
+
+        It is the id, because nobody chooses that. A name that is free again would lead to what the last one left.
+        """
+        return self.named_folder or self.id.hex
+
+    @property
     def data_folder(self) -> Path:
         """The folder of the project on the server's own volume: uploads and `local` connections."""
-        return settings.LOCAL_DATA_DIR / self.slug
+        return settings.LOCAL_DATA_DIR / self.folder
 
 
 class MergeRequest(BaseModel):

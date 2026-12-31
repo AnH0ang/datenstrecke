@@ -9,6 +9,7 @@ from datenstrecke.connections.services import channel_set
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.reports.services import sending
 from datenstrecke.runs.models import Alert, Run
 from datenstrecke.runs.services import runs
@@ -26,7 +27,7 @@ items:
 
 
 def publish(text, file="reports/sales.yaml"):
-    repositories.commit_write("shop", "main", {file: text}, "Write a report", "Olga", "owner@example.com")
+    repositories.commit_write(folder_of("shop"), "main", {file: text}, "Write a report", "Olga", "owner@example.com")
 
 
 @pytest.fixture
@@ -92,7 +93,9 @@ def test_a_run_that_renews_nothing_of_it_sends_nothing(shop, owner, inline, repo
 
 
 def test_a_branch_sends_nothing(shop, owner, inline, report, mailoutbox):
-    repositories.commit_write("shop", "work", {"reports/sales.yaml": REPORT}, "Add", "Olga", "owner@example.com")
+    repositories.commit_write(
+        folder_of("shop"), "work", {"reports/sales.yaml": REPORT}, "Add", "Olga", "owner@example.com"
+    )
     assert build(shop, owner, inline).status == "succeeded"
     assert addresses(mailoutbox) == []
 
@@ -100,7 +103,9 @@ def test_a_branch_sends_nothing(shop, owner, inline, report, mailoutbox):
 def test_only_what_is_published_counts(shop, owner, inline, report, mailoutbox):
     publish(REPORT.replace("send_to: [team, boss]\n", ""))
     wider = REPORT.replace("[team, boss]", "[team]")
-    repositories.commit_write("shop", "work", {"reports/sales.yaml": wider}, "Add", "Olga", "owner@example.com")
+    repositories.commit_write(
+        folder_of("shop"), "work", {"reports/sales.yaml": wider}, "Add", "Olga", "owner@example.com"
+    )
     prod(shop, owner, inline)
     assert addresses(mailoutbox) == []
 
@@ -113,7 +118,7 @@ def test_a_snapshot_from_a_branch_is_new_in_prod(shop, owner, inline, report, ma
 
 
 def test_what_is_read_through_counts_by_what_it_reads(shop, owner, inline, report, mailoutbox):
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     flow = flow.replace("datasets:\n", "datasets:\n  sorted: {stored: false}\n")
     more = "  sort_up: {type: query, inputs: {data: totals}, outputs: {data: sorted}, ops: [{sort: [kind]}]}\n"
     publish(flow + more, "flows/main.yaml")
@@ -132,7 +137,7 @@ def test_a_column_with_the_name_of_a_dataset_sends_nothing(shop, owner, inline, 
 
 def test_data_that_came_only_halfway_is_not_sent(shop, owner, inline, report, mailoutbox):
     publish(REPORT + "  - {type: table, dataset: out}\n")
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     publish(
         flow.replace("path: out/totals.parquet\n", "path: out/totals.parquet\n    checks: [{row_count: {min: 9}}]\n"),
         "flows/main.yaml",
@@ -220,7 +225,7 @@ def test_whatever_goes_wrong_the_run_is_fine(shop, owner, inline, report, monkey
 
 
 def test_it_says_what_is_too_old(shop, owner, inline, report, mailoutbox, monkeypatch):
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     publish(flow.replace("  totals:\n", "  totals:\n    max_age: 1h\n"), "flows/main.yaml")
     prod(shop, owner, inline)
     assert "too old" not in mailoutbox[0].body

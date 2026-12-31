@@ -8,7 +8,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create
 from datenstrecke.projects.services.reviews import branch_approve
-from datenstrecke.projects.tests.utils import CODE
+from datenstrecke.projects.tests.utils import CODE, folder_of
 from datenstrecke.runs.services import contracts
 from datenstrecke.runs.services.contracts import Breach, contract_get
 from datenstrecke.runs.services.publishing import branch_publish
@@ -23,12 +23,14 @@ AGG = "agg: {amount: SUM(amount)}"
 @pytest.fixture
 def certified(shop, inline):
     """`totals`, `out` and `doubled` are certified on `main`. The last one comes from Python code."""
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     flow = flow.replace("  totals:\n", "  totals:\n    trust: certified\n")
     flow = flow.replace("  out:\n", "  doubled:\n    trust: certified\n\n  out:\n    trust: certified\n") + CODE
-    repositories.commit_write("shop", "main", {"flows/main.yaml": flow}, "Certify", "Olga", "olga@example.com")
-    repositories.branch_delete("shop", "work")
-    repositories.branch_create("shop", "work", "main")
+    repositories.commit_write(
+        folder_of("shop"), "main", {"flows/main.yaml": flow}, "Certify", "Olga", "olga@example.com"
+    )
+    repositories.branch_delete(folder_of("shop"), "work")
+    repositories.branch_create(folder_of("shop"), "work", "main")
     return shop
 
 
@@ -38,15 +40,15 @@ def publish(project, actor, **options):
 
 def test_a_certified_dataset_loses_no_column_alone(certified, owner):
     edit(certified, owner, AGG, "agg: {total: SUM(amount)}")
-    before = repositories.commit_get("shop", "main")
+    before = repositories.commit_get(folder_of("shop"), "main")
     with pytest.raises(ApplicationError, match="totals is certified and loses the column amount") as refused:
         publish(certified, owner)
     assert refused.value.code == "contract_broken"
     assert "somebody who has no commit on work" in refused.value.message
     # What is made from it loses the column as well.
     assert [item["detail"] for item in refused.value.extra] == ["out is certified and loses the column amount"]
-    assert repositories.commit_get("shop", "main") == before
-    commit = repositories.commit_get("shop", "work").id
+    assert repositories.commit_get(folder_of("shop"), "main") == before
+    commit = repositories.commit_get(folder_of("shop"), "work").id
     branch_approve(project=certified, branch="work", commit=commit, comment="", actor=UserFactory())
     assert publish(certified, owner).commit
 
@@ -129,16 +131,16 @@ def test_the_contract_is_shown_before_publishing(certified, owner, client_of):
         "certified": True, "readers": [], "unshared": False,
     }  # fmt: skip
     assert found["unknown"] == []
-    repositories.commit_write("shop", "main", {"README.md": "Orders\n"}, "Describe", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", {"README.md": "Orders\n"}, "Describe", "Olga", "")
     assert client.get(address).json()["errors"][0]["code"] == "behind_main"
     nowhere = reverse("api:runs:contract-get", args=["shop"], query={"branch": "main"})
     assert client.get(nowhere).json()["errors"][0]["code"] == "unknown_ref"
 
 
 def test_a_broken_flow_takes_nothing_away(certified):
-    flow = repositories.file_read("shop", "work", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "work", "flows/main.yaml")[0]
     broken = {"flows/main.yaml": flow.replace("type: query", "type: qery")}
-    repositories.commit_write("shop", "work", broken, "Break it", "Olga", "olga@example.com")
+    repositories.commit_write(folder_of("shop"), "work", broken, "Break it", "Olga", "olga@example.com")
     with pytest.raises(ApplicationError, match=r"flows/main\.yaml:") as refused:
         contract_get(project=certified, branch="work")
     assert refused.value.code == "invalid_definition"

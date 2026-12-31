@@ -49,7 +49,7 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
     key_check(project=project, actor=actor)
     project.save()
     try:
-        repositories.repository_copy(source.slug, slug)
+        repositories.repository_copy(source.folder, project.folder)
         manifest_rename(project=project, source=source, description=description, actor=actor)
         if data and source.data_folder.exists():
             shutil.copytree(source.data_folder, project.data_folder, symlinks=True, dirs_exist_ok=True)
@@ -59,7 +59,7 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
         project_members_create(project=project, actor=actor)
     except Exception as error:
         # The database rolls back by itself, the disk does not.
-        repositories.repository_delete(slug)
+        repositories.repository_delete(project.folder)
         shutil.rmtree(project.data_folder, ignore_errors=True)
         if isinstance(error, OSError):
             raise ApplicationError(
@@ -83,7 +83,7 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
 
 def manifest_rename(*, project: Project, source: Project, description: str, actor: User) -> None:
     """The first commit of the copy. `datenstrecke push` finds the project by the name in its manifest."""
-    text = repositories.file_read(project.slug, MAIN, MANIFEST)[0]
+    text = repositories.file_read(project.folder, MAIN, MANIFEST)[0]
     try:
         manifest = document_load(text)
     except DocumentError as error:
@@ -96,7 +96,7 @@ def manifest_rename(*, project: Project, source: Project, description: str, acto
     if description:
         manifest["description"] = description
     files = {MANIFEST: document_format(document_dump(manifest))}
-    repositories.commit_write(project.slug, MAIN, files, f"Copy {source.slug}", actor.label, actor.email)
+    repositories.commit_write(project.folder, MAIN, files, f"Copy {source.slug}", actor.label, actor.email)
     if definition_get(project=project, ref=MAIN).manifest is None:
         raise ApplicationError(
             _("{manifest} of {slug} has errors. Correct them first"),

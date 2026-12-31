@@ -19,6 +19,7 @@ from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.projects import project_create, project_delete
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Pointer, Run, Snapshot
 from datenstrecke.runs.selectors.nodes import node_state_list
 from datenstrecke.runs.services import nodes, runs
@@ -71,7 +72,7 @@ def test_a_dataset_is_read_in_place_and_is_stale_when_the_other_project_builds_i
 
 def test_a_branch_reads_what_prod_of_the_other_project_holds(shop, finance, owner, inline):
     """What `shop` tries out on a branch is nobody else's business."""
-    repositories.branch_create("finance", "try", "main")
+    repositories.branch_create(folder_of("finance"), "try", "main")
     edit(shop, owner, "SUM(amount)", "SUM(amount) * 100")
     build(shop, owner, inline)
     build(finance, owner, inline, environment="try")
@@ -120,7 +121,10 @@ def test_a_copy_can_be_kept_and_checked(shop, finance, owner, inline):
 def test_what_is_not_shared_looks_like_what_does_not_exist(shop, finance, owner, inline, asked):
     """`secret` is a project that shares its `totals` with somebody else."""
     project_create(slug="secret", actor=owner)
-    commit("secret", repositories.file_read("shop", "main", "flows/main.yaml")[0].replace("[finance]", "[somebody]"))
+    commit(
+        "secret",
+        repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0].replace("[finance]", "[somebody]"),
+    )
     commit("finance", READS.replace("shop/totals", asked))
     expected = f"No project shares {asked} with this one. Its project has to name this one in `shared`, on main"
     assert problems(finance) == [expected]
@@ -139,7 +143,7 @@ def test_only_main_decides(shop, finance, owner, inline):
     assert "No project shares" in problems(other)[0]
     assert [item.project for item in shared_list(project=finance)] == ["shop"]
     assert shared_list(project=other) == []
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     commit("shop", flow.replace("shared: [finance]", "shared: true"))
     assert problems(other) == []
     commit("shop", flow.replace("    shared: [finance]\n", ""))
@@ -150,7 +154,7 @@ def test_a_project_loses_its_right_at_once(shop, finance, owner, inline):
     """Also in the middle of a run."""
     run = runs.run_create(project=finance, environment="prod", actor=owner)
     [step] = runs.run_plan(run_id=str(run.id), beat=lambda: None)
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     commit("shop", flow.replace("    shared: [finance]\n", ""))
     assert nodes.node_execute(run_id=str(run.id), node=step.node, beat=lambda: None) == "failed"
     assert "No project shares shop/totals" in run.nodes.get(node="biggest").error
@@ -181,7 +185,9 @@ def test_the_list_shows_what_is_shared_and_takes_a_role(shop, finance, client_of
 
 
 def test_a_shared_dataset_keeps_its_columns_without_a_second_person(shop, finance, owner, inline):
-    repositories.merge("shop", source="main", target="work", message="Update", author="Olga", email="owner@example.com")
+    repositories.merge(
+        folder_of("shop"), source="main", target="work", message="Update", author="Olga", email="owner@example.com"
+    )
     edit(shop, owner, "agg: {amount: SUM(amount)}", "agg: {total: SUM(amount)}")
     with pytest.raises(ApplicationError, match="totals is read by finance and loses the column amount") as refused:
         branch_publish(project=shop, branch="work", build=False, actor=owner)
@@ -198,14 +204,18 @@ def test_a_shared_dataset_keeps_its_columns_without_a_second_person(shop, financ
     ],
 )
 def test_taking_a_dataset_back_from_its_readers_needs_somebody_else(shop, finance, owner, inline, old, new, text):
-    repositories.merge("shop", source="main", target="work", message="Update", author="Olga", email="owner@example.com")
+    repositories.merge(
+        folder_of("shop"), source="main", target="work", message="Update", author="Olga", email="owner@example.com"
+    )
     edit(shop, owner, old, new)
     assert [breach.text for breach in contract_get(project=shop, branch="work").breaches] == ([text] if text else [])
 
 
 def test_a_renamed_dataset_is_gone_for_its_readers(shop, finance, owner, inline, client_of):
-    repositories.merge("shop", source="main", target="work", message="Update", author="Olga", email="owner@example.com")
-    flow = repositories.file_read("shop", "work", "flows/main.yaml")[0]
+    repositories.merge(
+        folder_of("shop"), source="main", target="work", message="Update", author="Olga", email="owner@example.com"
+    )
+    flow = repositories.file_read(folder_of("shop"), "work", "flows/main.yaml")[0]
     commit("shop", flow.replace("totals", "sums"), branch="work")
     address = reverse("api:runs:contract-get", args=["shop"], query={"branch": "work"})
     [found] = client_of(owner).get(address).json()["breaches"]
@@ -255,7 +265,7 @@ def test_a_dataset_cannot_be_made_of_itself(shop, finance, owner, inline):
     build(finance, owner, inline, environment="prod")
     harmless = "datasets:\n  best:\n    dataset: finance/top\n"
     assert problems(shop, **{"flows/more.yaml": harmless}) == []
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     circle = flow.replace("connection: files\n    path: orders.parquet", "dataset: finance/top")
     assert circle != flow
     [problem] = problems(shop, **{"flows/main.yaml": circle})
@@ -268,7 +278,7 @@ def test_a_circle_through_three_projects_is_found(shop, finance, owner, inline):
     project_create(slug="other", actor=owner)
     commit("other", other)
     build(finance, owner, inline, environment="prod")
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     circle = flow.replace("connection: files\n    path: orders.parquet", "dataset: other/got")
     [problem] = problems(shop, **{"flows/main.yaml": circle})
     assert problem.startswith("other/got is made of totals of this project")
@@ -278,7 +288,7 @@ def test_a_circle_through_three_projects_is_found(shop, finance, owner, inline):
 
 
 def test_a_trigger_starts_when_the_other_project_has_built(shop, finance, owner, inline):
-    manifest = repositories.file_read("finance", "main", "datenstrecke.yaml")[0]
+    manifest = repositories.file_read(folder_of("finance"), "main", "datenstrecke.yaml")[0]
     trigger = "triggers:\n  news: {watch: {datasets: [sales]}, build: [top]}\n"
     commit("finance", f"{manifest}\n{trigger}", "datenstrecke.yaml")
     assert problems(finance) == []
@@ -305,7 +315,7 @@ def test_the_age_is_the_one_of_the_other_project(shop, finance, owner, inline):
 
 
 def test_a_reader_is_told_when_the_dataset_is_deprecated(shop, finance, owner):
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     commit("shop", flow.replace("shared: [finance]", "shared: [finance]\n    trust: deprecated\n    instead: out"))
     assert problems(finance) == ["shop/totals is deprecated. Use shop/out instead"]
 
@@ -341,7 +351,7 @@ def test_a_dataset_that_nobody_has_built_yet_says_so(shop, owner, inline):
 
 def test_no_error_says_where_another_project_keeps_its_data(shop, finance, server, owner, inline, client_of):
     """Its snapshot is gone, maybe because somebody has cleaned the disk by hand."""
-    store, pointer = store_open("shop"), Pointer.objects.get(project=shop, node="totals", environment="prod")
+    store, pointer = store_open(folder_of("shop")), Pointer.objects.get(project=shop, node="totals", environment="prod")
     store.delete(store.folder("totals", pointer.fingerprint))
     said = problems(finance)
     asked = reverse("api:explorations:row-list", args=["finance", "sales"], query={"env": "prod"})
@@ -349,10 +359,12 @@ def test_no_error_says_where_another_project_keeps_its_data(shop, finance, serve
     run = build(finance, owner, inline, environment="prod")
     said.append(run.nodes.get(node="biggest").error)
     assert said == ["The snapshot of shop/totals is gone. Its project has to build it again"] * 3
-    logs = "".join(path.read_text() for path in (server / "store/finance/.server/logs").rglob("*") if path.is_file())
-    assert ("is gone" in logs, "data-" in logs, "store/shop" in logs) == (True, False, False)
+    logs = "".join(
+        path.read_text() for path in (server / "store" / finance.folder / ".server/logs").rglob("*") if path.is_file()
+    )
+    assert ("is gone" in logs, "data-" in logs, shop.folder in logs) == (True, False, False)
 
 
 def test_the_files_stay_where_they_are(finance, server: Path, owner, inline):
     build(finance, owner, inline, environment="prod")
-    assert not (server / "store/finance/sales").exists()
+    assert not (server / "store" / finance.folder / "sales").exists()

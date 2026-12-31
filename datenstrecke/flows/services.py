@@ -55,7 +55,7 @@ def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[s
     try:
         project = get_object(Project, slug=slug)
         payload, secrets = payload_get(project=project, **values)
-        checkout = repositories.checkout(slug, request["commit"])
+        checkout = repositories.checkout(project.folder, request["commit"])
         value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat)
     except ApplicationError as error:
         return {"value": None, "error": error.message, "code": error.code}
@@ -77,7 +77,7 @@ def flow_tests_run(
 
     `overrides` are flows, tests and fixtures that are not saved yet, to try a test before it is.
     """
-    commit = repositories.commit_get(project.slug, ref).id if ref else ""
+    commit = repositories.commit_get(project.folder, ref).id if ref else ""
     unsaved = overrides_check(overrides or {}, tests=True)
     return task_run(project=project, environment=environment, commit=commit, task="test", overrides=unsaved)
 
@@ -146,7 +146,7 @@ def preview_start(
 
 def rows_run(*, project: Project, environment: str, task: str, **values: Any) -> tuple[dict[str, Any], bytes]:
     """Run a task that answers with rows. They come through the store, because they are too large for Temporal."""
-    store = store_open(project.slug)
+    store = store_open(project.folder)
     path = preview_path(store, uuid.uuid4().hex)
     try:
         answer = task_run(project=project, environment=environment, task=task, frame=path, **values)

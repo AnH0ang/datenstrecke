@@ -10,14 +10,14 @@ from datenstrecke.projects.selectors.reviews import branch_review_get
 from datenstrecke.projects.services.branches import branch_update
 from datenstrecke.projects.services.commits import commit_revert
 from datenstrecke.projects.services.reviews import branch_approve
-from datenstrecke.projects.tests.utils import rules_set, save
+from datenstrecke.projects.tests.utils import folder_of, rules_set, save
 from datenstrecke.runs.services.publishing import branch_publish
 from datenstrecke.users.models import User
 from datenstrecke.users.tests.factories import UserFactory
 
 
 def head(branch="work"):
-    return repositories.commit_get("shop", branch).id
+    return repositories.commit_get(folder_of("shop"), branch).id
 
 
 def approve(project, actor, commit=None):
@@ -63,7 +63,9 @@ def test_an_update_from_main_needs_a_new_approval(shop, owner):
     save(shop, owner, FLOW.replace("SUM(amount)", "MAX(amount)"))
     reviewer = UserFactory()
     approve(shop, reviewer)
-    repositories.commit_write("shop", "main", {"README.md": "Orders\n"}, "Describe", "Olga", "owner@example.com")
+    repositories.commit_write(
+        folder_of("shop"), "main", {"README.md": "Orders\n"}, "Describe", "Olga", "owner@example.com"
+    )
     branch_update(project=shop, branch="work", resolutions={}, actor=reviewer)
     assert missing(shop)
     # Whoever resolves conflicts writes a part of the branch, so an update makes an author.
@@ -94,7 +96,7 @@ def test_whoever_made_a_service_token_stands_behind_its_commits(shop, owner):
     save(shop, service_sign_in(shop, owner), FLOW.replace("SUM(amount)", "MAX(amount)"))
     # The commit keeps the fact, so nobody gets rid of it by revoking the token.
     Token.objects.all().delete()
-    written = repositories.commit_get("shop", "work")
+    written = repositories.commit_get(folder_of("shop"), "work")
     assert (written.author, written.email, written.committer) == ("ci", "datenstrecke@localhost", owner.email)
     with pytest.raises(ApplicationError, match="or made the token that wrote one") as refused:
         approve(shop, owner)
@@ -111,7 +113,9 @@ def test_a_revert_and_an_update_with_a_service_token_count_as_well(shop, owner, 
     if change == "revert":
         commit_revert(project=shop, branch="work", commit=head(), actor=account)
     else:
-        repositories.commit_write("shop", "main", {"README.md": "Orders\n"}, "Describe", "Pat", "pat@example.com")
+        repositories.commit_write(
+            folder_of("shop"), "main", {"README.md": "Orders\n"}, "Describe", "Pat", "pat@example.com"
+        )
         branch_update(project=shop, branch="work", resolutions={}, actor=account)
     with pytest.raises(ApplicationError, match="or made the token"):
         approve(shop, owner)

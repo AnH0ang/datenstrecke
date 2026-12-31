@@ -6,7 +6,7 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MergeRequest
 from datenstrecke.projects.services.branches import branch_delete, branch_merge
 from datenstrecke.projects.services.merge_requests import merge_request_set
-from datenstrecke.projects.tests.utils import save
+from datenstrecke.projects.tests.utils import folder_of, save
 from datenstrecke.users.tests.factories import UserFactory
 
 
@@ -24,7 +24,7 @@ def test_the_request_names_the_merge(shop, owner):
     commit = branch_merge(project=shop, branch="work", commit="work", actor=owner)
     request.refresh_from_db()
     assert (request.status, request.merged_by, request.merged_commit) == ("merged", owner, commit)
-    assert "Take the largest" in [item.message for item in repositories.commit_list("shop", "main")]
+    assert "Take the largest" in [item.message for item in repositories.commit_list(folder_of("shop"), "main")]
 
 
 def test_a_deleted_branch_closes_its_request(shop, owner):

@@ -10,6 +10,7 @@ import pytest
 from datenstrecke.connections.models import Binding
 from datenstrecke.connections.services import connection_set
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Run, TriggerState
 from datenstrecke.runs.services.triggers import trigger_pause, trigger_sync
 from datenstrecke.runs.services.watches import Look, trigger_look
@@ -104,13 +105,13 @@ def test_the_first_file_is_a_change(look, orders):
 def test_a_changed_watch_starts_from_what_is_there(shop, look, orders):
     look()
     orders(5)
-    manifest = repositories.file_read("shop", "main", "datenstrecke.yaml")[0]
+    manifest = repositories.file_read(folder_of("shop"), "main", "datenstrecke.yaml")[0]
     # How often it looks is no other question.
     text = manifest.replace("every: 5m", "every: 1h")
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": text}, "Edit", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", {"datenstrecke.yaml": text}, "Edit", "Olga", "")
     assert look() == Look(again=True)
     text = manifest.replace("datasets: [orders]", "datasets: [orders, orders]")
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": text}, "Edit", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", {"datenstrecke.yaml": text}, "Edit", "Olga", "")
     assert look() == Look()
     assert look() == Look()
 

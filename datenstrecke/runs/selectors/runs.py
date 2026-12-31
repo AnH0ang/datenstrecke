@@ -82,4 +82,4 @@ def durations_last(*, project: Project, nodes: list[str], environment: str) -> d
 
 def log_list(*, run: Run, node: str, after: int) -> tuple[str, int]:
     get_object(run.nodes, node=node)
-    return log_read(store_open(run.project.slug), str(run.id), node, after)
+    return log_read(store_open(run.project.folder), str(run.id), node, after)

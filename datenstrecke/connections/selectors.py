@@ -57,7 +57,7 @@ def environment_with(*, project: Project, kind: str) -> str:
     """An environment that uses the bindings of a kind: `prod`, or any branch."""
     if kind == Binding.Kind.PROD:
         return PROD
-    branches = [branch.name for branch in repositories.branch_list(project.slug) if branch.name != MAIN]
+    branches = [branch.name for branch in repositories.branch_list(project.folder) if branch.name != MAIN]
     if not branches:
         raise ApplicationError(_("Create a branch first. Dev bindings are used on branches"), code="no_branch")
     return branches[0]

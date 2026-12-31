@@ -67,7 +67,7 @@ def approval_apply(*, run_id: str, node: str) -> str:
         if approval.approved:
             # The decision stays with the snapshot, so nobody is asked twice.
             results = [EngineCheck.model_validate(check, from_attributes=True) for check in checks]
-            store_open(run.project.slug).checks_put(approval.node, execution.fingerprint, results)
+            store_open(run.project.folder).checks_put(approval.node, execution.fingerprint, results)
     rejected = next((approval for approval in approvals if not approval.approved), None)
     logger.info("approval applied", run=run_id, project=run.project.slug, node=node, approved=rejected is None)
     if rejected is None:

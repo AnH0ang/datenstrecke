@@ -7,6 +7,7 @@ from pygit2 import GitError
 from datenstrecke.integrations.runtime import environment_name
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.factories import ProjectFactory
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.services.environments import environments_collect
 
 
@@ -27,13 +28,13 @@ def environment(settings, tmp_path):
 def test_the_environment_of_every_branch_stays(shop, environment):
     texts = {"main": "version = 1", "work": "version = 2"}
     for branch, text in texts.items():
-        repositories.commit_write("shop", branch, {"uv.lock": text}, "Lock", "Olga", "owner@example.com")
+        repositories.commit_write(folder_of("shop"), branch, {"uv.lock": text}, "Lock", "Olga", "owner@example.com")
     kept, gone = [environment(text) for text in texts.values()], environment("version = 0")
     later = timezone.now() + timedelta(days=8)
     assert environments_collect() == []
     assert environments_collect(now=later) == [gone.name]
     assert all(folder.exists() for folder in kept)
-    repositories.branch_delete("shop", "work")
+    repositories.branch_delete(folder_of("shop"), "work")
     assert environments_collect(now=later) == [kept[1].name]
 
 

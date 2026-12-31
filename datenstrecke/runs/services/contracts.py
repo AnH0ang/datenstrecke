@@ -102,7 +102,7 @@ def readers_lost(*, coming: Definition, promises: dict[str, Promise]) -> list[Br
 
 def contract_get(*, project: Project, branch: str) -> Contract:
     """What publishing a branch would do to the datasets that others count on."""
-    found = next((item for item in repositories.branch_list(project.slug) if item.name == branch), None)
+    found = next((item for item in repositories.branch_list(project.folder) if item.name == branch), None)
     if found is None or branch == MAIN:
         raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
     if found.behind:

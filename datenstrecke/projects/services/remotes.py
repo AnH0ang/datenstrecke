@@ -27,7 +27,7 @@ def remote_push(*, project: Project) -> None:
         return
     data: dict[str, Any] = {"remote_error": ""}
     try:
-        repositories.repository_push(project.slug, project.remote_url, project.remote_token)
+        repositories.repository_push(project.folder, project.remote_url, project.remote_token)
         data["remote_synced_at"] = timezone.now()
     except pygit2.GitError as error:
         data["remote_error"] = str(error)[:500]

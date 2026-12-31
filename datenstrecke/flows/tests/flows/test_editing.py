@@ -8,7 +8,7 @@ from datenstrecke.connections.services import connection_set
 from datenstrecke.connections.tests.types.web_service import serving
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create
-from datenstrecke.projects.tests.utils import CODE, PATH, save
+from datenstrecke.projects.tests.utils import CODE, PATH, folder_of, save
 from datenstrecke.runs.tests.utils import build, edit
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -138,7 +138,7 @@ def test_flow_tests_run_on_the_server(shop, owner, inline, client_of):
     found = client_of(owner).post(reverse("api:flows:test-run", args=["shop"], query={"env": "work"})).json()["tests"]
     assert [(item["name"], item["transform"], item["passed"]) for item in found] == [("sums", "sum_up", False)]
     # An older commit has the tests that it had.
-    before = repositories.commit_get("shop", "main").id
+    before = repositories.commit_get(folder_of("shop"), "main").id
     older = reverse("api:flows:test-run", args=["shop"], query={"env": "work", "ref": before})
     assert client_of(owner).post(older).json() == {"tests": []}
     elsewhere = reverse("api:flows:test-run", args=["shop"], query={"env": "work", "ref": f"../shop/{before}"})

@@ -64,7 +64,7 @@ def test_the_whole_result_of_a_query_is_a_file(shop, owner, inline, client_of):
 
 
 def server_previews(shop):
-    store = store_open(shop.slug)
+    store = store_open(shop.folder)
     return store.files.glob(f"{store.root}/.server/previews/*")
 
 

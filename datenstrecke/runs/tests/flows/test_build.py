@@ -3,6 +3,7 @@ import pytest
 from django.urls import reverse
 
 from datenstrecke.integrations.store import store_open
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Pointer, Snapshot
 from datenstrecke.runs.selectors.nodes import node_state_list
 from datenstrecke.runs.selectors.runs import run_list
@@ -96,7 +97,7 @@ def test_the_drift_of_every_column_stays_in_the_store(shop, owner, inline):
     build(shop, owner, inline)
     edit(shop, owner, "SUM(amount)", "SUM(amount) * 9")
     assert build(shop, owner, inline).status == "failed"
-    first, second = store_open("shop").history_list("work", "totals")
+    first, second = store_open(folder_of("shop")).history_list("work", "totals")
     assert (first.status, second.status) == ("passed", "failed")
     (check,) = second.checks
     assert {column.name: column.status for column in check.columns} == {"kind": "passed", "amount": "failed"}

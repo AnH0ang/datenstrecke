@@ -4,7 +4,7 @@ from datenstrecke.conftest import FLOW
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import file_merge
-from datenstrecke.projects.tests.utils import PATH, hash_of, save
+from datenstrecke.projects.tests.utils import PATH, folder_of, hash_of, save
 
 
 def test_a_save_is_formatted_and_committed(shop, owner):
@@ -14,7 +14,7 @@ def test_a_save_is_formatted_and_committed(shop, owner):
     text = done.files[0]["content"]
     assert text.index("type: query") < text.index("inputs: {data: orders}")
     assert "# sums" in text
-    assert repositories.commit_list("shop", "work")[0].author == "Olga"
+    assert repositories.commit_list(folder_of("shop"), "work")[0].author == "Olga"
 
 
 def test_the_same_text_makes_no_commit(shop, owner):

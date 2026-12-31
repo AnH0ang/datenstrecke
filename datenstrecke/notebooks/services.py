@@ -69,7 +69,7 @@ def notebook_create(*, project: Project, branch: str, name: str, dataset: str, a
 
 @transaction.atomic
 def notebook_session_start(*, project: Project, environment: str, path: str, actor: User) -> NotebookSession:
-    repositories.file_read(project.slug, branch_of(environment), path)
+    repositories.file_read(project.folder, branch_of(environment), path)
     maker = actor.token_maker
     running = NotebookSession.objects.filter(
         project=project,
@@ -130,7 +130,7 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
     with ExitStack() as held:
         try:
             commit = environment_commit(project=project, environment=session.environment)
-            checkout = repositories.checkout(project.slug, commit)
+            checkout = repositories.checkout(project.folder, commit)
             python = held.enter_context(environment_open(checkout, beat))
             shutil.copytree(checkout, folder, dirs_exist_ok=True)
         except ApplicationError as error:
@@ -196,7 +196,7 @@ def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> Non
     if session.status not in NotebookSession.ACTIVE:
         return
     project, branch = session.project, branch_of(session.environment)
-    before = repositories.files_read(project.slug, commit)
+    before = repositories.files_read(project.folder, commit)
     changed = {}
     for file in (folder / "notebooks").rglob("*.py"):
         path = file.relative_to(folder).as_posix()
@@ -210,13 +210,13 @@ def notebook_keep(*, session: NotebookSession, folder: Path, commit: str) -> Non
         reason = "The changes were not saved" if changed else ""
         notebook_session_end(session=session, status=NotebookSession.Status.STOPPED, error=reason)
         return
-    hashes = {file.path: file.hash for file in repositories.file_list(project.slug, branch)}
-    old = {file.path: file.hash for file in repositories.file_list(project.slug, commit)}
+    hashes = {file.path: file.hash for file in repositories.file_list(project.folder, branch)}
+    old = {file.path: file.hash for file in repositories.file_list(project.folder, commit)}
     files = []
     for path, text in changed.items():
         if hashes.get(path) != old.get(path) and path in hashes:
-            current, _ = repositories.file_read(project.slug, branch, path)
-            text, conflict = repositories.text_merge(project.slug, old.get(path), text, current, path)
+            current, _ = repositories.file_read(project.folder, branch, path)
+            text, conflict = repositories.text_merge(project.folder, old.get(path), text, current, path)
             if conflict:
                 path, text = path.replace(".py", f"_{str(session.id)[-6:]}.py"), changed[path]
         files.append(FileWrite(path=path, content=text, base_hash=hashes.get(path)))

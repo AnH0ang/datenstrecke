@@ -16,7 +16,7 @@ from datenstrecke.users.models import User
 def branch_create(*, project: Project, name: str, start: str = MAIN) -> str:
     """A branch with its own environment. It starts with the pointers of the environment it comes from."""
     repositories.branch_check(name)
-    commit = repositories.branch_create(project.slug, name, start)
+    commit = repositories.branch_create(project.folder, name, start)
     pointers_copy(project=project, source=start, target=name)
     return commit
 
@@ -25,13 +25,13 @@ def branch_create(*, project: Project, name: str, start: str = MAIN) -> str:
 def branch_delete(*, project: Project, name: str) -> None:
     if name == MAIN:
         raise ApplicationError(_("main cannot be deleted"), code="protected_branch")
-    repositories.branch_delete(project.slug, name)
+    repositories.branch_delete(project.folder, name)
     project.pointers.filter(environment=name).delete()
     MergeRequest.objects.filter(project=project, branch=name, status=MergeRequest.Status.OPEN).update(
         status=MergeRequest.Status.CLOSED
     )
     # Another branch with this name starts without knowing what was usual here.
-    store = store_open(project.slug)
+    store = store_open(project.folder)
     transaction.on_commit(lambda: store.delete(store.history_folder(name)))
 
 
@@ -43,7 +43,7 @@ def branch_update(*, project: Project, branch: str, resolutions: dict[str, str],
         raise ApplicationError(_("Conflict markers are left in the text"), code="conflict")
     cleaned = {path: str(file_format(path=path_check(path), content=text)) for path, text in resolutions.items()}
     merged = repositories.merge(
-        project.slug,
+        project.folder,
         source=MAIN,
         target=branch,
         message=f"Update {branch} from main",
@@ -66,7 +66,7 @@ def branch_merge(*, project: Project, branch: str, commit: str, actor: User) -> 
     title = request.title if request else f"Publish {branch}"
     message = f"{title}\n\n{request.description}".strip() if request else title
     merged = repositories.merge(
-        project.slug,
+        project.folder,
         source=commit,
         target=MAIN,
         message=message,

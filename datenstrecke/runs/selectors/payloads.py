@@ -26,13 +26,14 @@ def payload_get(
     named = pinned or shared_paths(project=project, commit=commit, overrides=values.get("overrides", {}))
     payload = {
         "project": project.slug,
+        "folder": project.folder,
         "store": settings.DATENSTRECKE_STORE,
         "environment": environment,
         "connections": bindings,
         "shared": shared_resolve(project=project, paths=named, pinned=pinned),
         "current": pointers_get(project=project, environment=environment),
         "tracking_uri": settings.MLFLOW_TRACKING_URI,
-        "workspace": project.slug,
+        "workspace": project.folder,
         "commit": commit,
         "run_date": timezone.localdate().isoformat(),
         **values,

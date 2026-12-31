@@ -6,6 +6,7 @@ from django.utils import timezone
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Run
 from datenstrecke.runs.selectors.triggers import trigger_list
 from datenstrecke.runs.services.publishing import branch_publish
@@ -16,9 +17,9 @@ pytestmark = pytest.mark.django_db
 
 
 def test_publishing_checks_prod_and_syncs_triggers(shop, owner, inline):
-    manifest = repositories.file_read("shop", "work", "datenstrecke.yaml")[0]
+    manifest = repositories.file_read(folder_of("shop"), "work", "datenstrecke.yaml")[0]
     trigger = '\ntriggers:\n  nightly:\n    cron: "0 5 * * *"\n    timezone: Europe/Berlin\n    build: [out]\n'
-    hashes = {file.path: file.hash for file in repositories.file_list("shop", "work")}
+    hashes = {file.path: file.hash for file in repositories.file_list(folder_of("shop"), "work")}
     files = [FileWrite("datenstrecke.yaml", manifest + trigger, hashes["datenstrecke.yaml"])]
     commit_create(project=shop, branch="work", message="Schedule", files=files, actor=owner)
     run = branch_publish(project=shop, branch="work", build=True, actor=owner).run
@@ -43,14 +44,14 @@ def test_publishing_refuses_a_branch_whose_flow_tests_fail(shop, owner, inline):
         FileWrite("tests/out.csv", "kind,amount\na,4.0\n"),
     ]
     commit_create(project=shop, branch="work", message="Test", files=files, actor=owner)
-    before = repositories.commit_get("shop", "main")
+    before = repositories.commit_get(folder_of("shop"), "main")
     with pytest.raises(ApplicationError, match=r"1 of 1 flow tests fail\. sums: ") as refused:
         branch_publish(project=shop, branch="work", build=True, actor=owner)
     assert refused.value.code == "tests_failed"
-    assert repositories.commit_get("shop", "main") == before
+    assert repositories.commit_get(folder_of("shop"), "main") == before
     assert not Run.objects.exists()
 
-    hashes = {file.path: file.hash for file in repositories.file_list("shop", "work")}
+    hashes = {file.path: file.hash for file in repositories.file_list(folder_of("shop"), "work")}
     right = [FileWrite("tests/out.csv", "kind,amount\na,3.0\n", hashes["tests/out.csv"])]
     commit_create(project=shop, branch="work", message="Expect the sum", files=right, actor=owner)
     commit = branch_publish(project=shop, branch="work", build=False, actor=owner).commit

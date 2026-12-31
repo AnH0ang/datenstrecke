@@ -5,6 +5,7 @@ from datenstrecke.flows.services import task_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.branches import branch_create
 from datenstrecke.projects.services.projects import project_create
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.selectors.triggers import trigger_list
 from datenstrecke.runs.services.triggers import trigger_pause
 
@@ -29,7 +30,7 @@ def test_an_example_is_ready_to_build(server, owner, inline, template):
 def test_the_triggers_of_a_new_project_wait(server, owner, inline, monkeypatch):
     example = project_create(slug="mine", actor=owner, template="churn")
     monkeypatch.setattr(
-        repositories, "repository_clone", lambda slug, url, token: repositories.repository_copy("mine", slug)
+        repositories, "repository_clone", lambda slug, url, token: repositories.repository_copy(folder_of("mine"), slug)
     )
     cloned = project_create(slug="cloned", actor=owner, remote_url="https://host/x.git")
     for project in (example, cloned):

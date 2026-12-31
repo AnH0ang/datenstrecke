@@ -10,6 +10,7 @@ from datenstrecke.packages.selectors import environment_get
 from datenstrecke.packages.services import package_change_fail, package_remove, package_set
 from datenstrecke.packages.tests.factories import PackageChangeFactory
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 
 
 def versions(project):
@@ -18,7 +19,7 @@ def versions(project):
 
 
 def head():
-    return repositories.commit_get("shop", "work")
+    return repositories.commit_get(folder_of("shop"), "work")
 
 
 def add(change, name, version="", extras=()):
@@ -47,7 +48,7 @@ def test_another_version_replaces_the_entry(packed, change):
     assert (done.status, head().message) == ("done", "Change the package Tiny==1.0")
     # What only the newer version needed is gone.
     assert versions(packed) == {"base": ("", "1.0"), "tiny": ("==1.0", "1.0")}
-    text, _ = repositories.file_read("shop", "work", "pyproject.toml")
+    text, _ = repositories.file_read(folder_of("shop"), "work", "pyproject.toml")
     assert '"base",  # stays' in text
     assert "# What the steps import." in text
     add(change, "tiny")
@@ -89,8 +90,12 @@ def test_a_failure_is_explained_and_changes_nothing(packed, change, name, versio
 
 def test_an_edit_in_the_meantime_is_not_overwritten(packed, change, monkeypatch):
     def meanwhile(folder, beat, output):
-        text = repositories.file_read("shop", "work", "pyproject.toml")[0].replace('version = "0"', 'version = "1"')
-        repositories.commit_write("shop", "work", {"pyproject.toml": text}, "Edit", "Paul", "paul@example.com")
+        text = repositories.file_read(folder_of("shop"), "work", "pyproject.toml")[0].replace(
+            'version = "0"', 'version = "1"'
+        )
+        repositories.commit_write(
+            folder_of("shop"), "work", {"pyproject.toml": text}, "Edit", "Paul", "paul@example.com"
+        )
 
     monkeypatch.setattr("datenstrecke.packages.services.environment_ensure", meanwhile)
     failed = add(change, "tiny")
@@ -101,11 +106,11 @@ def test_an_edit_in_the_meantime_is_not_overwritten(packed, change, monkeypatch)
 def test_an_edit_of_a_flow_in_the_meantime_is_no_conflict(packed, change, monkeypatch):
     def meanwhile(folder, beat, output):
         files = {"flows/new.yaml": "transforms: {}\n"}
-        repositories.commit_write("shop", "work", files, "Add a flow", "Paul", "paul@example.com")
+        repositories.commit_write(folder_of("shop"), "work", files, "Add a flow", "Paul", "paul@example.com")
 
     monkeypatch.setattr("datenstrecke.packages.services.environment_ensure", meanwhile)
     assert add(change, "tiny").status == "done"
-    assert "flows/new.yaml" in repositories.files_read("shop", "work")
+    assert "flows/new.yaml" in repositories.files_read(folder_of("shop"), "work")
 
 
 def test_one_change_at_a_time_on_a_branch(packed, owner, worker):
@@ -131,10 +136,10 @@ def test_what_cannot_be_changed_is_refused_at_once(packed, owner, worker, servic
 
 
 def test_the_engine_gets_another_extra_and_keeps_its_place(shop, owner, change, monkeypatch):
-    text, _ = repositories.file_read("shop", "main", "pyproject.toml")
-    lock, _ = repositories.file_read("shop", "main", "uv.lock")
+    text, _ = repositories.file_read(folder_of("shop"), "main", "pyproject.toml")
+    lock, _ = repositories.file_read(folder_of("shop"), "main", "uv.lock")
     files = {"pyproject.toml": text, "uv.lock": lock}
-    repositories.commit_write("shop", "work", files, "Use datenstrecke", "Olga", "owner@example.com")
+    repositories.commit_write(folder_of("shop"), "work", files, "Use datenstrecke", "Olga", "owner@example.com")
     seen = []
 
     def lock_only(arguments, *, folder, beat, output):

@@ -70,7 +70,7 @@ def query_export(
     *, project: Project, environment: str, query: str, ending: str
 ) -> tuple[dict[str, Any], Iterator[bytes]]:
     """All rows of a query as a file in pieces, with what is known about them."""
-    store = store_open(project.slug)
+    store = store_open(project.folder)
     path = preview_path(store, uuid.uuid4().hex)
     try:
         exploration = {"type": "export", "query": query}

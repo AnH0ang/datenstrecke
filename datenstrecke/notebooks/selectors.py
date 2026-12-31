@@ -9,7 +9,7 @@ from datenstrecke.users.models import User
 
 
 def notebook_list(*, project: Project, ref: str) -> list[repositories.File]:
-    files = repositories.file_list(project.slug, ref)
+    files = repositories.file_list(project.folder, ref)
     return [file for file in files if file.path.startswith("notebooks/") and file.path.endswith(".py")]
 
 
