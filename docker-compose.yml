@@ -14,11 +14,6 @@ x-server: &server
     DATENSTRECKE_STUDIO_URL: ${DATENSTRECKE_STUDIO_URL:-}
     DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
     DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:-datenstrecke}
-    DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
-    DATENSTRECKE_SIGN_UP: ${DATENSTRECKE_SIGN_UP:-true}
-    DATENSTRECKE_SIGN_UP_PROJECTS: ${DATENSTRECKE_SIGN_UP_PROJECTS:-true}
-    DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
-    DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
     DATENSTRECKE_LANGUAGE_MODEL_HOSTS: ${DATENSTRECKE_LANGUAGE_MODEL_HOSTS:-}
     DATENSTRECKE_ASSISTANT_ANSWERS: ${DATENSTRECKE_ASSISTANT_ANSWERS:-6}
     DATENSTRECKE_RELEASE_CHECK: ${DATENSTRECKE_RELEASE_CHECK:-true}
@@ -26,21 +21,13 @@ x-server: &server
     DATENSTRECKE_PRIVACY_URL: ${DATENSTRECKE_PRIVACY_URL:-}
     DATENSTRECKE_POSTHOG_TOKEN: ${DATENSTRECKE_POSTHOG_TOKEN:-}
     DATENSTRECKE_POSTHOG_HOST: ${DATENSTRECKE_POSTHOG_HOST:-}
+    DATENSTRECKE_SANDBOX: ${DATENSTRECKE_SANDBOX:-auto}
+    DATENSTRECKE_ALLOW_PRIVATE_NETWORKS: ${DATENSTRECKE_ALLOW_PRIVATE_NETWORKS:-true}
+    DATENSTRECKE_REACHABLE_NETWORKS: ${DATENSTRECKE_REACHABLE_NETWORKS:-}
     TEMPORAL_ADDRESS: temporal:7233
     MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
     MLFLOW_DISABLE_AGENT_HINT: "1"
     MLFLOW_DISABLE_TELEMETRY: ${MLFLOW_DISABLE_TELEMETRY:-true}
-    OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
-    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
-    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-    OIDC_NAME: ${OIDC_NAME:-Single sign-on}
-    OIDC_EMAIL_VERIFIED: ${OIDC_EMAIL_VERIFIED:-false}
-    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-    GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-    GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-    GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
-    GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
     # Without a value, these are not set at all. OpenTelemetry has no use for an empty one.
     OTEL_EXPORTER_OTLP_ENDPOINT:
     OTEL_EXPORTER_OTLP_HEADERS:
@@ -66,6 +53,25 @@ x-server: &server
     - store:/var/lib/datenstrecke/store
     - data:/var/lib/datenstrecke/data
     - uv-cache:/var/cache/uv
+
+# How people sign in. Only the API has to know, so the workers get none of these secrets.
+x-sign-in: &sign-in
+  DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
+  DATENSTRECKE_SIGN_UP: ${DATENSTRECKE_SIGN_UP:-true}
+  DATENSTRECKE_SIGN_UP_PROJECTS: ${DATENSTRECKE_SIGN_UP_PROJECTS:-true}
+  DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
+  DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
+  OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+  OIDC_NAME: ${OIDC_NAME:-Single sign-on}
+  OIDC_EMAIL_VERIFIED: ${OIDC_EMAIL_VERIFIED:-false}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+  GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
+  GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
 
 x-after-migrate: &after-migrate
   migrate:
@@ -97,7 +103,7 @@ services:
     <<: *server
     # The key of the assistant goes to nobody else. The workers run the code of projects.
     environment:
-      <<: *environment
+      <<: [*environment, *sign-in]
       ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
       ASSISTANT_OPTIONS: ${ASSISTANT_OPTIONS:-}
       ASSISTANT_MODELS: ${ASSISTANT_MODELS:-}
@@ -112,21 +118,29 @@ services:
       start_period: 60s
       start_interval: 500ms
 
-  worker:
+  worker: &worker
     <<: *server
     command: ["python", "manage.py", "worker", "--pool", "default"]
     depends_on: *after-migrate
     stop_grace_period: 40s
+    # The workers put the code of projects into a jail of its own, which has far fewer rights than this container. What
+    # Docker forbids by default would stop them from building that jail.
+    security_opt:
+      - apparmor=unconfined
+      - seccomp=unconfined
+      - systempaths=unconfined
+    devices:
+      - /dev/net/tun
 
   # Previews, checks and notebook sessions.
   worker-interactive:
-    <<: *server
+    <<: *worker
     command: ["python", "manage.py", "worker", "--pool", "interactive"]
-    depends_on: *after-migrate
-    stop_grace_period: 40s
 
   migrate:
     <<: *server
+    environment:
+      <<: [*environment, *sign-in]
     restart: "no"
     command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py setup"]
     # Creates the namespace of Temporal, which the workers need.

@@ -1329,6 +1329,7 @@ server = [
     { name = "opentelemetry-sdk" },
     { name = "posthog" },
     { name = "prometheus-client" },
+    { name = "psutil" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic-ai-slim", extra = ["anthropic", "openai", "ui"] },
     { name = "pygit2" },
@@ -1370,6 +1371,7 @@ dev = [
     { name = "testcontainers" },
     { name = "types-django-filter" },
     { name = "types-paramiko" },
+    { name = "types-psutil" },
 ]
 
 [package.metadata]
@@ -1414,6 +1416,7 @@ requires-dist = [
     { name = "polars", extras = ["iceberg"], marker = "extra == 'lakes'", specifier = ">=2.2" },
     { name = "posthog", marker = "extra == 'server'", specifier = ">=8.20" },
     { name = "prometheus-client", marker = "extra == 'server'", specifier = ">=0.24" },
+    { name = "psutil", marker = "extra == 'server'", specifier = ">=7.2" },
     { name = "psycopg", extras = ["binary", "pool"], marker = "extra == 'server'", specifier = ">=3.3" },
     { name = "pyarrow", marker = "extra == 'snowflake'", specifier = ">=22" },
     { name = "pydantic", specifier = ">=2.14" },
@@ -1456,6 +1459,7 @@ dev = [
     { name = "testcontainers", specifier = ">=4.16" },
     { name = "types-django-filter", specifier = ">=26.2" },
     { name = "types-paramiko", specifier = ">=4" },
+    { name = "types-psutil", specifier = ">=7" },
 ]
 
 [[package]]
@@ -6646,6 +6650,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/19/89/8d984449a3182363eba7c688de26ffb0449920234b58f985c241db58b37c/types_protobuf-7.37.0.20261223.tar.gz", hash = "sha256:e4d65ce1f6d5aba47c99c62f8ea3c79b39896e4a61ffd53e650f1bb5174f7e7a", size = 72513, upload-time = "2026-12-23T07:58:23.979Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2d/e8/00e2a749855d8ecdc7da88cab20622ace71a5a985fc465cdc1160c606a30/types_protobuf-7.37.0.20261223-py3-none-any.whl", hash = "sha256:07d61ccf1e2e2ffcb4ae9b1a1062209b84dc74b0596731470a8cd6595f4f3f4d", size = 90710, upload-time = "2026-12-23T07:58:22.757Z" },
+]
+
+[[package]]
+name = "types-psutil"
+version = "7.2.2.20261223"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e8/47/8f1b25d79e52fdc9d0113bef7017f1ad4cfba2bb17d1e07ef660ba08ebdd/types_psutil-7.2.2.20261223.tar.gz", hash = "sha256:c6b3dedeaf7ec401db8cf2a2965f5dd2e295dd205fd931f3448263af453cac8b", size = 27973, upload-time = "2026-12-23T07:59:06.648Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/20/38/848a2e6bbaf6fc7be7c8569cee015ad974eb8de4cf2f4e8fce798631df25/types_psutil-7.2.2.20261223-py3-none-any.whl", hash = "sha256:99eff2e9c019e7ccf82d2b16bbc23f756ce5401f1c9f7dec8bed0041fe498cef", size = 33486, upload-time = "2026-12-23T07:59:05.926Z" },
 ]
 
 [[package]]

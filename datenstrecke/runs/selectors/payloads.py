@@ -6,6 +6,7 @@ from django.utils import timezone
 from datenstrecke.catalog.selectors.offers import shared_paths
 from datenstrecke.catalog.selectors.sharing import shared_resolve
 from datenstrecke.connections.selectors import connection_resolve, shared_binding_resolve
+from datenstrecke.integrations.runtime import Tenancy
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.selectors.snapshots import pointers_get
 
@@ -39,3 +40,8 @@ def payload_get(
         **values,
     }
     return payload, secrets
+
+
+def tenancy_get(*, project: Project) -> Tenancy:
+    """Whose packages the code of a project may share, and how much it may take."""
+    return Tenancy(space="main")

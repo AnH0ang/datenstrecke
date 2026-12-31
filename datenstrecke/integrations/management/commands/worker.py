@@ -5,6 +5,7 @@ from typing import Any
 import structlog
 from django.core.management.base import BaseCommand, CommandParser
 
+from datenstrecke.integrations.sandbox import sandbox_active
 from datenstrecke.integrations.temporal import DEFAULT, INTERACTIVE, worker_run
 from datenstrecke.releases.services import release_schedule
 from datenstrecke.runs.services.environments import environments_warm, environments_watch
@@ -22,6 +23,8 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         pool = options["pool"]
+        # A worker that should have a jail and can't make one stops here, and not at the first step of somebody.
+        logger.info("sandbox checked", active=sandbox_active())
         if pool == INTERACTIVE:
             # The first preview of a new project should not wait for an install.
             threading.Thread(target=environments_warm, daemon=True).start()

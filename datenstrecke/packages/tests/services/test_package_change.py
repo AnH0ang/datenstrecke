@@ -89,7 +89,7 @@ def test_a_failure_is_explained_and_changes_nothing(packed, change, name, versio
 
 
 def test_an_edit_in_the_meantime_is_not_overwritten(packed, change, monkeypatch):
-    def meanwhile(folder, beat, output):
+    def meanwhile(folder, beat, output, **_):
         text = repositories.file_read(folder_of("shop"), "work", "pyproject.toml")[0].replace(
             'version = "0"', 'version = "1"'
         )
@@ -104,7 +104,7 @@ def test_an_edit_in_the_meantime_is_not_overwritten(packed, change, monkeypatch)
 
 
 def test_an_edit_of_a_flow_in_the_meantime_is_no_conflict(packed, change, monkeypatch):
-    def meanwhile(folder, beat, output):
+    def meanwhile(folder, beat, output, **_):
         files = {"flows/new.yaml": "transforms: {}\n"}
         repositories.commit_write(folder_of("shop"), "work", files, "Add a flow", "Paul", "paul@example.com")
 
@@ -142,11 +142,11 @@ def test_the_engine_gets_another_extra_and_keeps_its_place(shop, owner, change, 
     repositories.commit_write(folder_of("shop"), "work", files, "Use datenstrecke", "Olga", "owner@example.com")
     seen = []
 
-    def lock_only(arguments, *, folder, beat, output):
+    def lock_only(arguments, *, folder, beat, output, **_):
         seen.append((arguments, (folder / "pyproject.toml").read_text()))
 
     monkeypatch.setattr("datenstrecke.packages.services.uv_run", lock_only)
-    monkeypatch.setattr("datenstrecke.packages.services.environment_ensure", lambda *args: None)
+    monkeypatch.setattr("datenstrecke.packages.services.environment_ensure", lambda *args, **_: None)
     assert add(change, "datenstrecke", extras=["ml", "snowflake"]).status == "done"
     [(arguments, written)] = seen
     assert arguments == ["lock", "--upgrade-package", "datenstrecke"]

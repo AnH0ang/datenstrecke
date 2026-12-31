@@ -22,7 +22,7 @@ from datenstrecke.projects.selectors.projects import definition_get, environment
 from datenstrecke.reports.services.sending import reports_dispatch
 from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.runs.plan import Plan, targets_resolve
-from datenstrecke.runs.selectors.payloads import payload_get
+from datenstrecke.runs.selectors.payloads import payload_get, tenancy_get
 from datenstrecke.runs.services.notifications import run_end_notify, run_recover
 from datenstrecke.users.models import User
 
@@ -124,7 +124,14 @@ def run_task(
         **values,
     )
     checkout = repositories.checkout(run.project.folder, run.commit)
-    return runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat, output=output)
+    return runtime_run(
+        checkout=checkout,
+        payload=payload,
+        secrets=secrets,
+        tenancy=tenancy_get(project=run.project),
+        beat=beat,
+        output=output,
+    )
 
 
 def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:

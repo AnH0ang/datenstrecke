@@ -83,7 +83,7 @@ def test_an_environment_that_goes_away_at_the_last_moment_is_installed_again(roo
     (checkout / "uv.lock").write_text("version = 1")
     folder, asked = installed(root, environment_name(b"version = 1")), []
 
-    def ensure(checkout, beat):
+    def ensure(checkout, beat, **_):
         asked.append(checkout)
         if len(asked) == 1:
             shutil.rmtree(folder)

@@ -17,6 +17,7 @@ x-server: &server
     DATENSTRECKE_RELEASE_CHECK: "false"    # to update, run the command of the quickstart again
     DATENSTRECKE_SECURE_COOKIES: "false"   # plain HTTP
     DATENSTRECKE_STORE: /var/lib/datenstrecke/store
+    DATENSTRECKE_SANDBOX: auto
     DATENSTRECKE_PASSWORD_SIGN_IN: "true"
     DATENSTRECKE_ADMIN_EMAIL: admin@example.com
     DATENSTRECKE_ADMIN_PASSWORD: datenstrecke

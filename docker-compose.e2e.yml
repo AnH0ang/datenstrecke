@@ -16,6 +16,7 @@ x-server: &server
     DATENSTRECKE_RELEASE_CHECK: "false"           # tests ask nobody outside
     DATENSTRECKE_SECURE_COOKIES: "false"          # plain HTTP
     DATENSTRECKE_STORE: /var/lib/datenstrecke/store
+    DATENSTRECKE_SANDBOX: "on"                    # the tests also show that everything works in the jail
     DATENSTRECKE_PASSWORD_SIGN_IN: "true"
     DATENSTRECKE_ADMIN_EMAIL: admin@example.com   # as in e2e/api.py
     DATENSTRECKE_ADMIN_PASSWORD: only-for-e2e

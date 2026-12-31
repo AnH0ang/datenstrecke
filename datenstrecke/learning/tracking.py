@@ -11,6 +11,7 @@ from typing import Any
 import polars as pl
 
 from datenstrecke.core.dtypes import type_parse
+from datenstrecke.core.relay import UNIX, socket_file_open
 from datenstrecke.learning.contest import Trial
 from datenstrecke.learning.inputs import inputs_describe
 from datenstrecke.learning.model import Model, ModelManifest
@@ -40,6 +41,10 @@ class Tracker:
         # Its notes about pickle, pip and schemas repeat on every build and say nothing about the project.
         logging.getLogger("mlflow").setLevel(logging.ERROR)
         logging.getLogger("alembic").setLevel(logging.ERROR)
+        if self.uri.startswith(UNIX):
+            # In a jail. What is at the other end knows the workspace, and has made it.
+            mlflow.set_tracking_uri(socket_file_open(self.uri))
+            return mlflow
         mlflow.set_tracking_uri(self.uri)
         if self.workspace:
             if self.workspace not in {item.name for item in mlflow.list_workspaces()}:

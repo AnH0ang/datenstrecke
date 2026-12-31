@@ -20,7 +20,7 @@ from datenstrecke.integrations.store import preview_path, store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import environment_commit
-from datenstrecke.runs.selectors.payloads import payload_get
+from datenstrecke.runs.selectors.payloads import payload_get, tenancy_get
 from datenstrecke.runs.selectors.runs import durations_usual
 from datenstrecke.runs.selectors.snapshots import snapshots_find
 
@@ -56,7 +56,9 @@ def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[s
         project = get_object(Project, slug=slug)
         payload, secrets = payload_get(project=project, **values)
         checkout = repositories.checkout(project.folder, request["commit"])
-        value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat)
+        value = runtime_run(
+            checkout=checkout, payload=payload, secrets=secrets, tenancy=tenancy_get(project=project), beat=beat
+        )
     except ApplicationError as error:
         return {"value": None, "error": error.message, "code": error.code}
     except InfrastructureError as error:

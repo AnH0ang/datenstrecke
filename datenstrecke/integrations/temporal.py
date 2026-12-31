@@ -43,6 +43,9 @@ logger = structlog.get_logger(__name__)
 
 DEFAULT = "default"
 INTERACTIVE = "interactive"
+NOTEBOOKS = "notebooks"
+"""A queue that the workers of the interactive pool serve as well. A session lasts for hours, so it must not take a
+place away from the previews."""
 
 
 @cache
@@ -265,18 +268,25 @@ async def worker_run(*, pool: str) -> None:
     # that would load the plugins again, and with them libraries that cannot be imported twice. Sentry reports the error
     # of a workflow from inside of the sandbox.
     restrictions = SandboxRestrictions.default.with_passthrough_modules("datenstrecke.flows", "sentry_sdk")
-    with ThreadPoolExecutor(settings.WORKER_THREADS) as executor:
+    queues = {pool: settings.WORKER_THREADS}
+    if pool == INTERACTIVE:
+        queues[NOTEBOOKS] = settings.NOTEBOOK_SESSIONS
+
+    async def serve(queue: str, places: int, executor: ThreadPoolExecutor) -> None:
         await Worker(
             client,
-            task_queue=pool,
+            task_queue=queue,
             workflows=collected("workflows", "WORKFLOWS"),
             activities=collected("activities", "ACTIVITIES"),
             workflow_runner=SandboxedWorkflowRunner(restrictions=restrictions),
             activity_executor=executor,
-            max_concurrent_activities=settings.WORKER_THREADS,
+            max_concurrent_activities=places,
             # The outer one comes first. What the tracing reads needs the database connection as well.
             interceptors=[*tracing, DatabaseConnections()],
             graceful_shutdown_timeout=timedelta(seconds=30),
             # A cancel reaches an activity with the answer to a heartbeat, so heartbeats must not be held back.
             max_heartbeat_throttle_interval=timedelta(seconds=2),
         ).run()
+
+    with ThreadPoolExecutor(sum(queues.values())) as executor:
+        await asyncio.gather(*(serve(queue, places, executor) for queue, places in queues.items()))
