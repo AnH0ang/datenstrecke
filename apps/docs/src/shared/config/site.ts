@@ -2,6 +2,8 @@
 export const SITE = "https://datenstrecke.com";
 export const REPOSITORY = "https://github.com/AnH0ang/datenstrecke";
 export const DEMO = "https://demo.datenstrecke.com";
+/** For the imprint and the privacy policy. */
+export const CONTACT = "hello@datenstrecke.com";
 export const DOCS = "/docs";
 /** The installation in the examples. */
 export const INSTALLATION = "https://datenstrecke.example.com";

@@ -15,7 +15,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # The name and the postal address in the imprint. The repository is public, so it does not have them.
+      VITE_OPERATOR: ${{ secrets.OPERATOR }}
     steps:
+      - name: Refuse to publish an imprint without an address
+        if: github.ref == 'refs/heads/main' && env.VITE_OPERATOR == ''
+        run: |
+          echo "::error::Set the secret OPERATOR. The section on the imprint in apps/docs/README.md says how."
+          exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # each page says when it was changed

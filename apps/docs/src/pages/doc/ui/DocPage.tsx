@@ -8,11 +8,11 @@ import { markdown } from "@/shared/ui";
 import type { PageInfo } from "@/shared/source";
 import { ApiPage } from "./ApiPage";
 import { PageActions } from "./PageActions";
-import { Neighbours, PageState } from "./PageEnd";
+import { PageFooter, PageState } from "./PageEnd";
 
 type OfKind<Kind extends PageInfo["kind"]> = Extract<PageInfo, { kind: Kind }>;
 
-const slots = { footer: Neighbours };
+const slots = { footer: PageFooter };
 
 function TextContent({ path, url, title, description, changed }: OfKind<"text">) {
   const page = docsClient.getPage(path);
