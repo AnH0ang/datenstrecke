@@ -260,9 +260,102 @@ services:
       postgres:
         condition: service_healthy
 
+  # `docker compose run --rm backup` copies everything to a repository of restic, encrypted, and keeps older states.
+  # The databases come first. So every file that they name is in the backup as well, and a few newer ones do no harm.
+  backup:
+    image: restic/restic:0.20.0
+    profiles: [backup]
+    environment: &restic
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-/repository}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:-}
+      RESTIC_CACHE_DIR: /tmp/restic
+      AWS_ACCESS_KEY_ID: ${BACKUP_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_KEY_SECRET:-}
+    depends_on:
+      dump:
+        condition: service_completed_successfully
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        restic cat config >/dev/null 2>&1 || restic init
+        restic backup --host datenstrecke --tag datenstrecke /backup
+        restic forget --host datenstrecke --keep-hourly 24 --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
+        restic check
+    volumes:
+      - ${BACKUP_FOLDER:-./backup}:/repository
+      - dumps:/backup/databases:ro
+      - repos:/backup/repos:ro
+      - store:/backup/store:ro
+      - data:/backup/data:ro
+      - mlartifacts:/backup/mlartifacts:ro
+
+  dump:
+    image: postgres:18
+    profiles: [backup]
+    environment: &superuser
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command:
+      - sh
+      - -ec
+      - |
+        for name in datenstrecke mlflow temporal temporal_visibility; do
+          pg_dump --format=custom --compress=0 --file="/dumps/$$name.part" "$$name"
+          mv "/dumps/$$name.part" "/dumps/$$name.dump"
+        done
+    volumes:
+      - dumps:/dumps
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # `docker compose run --rm restore` brings the newest backup into an installation that nothing runs in.
+  # RESTORE_SNAPSHOT names an older one.
+  restore:
+    image: postgres:18
+    profiles: [restore]
+    environment: *superuser
+    command:
+      - sh
+      - -ec
+      - |
+        for name in datenstrecke mlflow temporal temporal_visibility; do
+          pg_restore --clean --create --if-exists --exit-on-error --dbname=postgres "/dumps/$$name.dump"
+        done
+    volumes:
+      - dumps:/dumps:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      restore-files:
+        condition: service_completed_successfully
+
+  restore-files:
+    image: restic/restic:0.20.0
+    profiles: [restore]
+    environment: *restic
+    # The files that are there but not in the backup go away, or they would count as a part of it.
+    command:
+      - restore
+      - ${RESTORE_SNAPSHOT:-latest}
+      - --host=datenstrecke
+      - --target=/
+      - --include=/backup
+      - --delete
+      - --no-lock   # nothing is written to the backup
+    volumes:
+      - ${BACKUP_FOLDER:-./backup}:/repository:ro
+      - dumps:/backup/databases
+      - repos:/backup/repos
+      - store:/backup/store
+      - data:/backup/data
+      - mlartifacts:/backup/mlartifacts
+
 volumes:
   caddy:
   data:
+  dumps:
   mlartifacts:
   pgdata:
   repos:
