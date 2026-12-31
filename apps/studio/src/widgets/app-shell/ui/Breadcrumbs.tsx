@@ -28,8 +28,15 @@ function useCrumbs(): Crumb[] {
   const { project = "" } = params;
   const entries = [...PROJECT, ...SETTINGS, ...INSTANCE, ...PERSONAL].flatMap((group) => group.entries);
   if (!project) {
-    const entry = entries.find((item) => item.to === (pathname.replace(/\/$/, "") || "/"));
-    return [{ title: entry?.title ?? "datenstrecke" }];
+    const [area = "", one = ""] = pathname.split("/").filter(Boolean);
+    const entry = entries.find((item) => item.to === `/${area}`);
+    if (!entry) return [{ title: "datenstrecke" }];
+    return one
+      ? [
+          { title: entry.title, to: entry.to },
+          { title: one, mono: true },
+        ]
+      : [{ title: entry.title }];
   }
   const parts = pathname.split("/").filter(Boolean).slice(2);
   const [area = "", rest = ""] = parts;

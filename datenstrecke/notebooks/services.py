@@ -203,6 +203,7 @@ def notebook_run(
     command = [
         str(python), "-m", "marimo", "edit", session.path, "--headless", "--host", host, "--port", str(port),
         "--base-url", f"/notebooks/{session.id}", "--no-token", "--timeout", "30", "--skip-update-check",
+        "--allow-origins", session.origin or "*",
     ]  # fmt: skip
     room = project_room(payload, python=python, home=folder, tenancy=tenancy, port=port)
     stopped = ""

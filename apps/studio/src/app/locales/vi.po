@@ -225,6 +225,11 @@ msgstr "{0, plural, other {Đã đổi # chỗ}}"
 msgid "{0, plural, one {# problem} other {# problems}}"
 msgstr "{0, plural, other {# vấn đề}}"
 
+#. placeholder {0}: item.projects
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "{0, plural, one {# project} other {# projects}}"
+msgstr "{0, plural, other {# dự án}}"
+
 #. placeholder {0}: still.size
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "{0, plural, one {# reader may still count on this} other {# readers may still count on this}}"
@@ -462,6 +467,11 @@ msgstr "{0} cho {1}"
 msgid "{0} gave you the role {role}. Choose a password to make your account."
 msgstr "{0} đã cấp cho bạn vai trò {role}. Hãy đặt mật khẩu để tạo tài khoản."
 
+#. placeholder {0}: limits.memory_gb
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} GB of memory for a step"
+msgstr "{0} GB bộ nhớ cho một bước"
+
 #. placeholder {0}: Math.floor(minutes / 60)
 #. placeholder {1}: minutes % 60
 #: src/shared/lib/format.ts
@@ -567,6 +577,11 @@ msgstr "{0} phút {1} giây"
 msgid "{0} made one <0/>."
 msgstr "{0} đã tạo một địa chỉ <0/>."
 
+#. placeholder {0}: limits.step_minutes
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} minutes for a step"
+msgstr "{0} phút cho một bước"
+
 #. placeholder {0}: changed.length - 8
 #: src/widgets/node-form/ui/FeaturesTable.tsx
 msgid "{0} more"
@@ -582,6 +597,11 @@ msgstr "thêm {0} ở các luồng khác"
 #: src/widgets/evaluation-report/ui/Effects.tsx
 msgid "{0} moves a prediction by {1} on average"
 msgstr "{0} làm dự đoán thay đổi trung bình {1}"
+
+#. placeholder {0}: limits.notebooks
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} notebooks at once"
+msgstr "{0} notebook cùng lúc"
 
 #. placeholder {0}: valueText(items.at(-1))
 #: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
@@ -755,6 +775,11 @@ msgstr "{0} mỗi {1}"
 msgid "{0} per {1} and {2}"
 msgstr "{0} mỗi {1} và {2}"
 
+#. placeholder {0}: limits.cpus
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} processors for a step"
+msgstr "{0} bộ xử lý cho một bước"
+
 #. placeholder {0}: number("reuse")
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} reused"
@@ -810,6 +835,11 @@ msgstr "{0} hàng của {1} so với {2} hàng của {3}."
 #: src/pages/model-detail/ui/ClusterMap.tsx
 msgid "{0} rows of {1} clusters on a map"
 msgstr "{0} hàng của {1} cụm trên bản đồ"
+
+#. placeholder {0}: limits.steps
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} steps at once"
+msgstr "{0} bước cùng lúc"
 
 #. placeholder {0}: names(bound)
 #: src/pages/model-detail/ui/ThresholdApply.tsx
@@ -1795,6 +1825,10 @@ msgstr "Mọi phép biến đổi Python, bước và notebook của dự án đ
 msgid "A parameter gives one value a name, such as the first day of the training data, and may differ between prod and branches."
 msgstr "Tham số đặt tên cho một giá trị, chẳng hạn ngày đầu tiên của dữ liệu huấn luyện, và có thể khác nhau giữa prod và các nhánh."
 
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "A part of its address. It cannot be changed later."
+msgstr "Một phần của địa chỉ. Không thể đổi về sau."
+
 #: src/pages/flow-editor/model/additions.ts
 msgid "a part to learn from"
 msgstr "phần để học"
@@ -2270,6 +2304,7 @@ msgstr "Thêm số liệu chính"
 msgid "Add a line"
 msgstr "Thêm đường"
 
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "Add a member"
 msgstr "Thêm một thành viên"
@@ -2447,6 +2482,11 @@ msgstr "Thêm cột"
 msgid "Add connection"
 msgstr "Thêm kết nối"
 
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "Add its first administrator afterwards. That person can invite everybody else."
+msgstr "Sau đó hãy thêm quản trị viên đầu tiên. Người này có thể mời những người khác."
+
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/project-settings/ui/MembersSettings.tsx
 msgid "Add member"
 msgstr "Thêm thành viên"
@@ -2780,6 +2820,10 @@ msgstr "Một phê duyệt đang chờ"
 msgid "An e-mail is on its way"
 msgstr "Một email đang được gửi"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "An empty field goes back to the limit of the installation."
+msgstr "Ô trống sẽ dùng lại giới hạn của bản cài đặt."
+
 #: src/pages/flow-editor/model/additions.ts
 msgid "an evaluation"
 msgstr "đánh giá"
@@ -2799,6 +2843,10 @@ msgstr "Biểu thức đúng với mọi hàng"
 #: src/pages/project-settings/model/channel-kinds.ts
 msgid "An incoming webhook of a Slack app."
 msgstr "Một incoming webhook của ứng dụng Slack."
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "An organization holds the projects of a company or a team, its people, and how much it may use."
+msgstr "Một tổ chức gồm các dự án của một công ty hay nhóm, các thành viên và mức được phép sử dụng."
 
 #: src/pages/datasets/query/ui/FlowAdd.tsx
 msgid "An sql transform with this query, and the dataset that it writes. It is built again whenever its inputs change."
@@ -3561,6 +3609,7 @@ msgid "Building"
 msgstr "Đang dựng"
 
 #: src/pages/changes/ui/ChangesPage.tsx
+#: src/pages/instance/ui/UsageSection.tsx
 msgid "Builds"
 msgstr "Lượt dựng"
 
@@ -3708,6 +3757,8 @@ msgstr "Có thể huấn luyện lại"
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 #: src/pages/flow-editor/ui/TableDialog.tsx
+#: src/pages/instance/ui/LimitsSheet.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/instance/ui/RolesPage.tsx
 #: src/pages/model-detail/ui/ClusterNames.tsx
@@ -4667,6 +4718,14 @@ msgstr "Phép so sánh"
 msgid "Compute from it"
 msgstr "Tính từ cột này"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Compute hours in a month"
+msgstr "Số giờ tính toán mỗi tháng"
+
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "Compute hours this month"
+msgstr "Số giờ tính toán tháng này"
+
 #: src/widgets/node-form/model/ops.ts
 msgid "Compute new columns or replace old ones"
 msgstr "Tính các cột mới hoặc thay cột cũ"
@@ -4855,6 +4914,7 @@ msgstr "Cramér's V: một giá trị cho biết giá trị kia đến mức nà
 
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/reports/report-list/ui/NewReport.tsx
 msgid "Create"
 msgstr "Tạo"
@@ -5125,6 +5185,7 @@ msgstr "định nghĩa đã thay đổi"
 #: src/pages/appearance/ui/Preview.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/instance/ui/RolesPage.tsx
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
@@ -5151,9 +5212,11 @@ msgstr "Xóa {0}"
 msgid "Delete {0} and its environment?"
 msgstr "Xóa {0} và môi trường của nó?"
 
+#. placeholder {0}: data.name
 #. placeholder {0}: deleting[0] ?? ""
 #. placeholder {0}: found.title
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Delete {0}?"
 msgstr "Xóa {0}?"
@@ -5205,6 +5268,10 @@ msgstr "Xóa mô hình {0}?"
 #: src/widgets/flow-canvas/ui/Note.tsx
 msgid "Delete the note"
 msgstr "Xóa ghi chú"
+
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Delete the organization"
+msgstr "Xóa tổ chức"
 
 #. placeholder {0}: deleting ?? ""
 #: src/pages/project-settings/ui/ParametersSettings.tsx
@@ -5934,6 +6001,10 @@ msgstr "Nhập một ngày"
 #: src/entities/flow/model/params.ts
 msgid "Enter a number"
 msgstr "Nhập một số"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Enter a number, or nothing"
+msgstr "Nhập một số hoặc để trống"
 
 #: src/shared/form/checks.ts
 msgid "Enter a whole address, with https:// at its start"
@@ -7978,6 +8049,10 @@ msgstr "Không giữ bản chụp. Nơi đọc nó đọc xuyên qua nó"
 msgid "It may see rows"
 msgstr "Mô hình được xem các hàng"
 
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "It must have no projects any more. What it has used stays on record."
+msgstr "Tổ chức không được còn dự án nào. Lượng đã dùng vẫn được lưu lại."
+
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "It names the column on this branch as well"
 msgstr "Trên nhánh này nó cũng nêu tên cột"
@@ -8391,6 +8466,7 @@ msgid "key"
 msgstr "khóa"
 
 #: src/features/project-copy/ui/ProjectCopy.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/project-list/ui/NewProject.tsx
 #: src/widgets/snapshot-comparison/ui/ColumnTable.tsx
 msgid "Key"
@@ -8737,6 +8813,15 @@ msgstr "Giới hạn số hàng"
 #: src/pages/model-detail/ui/CardTab.tsx
 msgid "Limitations"
 msgstr "Hạn chế"
+
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Limits"
+msgstr "Giới hạn"
+
+#. placeholder {0}: data.name
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Limits of {0}"
+msgstr "Giới hạn của {0}"
 
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
 msgid "Line"
@@ -9187,10 +9272,15 @@ msgstr "trung vị {value}"
 msgid "Member"
 msgstr "Thành viên"
 
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/project-settings/ui/MembersSettings.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Members"
 msgstr "Thành viên"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Memory for a step, in GB"
+msgstr "Bộ nhớ cho một bước, theo GB"
 
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 #: src/widgets/assistant/ui/TryBar.tsx
@@ -9274,12 +9364,17 @@ msgstr "Phút"
 msgid "Minute, hour, day, month, weekday"
 msgstr "Phút, giờ, ngày, tháng, thứ"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Minutes for a step"
+msgstr "Số phút cho một bước"
+
 #: src/widgets/evaluation-report/ui/ThresholdPanel.tsx
 #: src/widgets/node-form/ui/ProfitField.tsx
 msgid "Missed"
 msgstr "Bỏ sót"
 
 #: src/entities/session/model/session.ts
+#: src/pages/instance/ui/OrganizationPage.tsx
 msgid "Missing scope {scope}"
 msgstr "Thiếu quyền {scope}"
 
@@ -9327,6 +9422,7 @@ msgstr "Đặc trưng đơn điệu"
 msgid "month"
 msgstr "tháng"
 
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/widgets/chart-builder/model/spec.ts
 #: src/widgets/node-form/model/features.ts
 #: src/widgets/node-form/model/words.ts
@@ -9475,6 +9571,7 @@ msgstr "MySQL hoặc MariaDB"
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/account/ui/AccountPage.tsx
 #: src/pages/flow-editor/ui/TableDialog.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/instance/ui/RolesPage.tsx
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
@@ -9587,6 +9684,10 @@ msgstr "Tên của các cụm"
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "Names of the results"
 msgstr "Tên của các kết quả"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Names with commas between them. Empty for every pool."
+msgstr "Các tên cách nhau bằng dấu phẩy. Để trống cho mọi pool."
 
 #: src/widgets/evaluation-report/ui/Warnings.tsx
 msgid "Names without a cluster"
@@ -9706,6 +9807,10 @@ msgstr "Tên mới"
 #: src/pages/notebook-list/ui/NotebookListPage.tsx
 msgid "New notebook"
 msgstr "Notebook mới"
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "New organization"
+msgstr "Tổ chức mới"
 
 #: src/pages/account/ui/PasswordCard.tsx
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
@@ -9999,6 +10104,10 @@ msgstr "Không có nhóm nào đang mở"
 msgid "No label"
 msgstr "Không có nhãn"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "No limit"
+msgstr "Không giới hạn"
+
 #: src/pages/project-settings/ui/PythonSettings.tsx
 msgid "No lockfile"
 msgstr "Không có tệp khóa"
@@ -10285,6 +10394,10 @@ msgstr "không thể biết các cột của {name} trước khi nó được d�
 msgid "Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there."
 msgstr "Ở đây không ai dùng mật khẩu. Nếu bạn quên mật khẩu của nhà cung cấp mà bạn dùng để đăng nhập, hãy đặt mật khẩu mới ở đó."
 
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Nobody has a role in the whole organization yet, only in single projects."
+msgstr "Chưa ai có vai trò trong cả tổ chức, chỉ trong từng dự án."
+
 #: src/pages/triggers/ui/WebhookDialog.tsx
 msgid "Nobody has called it yet."
 msgstr "Chưa có ai gọi địa chỉ này."
@@ -10448,6 +10561,7 @@ msgstr "Ghi chú"
 msgid "Note: {0}"
 msgstr "Ghi chú: {0}"
 
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/pages/notebook-list/ui/NotebookListPage.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Notebooks"
@@ -10456,6 +10570,10 @@ msgstr "Notebook"
 #: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
 msgid "Notebooks are added on a branch"
 msgstr "Notebook được thêm trên một nhánh"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Notebooks at the same time"
+msgstr "Số notebook cùng lúc"
 
 #: src/pages/model-detail/ui/NoteCard.tsx
 msgid "Notes"
@@ -10619,6 +10737,10 @@ msgstr "Không có gì được thay đổi."
 msgid "Nothing was compared with prod."
 msgstr "Chưa so sánh gì với prod."
 
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Nothing was used in this month."
+msgstr "Tháng này chưa sử dụng gì."
+
 #. placeholder {0}: to.name
 #: src/entities/flow/model/graph.ts
 msgid "Nothing writes {0}. A transform names what it writes in its outputs"
@@ -10720,6 +10842,11 @@ msgstr "của"
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
 msgid "Of"
 msgstr "Của"
+
+#. placeholder {0}: count(tile.limit)
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "of {0}"
+msgstr "trên {0}"
 
 #: src/widgets/node-form/ui/ColumnsPick.tsx
 msgid "of any type"
@@ -11200,6 +11327,15 @@ msgstr "Sắp xếp theo thời gian"
 msgid "Order the rows"
 msgstr "Sắp xếp các hàng"
 
+#: src/pages/project-list/ui/NewProject.tsx
+msgid "Organization"
+msgstr "Tổ chức"
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+#: src/widgets/app-shell/ui/navigation.ts
+msgid "Organizations"
+msgstr "Tổ chức"
+
 #: src/widgets/data-table/ui/ColumnsMenu.tsx
 msgid "Original order"
 msgstr "Thứ tự ban đầu"
@@ -11609,6 +11745,10 @@ msgstr "Pool"
 msgid "Pools"
 msgstr "Pool"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Pools besides default"
+msgstr "Các pool ngoài default"
+
 #: src/widgets/node-form/model/words.ts
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Port"
@@ -11717,6 +11857,10 @@ msgstr "Đã xem trước {node}"
 msgid "Previewed rows"
 msgstr "Đã xem trước các hàng"
 
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Previews and checks"
+msgstr "Xem trước và kiểm tra"
+
 #: src/app/labels.ts
 msgid "Previous"
 msgstr "Trước"
@@ -11756,6 +11900,10 @@ msgstr "xác suất của {outcome}"
 msgid "Problems"
 msgstr "Vấn đề"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Processors for a step"
+msgstr "Số bộ xử lý cho một bước"
+
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "prod changes with its next build."
 msgstr "prod thay đổi ở lượt dựng tiếp theo."
@@ -11789,6 +11937,7 @@ msgstr "Tiến độ của hướng dẫn"
 
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/account/ui/AccountPage.tsx
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/pages/project-list/ui/ProjectListPage.tsx
 #: src/widgets/app-shell/ui/AppShell.tsx
 #: src/widgets/audit-table/ui/AuditTable.tsx
@@ -11799,6 +11948,8 @@ msgstr "Dự án"
 msgid "Project {project}."
 msgstr "Dự án {project}."
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+#: src/pages/instance/ui/LimitTiles.tsx
 #: src/pages/project-list/ui/ProjectListPage.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 #: src/widgets/command-bar/ui/CommandBar.tsx
@@ -11843,6 +11994,10 @@ msgstr "Kiểm thử luồng được đề xuất"
 #: src/pages/project-settings/ui/AssistantSettings.tsx
 msgid "Provided by the installation"
 msgstr "Do bản cài đặt cung cấp"
+
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "Provided tokens this month"
+msgstr "Token được cấp tháng này"
 
 #: src/pages/changes/ui/ChangesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
@@ -12350,6 +12505,7 @@ msgstr "Đang gỡ {name}"
 
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/flow-editor/ui/Inspector.tsx
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/node-editor/model/column-steps.ts
 #: src/widgets/assistant/ui/ChatList.tsx
 msgid "Rename"
@@ -12381,6 +12537,10 @@ msgstr "Đổi tên hoặc di chuyển"
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Rename or move {0}"
 msgstr "Đổi tên hoặc di chuyển {0}"
+
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Rename the organization"
+msgstr "Đổi tên tổ chức"
 
 #: src/widgets/assistant/ui/ChatList.tsx
 msgid "Rename this chat"
@@ -12900,6 +13060,7 @@ msgstr "Mẫu: {0}"
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
+#: src/pages/instance/ui/LimitsSheet.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/model-detail/ui/CardTab.tsx
 #: src/pages/model-detail/ui/NoteCard.tsx
@@ -13899,6 +14060,10 @@ msgid "Start with a lower-case letter, then use lower-case letters, digits and _
 msgstr "Bắt đầu bằng chữ thường, sau đó dùng chữ thường, chữ số và _"
 
 #: src/shared/form/checks.ts
+msgid "Start with a lower-case letter, then use lower-case letters, digits and -"
+msgstr "Bắt đầu bằng chữ thường, sau đó dùng chữ thường, chữ số và -"
+
+#: src/shared/form/checks.ts
 msgid "Start with a lower-case letter, then use lower-case letters, digits, - and _"
 msgstr "Bắt đầu bằng chữ thường, sau đó dùng chữ thường, chữ số, - và _"
 
@@ -14035,6 +14200,10 @@ msgstr "Số bước tới"
 msgid "Steps and code"
 msgstr "Bước và mã"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Steps at the same time"
+msgstr "Số bước cùng lúc"
+
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Steps done"
 msgstr "Các bước đã xong"
@@ -14091,9 +14260,18 @@ msgstr "đã dừng"
 msgid "Stopping, and committing what you changed…"
 msgstr "Đang dừng và commit những gì bạn đã đổi…"
 
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/pages/project-settings/ui/BranchesSettings.tsx
 msgid "Storage"
 msgstr "Dung lượng"
+
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "Storage in GB"
+msgstr "Dung lượng lưu trữ (GB)"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Storage, in GB"
+msgstr "Dung lượng lưu trữ, theo GB"
 
 #: src/pages/instance/ui/SystemPage.tsx
 msgid "Store"
@@ -15132,6 +15310,10 @@ msgstr "Các tham số đã thay đổi từ lượt chạy đó, nên các giá
 msgid "The parts in grey open after the first build."
 msgstr "Các phần màu xám sẽ mở sau lượt dựng đầu tiên."
 
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "The people of an organization have their role in all of its projects. Datasets are shared inside of it only."
+msgstr "Mỗi người trong tổ chức có vai trò của mình ở mọi dự án của tổ chức. Tập dữ liệu chỉ được chia sẻ trong nội bộ."
+
 #: src/pages/instance/ui/PoolsPage.tsx
 msgid "The pool works as soon as a worker with its name is running."
 msgstr "Pool hoạt động ngay khi có worker mang tên của nó đang chạy."
@@ -15909,6 +16091,14 @@ msgstr "Token"
 msgid "Token for {0}"
 msgstr "Token cho {0}"
 
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Tokens"
+msgstr "Token"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Tokens of provided models in a month"
+msgstr "Token mỗi tháng của các mô hình được cấp"
+
 #: src/pages/project-settings/model/rules.ts
 msgid "Told once, also when the same build goes on failing"
 msgstr "Báo một lần, kể cả khi cùng một lượt dựng tiếp tục thất bại"
@@ -16433,6 +16623,10 @@ msgstr "phía trước đã thay đổi: {names}"
 #: src/entities/run/model/reason.ts
 msgid "upstream rebuilt: {names}"
 msgstr "phía trước đã được dựng lại: {names}"
+
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Usage"
+msgstr "Mức sử dụng"
 
 #: src/features/usage-consent/ui/UsageCard.tsx
 msgid "Usage data"
@@ -17701,6 +17895,10 @@ msgstr "Bạn sẽ nhận một liên kết để đặt mật khẩu mới."
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may publish."
 msgstr "Bạn có commit trên nhánh này, hoặc đã tạo token ghi một commit ở đây. Hãy gửi địa chỉ của nhánh cho người có quyền xuất bản."
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "You have a role in single projects, and in no organization as a whole."
+msgstr "Bạn có vai trò trong từng dự án riêng lẻ, chưa có trong cả tổ chức nào."
 
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You need an invitation here. Ask an administrator, or somebody who can add members to a project."

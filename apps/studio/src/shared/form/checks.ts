@@ -34,6 +34,12 @@ export const key = matching(
   t`Start with a lower-case letter, then use lower-case letters, digits, - and _`,
 );
 
+/** The name of an organization, which is part of an address and of the names of its machines. */
+export const organizationKey = matching(
+  /^[a-z][a-z0-9-]*$/,
+  t`Start with a lower-case letter, then use lower-case letters, digits and -`,
+);
+
 export const email = matching(/^[^\s@]+@[^\s@]+$/, t`Enter an e-mail address`);
 
 export const url: Check = ({ value }) =>

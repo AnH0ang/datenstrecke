@@ -174,6 +174,7 @@ export function ProjectListPage() {
           const typed = search.toLowerCase();
           // By age, so that a project keeps its colour when others are found, starred or created.
           const age = all.toSorted((a, b) => a.created_at.localeCompare(b.created_at)).map(({ slug }) => slug);
+          const several = new Set(all.map(({ organization }) => organization)).size > 1;
           const shown = all
             .filter((project) => `${project.slug} ${project.description}`.toLowerCase().includes(typed))
             .toSorted((a, b) => Number(stars.includes(b.slug)) - Number(stars.includes(a.slug)));
@@ -252,6 +253,7 @@ export function ProjectListPage() {
                           <span>
                             <LastRun project={project} />
                           </span>
+                          {several && <span className="ml-auto truncate">{project.organization}</span>}
                         </p>
                       </CardContent>
                     </Card>

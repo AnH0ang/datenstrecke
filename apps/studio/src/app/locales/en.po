@@ -225,6 +225,11 @@ msgstr "{0, plural, one {# place changed} other {# places changed}}"
 msgid "{0, plural, one {# problem} other {# problems}}"
 msgstr "{0, plural, one {# problem} other {# problems}}"
 
+#. placeholder {0}: item.projects
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "{0, plural, one {# project} other {# projects}}"
+msgstr "{0, plural, one {# project} other {# projects}}"
+
 #. placeholder {0}: still.size
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "{0, plural, one {# reader may still count on this} other {# readers may still count on this}}"
@@ -462,6 +467,11 @@ msgstr "{0} for {1}"
 msgid "{0} gave you the role {role}. Choose a password to make your account."
 msgstr "{0} gave you the role {role}. Choose a password to make your account."
 
+#. placeholder {0}: limits.memory_gb
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} GB of memory for a step"
+msgstr "{0} GB of memory for a step"
+
 #. placeholder {0}: Math.floor(minutes / 60)
 #. placeholder {1}: minutes % 60
 #: src/shared/lib/format.ts
@@ -567,6 +577,11 @@ msgstr "{0} m {1} s"
 msgid "{0} made one <0/>."
 msgstr "{0} made one <0/>."
 
+#. placeholder {0}: limits.step_minutes
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} minutes for a step"
+msgstr "{0} minutes for a step"
+
 #. placeholder {0}: changed.length - 8
 #: src/widgets/node-form/ui/FeaturesTable.tsx
 msgid "{0} more"
@@ -582,6 +597,11 @@ msgstr "{0} more in other flows"
 #: src/widgets/evaluation-report/ui/Effects.tsx
 msgid "{0} moves a prediction by {1} on average"
 msgstr "{0} moves a prediction by {1} on average"
+
+#. placeholder {0}: limits.notebooks
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} notebooks at once"
+msgstr "{0} notebooks at once"
 
 #. placeholder {0}: valueText(items.at(-1))
 #: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
@@ -755,6 +775,11 @@ msgstr "{0} per {1}"
 msgid "{0} per {1} and {2}"
 msgstr "{0} per {1} and {2}"
 
+#. placeholder {0}: limits.cpus
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} processors for a step"
+msgstr "{0} processors for a step"
+
 #. placeholder {0}: number("reuse")
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} reused"
@@ -810,6 +835,11 @@ msgstr "{0} rows of {1} against {2} rows of {3}."
 #: src/pages/model-detail/ui/ClusterMap.tsx
 msgid "{0} rows of {1} clusters on a map"
 msgstr "{0} rows of {1} clusters on a map"
+
+#. placeholder {0}: limits.steps
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "{0} steps at once"
+msgstr "{0} steps at once"
 
 #. placeholder {0}: names(bound)
 #: src/pages/model-detail/ui/ThresholdApply.tsx
@@ -1795,6 +1825,10 @@ msgstr "A package can be imported by every Python transform, step and notebook o
 msgid "A parameter gives one value a name, such as the first day of the training data, and may differ between prod and branches."
 msgstr "A parameter gives one value a name, such as the first day of the training data, and may differ between prod and branches."
 
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "A part of its address. It cannot be changed later."
+msgstr "A part of its address. It cannot be changed later."
+
 #: src/pages/flow-editor/model/additions.ts
 msgid "a part to learn from"
 msgstr "a part to learn from"
@@ -2270,6 +2304,7 @@ msgstr "Add a key figure"
 msgid "Add a line"
 msgstr "Add a line"
 
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "Add a member"
 msgstr "Add a member"
@@ -2447,6 +2482,11 @@ msgstr "Add columns"
 msgid "Add connection"
 msgstr "Add connection"
 
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "Add its first administrator afterwards. That person can invite everybody else."
+msgstr "Add its first administrator afterwards. That person can invite everybody else."
+
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/project-settings/ui/MembersSettings.tsx
 msgid "Add member"
 msgstr "Add member"
@@ -2780,6 +2820,10 @@ msgstr "An approval waits"
 msgid "An e-mail is on its way"
 msgstr "An e-mail is on its way"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "An empty field goes back to the limit of the installation."
+msgstr "An empty field goes back to the limit of the installation."
+
 #: src/pages/flow-editor/model/additions.ts
 msgid "an evaluation"
 msgstr "an evaluation"
@@ -2799,6 +2843,10 @@ msgstr "An expression is true for every row"
 #: src/pages/project-settings/model/channel-kinds.ts
 msgid "An incoming webhook of a Slack app."
 msgstr "An incoming webhook of a Slack app."
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "An organization holds the projects of a company or a team, its people, and how much it may use."
+msgstr "An organization holds the projects of a company or a team, its people, and how much it may use."
 
 #: src/pages/datasets/query/ui/FlowAdd.tsx
 msgid "An sql transform with this query, and the dataset that it writes. It is built again whenever its inputs change."
@@ -3561,6 +3609,7 @@ msgid "Building"
 msgstr "Building"
 
 #: src/pages/changes/ui/ChangesPage.tsx
+#: src/pages/instance/ui/UsageSection.tsx
 msgid "Builds"
 msgstr "Builds"
 
@@ -3708,6 +3757,8 @@ msgstr "Can be retrained"
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 #: src/pages/flow-editor/ui/TableDialog.tsx
+#: src/pages/instance/ui/LimitsSheet.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/instance/ui/RolesPage.tsx
 #: src/pages/model-detail/ui/ClusterNames.tsx
@@ -4667,6 +4718,14 @@ msgstr "Comparison"
 msgid "Compute from it"
 msgstr "Compute from it"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Compute hours in a month"
+msgstr "Compute hours in a month"
+
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "Compute hours this month"
+msgstr "Compute hours this month"
+
 #: src/widgets/node-form/model/ops.ts
 msgid "Compute new columns or replace old ones"
 msgstr "Compute new columns or replace old ones"
@@ -4855,6 +4914,7 @@ msgstr "Cramér's V: how far one value tells the other, from 0 to 1"
 
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/reports/report-list/ui/NewReport.tsx
 msgid "Create"
 msgstr "Create"
@@ -5125,6 +5185,7 @@ msgstr "definition changed"
 #: src/pages/appearance/ui/Preview.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/instance/ui/RolesPage.tsx
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
@@ -5151,9 +5212,11 @@ msgstr "Delete {0}"
 msgid "Delete {0} and its environment?"
 msgstr "Delete {0} and its environment?"
 
+#. placeholder {0}: data.name
 #. placeholder {0}: deleting[0] ?? ""
 #. placeholder {0}: found.title
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Delete {0}?"
 msgstr "Delete {0}?"
@@ -5205,6 +5268,10 @@ msgstr "Delete the model {0}?"
 #: src/widgets/flow-canvas/ui/Note.tsx
 msgid "Delete the note"
 msgstr "Delete the note"
+
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Delete the organization"
+msgstr "Delete the organization"
 
 #. placeholder {0}: deleting ?? ""
 #: src/pages/project-settings/ui/ParametersSettings.tsx
@@ -5934,6 +6001,10 @@ msgstr "Enter a date"
 #: src/entities/flow/model/params.ts
 msgid "Enter a number"
 msgstr "Enter a number"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Enter a number, or nothing"
+msgstr "Enter a number, or nothing"
 
 #: src/shared/form/checks.ts
 msgid "Enter a whole address, with https:// at its start"
@@ -7978,6 +8049,10 @@ msgstr "It keeps no snapshot. What reads it reads through it"
 msgid "It may see rows"
 msgstr "It may see rows"
 
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "It must have no projects any more. What it has used stays on record."
+msgstr "It must have no projects any more. What it has used stays on record."
+
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "It names the column on this branch as well"
 msgstr "It names the column on this branch as well"
@@ -8391,6 +8466,7 @@ msgid "key"
 msgstr "key"
 
 #: src/features/project-copy/ui/ProjectCopy.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/project-list/ui/NewProject.tsx
 #: src/widgets/snapshot-comparison/ui/ColumnTable.tsx
 msgid "Key"
@@ -8737,6 +8813,15 @@ msgstr "Limit rows"
 #: src/pages/model-detail/ui/CardTab.tsx
 msgid "Limitations"
 msgstr "Limitations"
+
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Limits"
+msgstr "Limits"
+
+#. placeholder {0}: data.name
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Limits of {0}"
+msgstr "Limits of {0}"
 
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
 msgid "Line"
@@ -9187,10 +9272,15 @@ msgstr "median {value}"
 msgid "Member"
 msgstr "Member"
 
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/project-settings/ui/MembersSettings.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Members"
 msgstr "Members"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Memory for a step, in GB"
+msgstr "Memory for a step, in GB"
 
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 #: src/widgets/assistant/ui/TryBar.tsx
@@ -9274,12 +9364,17 @@ msgstr "Minute"
 msgid "Minute, hour, day, month, weekday"
 msgstr "Minute, hour, day, month, weekday"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Minutes for a step"
+msgstr "Minutes for a step"
+
 #: src/widgets/evaluation-report/ui/ThresholdPanel.tsx
 #: src/widgets/node-form/ui/ProfitField.tsx
 msgid "Missed"
 msgstr "Missed"
 
 #: src/entities/session/model/session.ts
+#: src/pages/instance/ui/OrganizationPage.tsx
 msgid "Missing scope {scope}"
 msgstr "Missing scope {scope}"
 
@@ -9327,6 +9422,7 @@ msgstr "Monotonic features"
 msgid "month"
 msgstr "month"
 
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/widgets/chart-builder/model/spec.ts
 #: src/widgets/node-form/model/features.ts
 #: src/widgets/node-form/model/words.ts
@@ -9475,6 +9571,7 @@ msgstr "MySQL or MariaDB"
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/account/ui/AccountPage.tsx
 #: src/pages/flow-editor/ui/TableDialog.tsx
+#: src/pages/instance/ui/OrganizationListPage.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/instance/ui/RolesPage.tsx
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
@@ -9587,6 +9684,10 @@ msgstr "Names of the clusters"
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "Names of the results"
 msgstr "Names of the results"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Names with commas between them. Empty for every pool."
+msgstr "Names with commas between them. Empty for every pool."
 
 #: src/widgets/evaluation-report/ui/Warnings.tsx
 msgid "Names without a cluster"
@@ -9706,6 +9807,10 @@ msgstr "New names"
 #: src/pages/notebook-list/ui/NotebookListPage.tsx
 msgid "New notebook"
 msgstr "New notebook"
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "New organization"
+msgstr "New organization"
 
 #: src/pages/account/ui/PasswordCard.tsx
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
@@ -9999,6 +10104,10 @@ msgstr "No group is open"
 msgid "No label"
 msgstr "No label"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "No limit"
+msgstr "No limit"
+
 #: src/pages/project-settings/ui/PythonSettings.tsx
 msgid "No lockfile"
 msgstr "No lockfile"
@@ -10285,6 +10394,10 @@ msgstr "nobody can tell the columns of {name} before it is built here"
 msgid "Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there."
 msgstr "Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there."
 
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Nobody has a role in the whole organization yet, only in single projects."
+msgstr "Nobody has a role in the whole organization yet, only in single projects."
+
 #: src/pages/triggers/ui/WebhookDialog.tsx
 msgid "Nobody has called it yet."
 msgstr "Nobody has called it yet."
@@ -10448,6 +10561,7 @@ msgstr "Note"
 msgid "Note: {0}"
 msgstr "Note: {0}"
 
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/pages/notebook-list/ui/NotebookListPage.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Notebooks"
@@ -10456,6 +10570,10 @@ msgstr "Notebooks"
 #: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
 msgid "Notebooks are added on a branch"
 msgstr "Notebooks are added on a branch"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Notebooks at the same time"
+msgstr "Notebooks at the same time"
 
 #: src/pages/model-detail/ui/NoteCard.tsx
 msgid "Notes"
@@ -10619,6 +10737,10 @@ msgstr "Nothing was changed."
 msgid "Nothing was compared with prod."
 msgstr "Nothing was compared with prod."
 
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Nothing was used in this month."
+msgstr "Nothing was used in this month."
+
 #. placeholder {0}: to.name
 #: src/entities/flow/model/graph.ts
 msgid "Nothing writes {0}. A transform names what it writes in its outputs"
@@ -10720,6 +10842,11 @@ msgstr "of"
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
 msgid "Of"
 msgstr "Of"
+
+#. placeholder {0}: count(tile.limit)
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "of {0}"
+msgstr "of {0}"
 
 #: src/widgets/node-form/ui/ColumnsPick.tsx
 msgid "of any type"
@@ -11200,6 +11327,15 @@ msgstr "Order by time"
 msgid "Order the rows"
 msgstr "Order the rows"
 
+#: src/pages/project-list/ui/NewProject.tsx
+msgid "Organization"
+msgstr "Organization"
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+#: src/widgets/app-shell/ui/navigation.ts
+msgid "Organizations"
+msgstr "Organizations"
+
 #: src/widgets/data-table/ui/ColumnsMenu.tsx
 msgid "Original order"
 msgstr "Original order"
@@ -11609,6 +11745,10 @@ msgstr "Pool"
 msgid "Pools"
 msgstr "Pools"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Pools besides default"
+msgstr "Pools besides default"
+
 #: src/widgets/node-form/model/words.ts
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Port"
@@ -11717,6 +11857,10 @@ msgstr "Previewed {node}"
 msgid "Previewed rows"
 msgstr "Previewed rows"
 
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Previews and checks"
+msgstr "Previews and checks"
+
 #: src/app/labels.ts
 msgid "Previous"
 msgstr "Previous"
@@ -11756,6 +11900,10 @@ msgstr "probability of {outcome}"
 msgid "Problems"
 msgstr "Problems"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Processors for a step"
+msgstr "Processors for a step"
+
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "prod changes with its next build."
 msgstr "prod changes with its next build."
@@ -11789,6 +11937,7 @@ msgstr "Progress of the guide"
 
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/account/ui/AccountPage.tsx
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/pages/project-list/ui/ProjectListPage.tsx
 #: src/widgets/app-shell/ui/AppShell.tsx
 #: src/widgets/audit-table/ui/AuditTable.tsx
@@ -11799,6 +11948,8 @@ msgstr "Project"
 msgid "Project {project}."
 msgstr "Project {project}."
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+#: src/pages/instance/ui/LimitTiles.tsx
 #: src/pages/project-list/ui/ProjectListPage.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 #: src/widgets/command-bar/ui/CommandBar.tsx
@@ -11843,6 +11994,10 @@ msgstr "Proposed flow tests"
 #: src/pages/project-settings/ui/AssistantSettings.tsx
 msgid "Provided by the installation"
 msgstr "Provided by the installation"
+
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "Provided tokens this month"
+msgstr "Provided tokens this month"
 
 #: src/pages/changes/ui/ChangesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
@@ -12350,6 +12505,7 @@ msgstr "Removing {name}"
 
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/flow-editor/ui/Inspector.tsx
+#: src/pages/instance/ui/OrganizationPage.tsx
 #: src/pages/node-editor/model/column-steps.ts
 #: src/widgets/assistant/ui/ChatList.tsx
 msgid "Rename"
@@ -12381,6 +12537,10 @@ msgstr "Rename or move"
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Rename or move {0}"
 msgstr "Rename or move {0}"
+
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "Rename the organization"
+msgstr "Rename the organization"
 
 #: src/widgets/assistant/ui/ChatList.tsx
 msgid "Rename this chat"
@@ -12900,6 +13060,7 @@ msgstr "Sample: {0}"
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
+#: src/pages/instance/ui/LimitsSheet.tsx
 #: src/pages/instance/ui/PoolsPage.tsx
 #: src/pages/model-detail/ui/CardTab.tsx
 #: src/pages/model-detail/ui/NoteCard.tsx
@@ -13899,6 +14060,10 @@ msgid "Start with a lower-case letter, then use lower-case letters, digits and _
 msgstr "Start with a lower-case letter, then use lower-case letters, digits and _"
 
 #: src/shared/form/checks.ts
+msgid "Start with a lower-case letter, then use lower-case letters, digits and -"
+msgstr "Start with a lower-case letter, then use lower-case letters, digits and -"
+
+#: src/shared/form/checks.ts
 msgid "Start with a lower-case letter, then use lower-case letters, digits, - and _"
 msgstr "Start with a lower-case letter, then use lower-case letters, digits, - and _"
 
@@ -14035,6 +14200,10 @@ msgstr "Steps ahead"
 msgid "Steps and code"
 msgstr "Steps and code"
 
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Steps at the same time"
+msgstr "Steps at the same time"
+
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Steps done"
 msgstr "Steps done"
@@ -14091,9 +14260,18 @@ msgstr "stopped"
 msgid "Stopping, and committing what you changed…"
 msgstr "Stopping, and committing what you changed…"
 
+#: src/pages/instance/ui/UsageSection.tsx
 #: src/pages/project-settings/ui/BranchesSettings.tsx
 msgid "Storage"
 msgstr "Storage"
+
+#: src/pages/instance/ui/LimitTiles.tsx
+msgid "Storage in GB"
+msgstr "Storage in GB"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Storage, in GB"
+msgstr "Storage, in GB"
 
 #: src/pages/instance/ui/SystemPage.tsx
 msgid "Store"
@@ -15132,6 +15310,10 @@ msgstr "The parameters have changed since that run, so these values are left out
 msgid "The parts in grey open after the first build."
 msgstr "The parts in grey open after the first build."
 
+#: src/pages/instance/ui/OrganizationPage.tsx
+msgid "The people of an organization have their role in all of its projects. Datasets are shared inside of it only."
+msgstr "The people of an organization have their role in all of its projects. Datasets are shared inside of it only."
+
 #: src/pages/instance/ui/PoolsPage.tsx
 msgid "The pool works as soon as a worker with its name is running."
 msgstr "The pool works as soon as a worker with its name is running."
@@ -15909,6 +16091,14 @@ msgstr "Token"
 msgid "Token for {0}"
 msgstr "Token for {0}"
 
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Tokens"
+msgstr "Tokens"
+
+#: src/pages/instance/ui/LimitsSheet.tsx
+msgid "Tokens of provided models in a month"
+msgstr "Tokens of provided models in a month"
+
 #: src/pages/project-settings/model/rules.ts
 msgid "Told once, also when the same build goes on failing"
 msgstr "Told once, also when the same build goes on failing"
@@ -16433,6 +16623,10 @@ msgstr "upstream changed: {names}"
 #: src/entities/run/model/reason.ts
 msgid "upstream rebuilt: {names}"
 msgstr "upstream rebuilt: {names}"
+
+#: src/pages/instance/ui/UsageSection.tsx
+msgid "Usage"
+msgstr "Usage"
 
 #: src/features/usage-consent/ui/UsageCard.tsx
 msgid "Usage data"
@@ -17701,6 +17895,10 @@ msgstr "You get a link with which you choose a new one."
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may publish."
 msgstr "You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may publish."
+
+#: src/pages/instance/ui/OrganizationListPage.tsx
+msgid "You have a role in single projects, and in no organization as a whole."
+msgstr "You have a role in single projects, and in no organization as a whole."
 
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You need an invitation here. Ask an administrator, or somebody who can add members to a project."

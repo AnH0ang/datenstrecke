@@ -1,3 +1,7 @@
+import uuid
+from urllib.parse import urlsplit
+
+from django.conf import settings
 from django.db import models
 
 from datenstrecke.common.models import BaseModel
@@ -16,6 +20,8 @@ class NotebookSession(BaseModel):
 
     ACTIVE = (Status.STARTING, Status.RUNNING)
 
+    owner_id: uuid.UUID
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="notebook_sessions")
     environment = models.CharField(max_length=128)
     path = models.CharField(max_length=300)
@@ -32,4 +38,18 @@ class NotebookSession(BaseModel):
 
     @property
     def url(self) -> str:
+        """Its path. `notebook_session_open` knows the whole address."""
         return f"/notebooks/{self.id}/"
+
+    @property
+    def host(self) -> str:
+        """The name that all notebooks of its owner have for themselves. No code of anybody else runs there, and none of
+        the Studio."""
+        return f"{self.owner_id.hex}.{settings.NOTEBOOK_HOST}"
+
+    @property
+    def origin(self) -> str:
+        """The address of the page that it runs in. Development does not know its own, and it is empty there."""
+        if not settings.NOTEBOOK_HOST:
+            return settings.STUDIO_URL
+        return f"{urlsplit(settings.STUDIO_URL).scheme or 'https'}://{self.host}"

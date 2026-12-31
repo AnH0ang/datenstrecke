@@ -13,6 +13,7 @@ x-server: &server
     MLFLOW_DISABLE_AGENT_HINT: "1"
     DATENSTRECKE_HOST: localhost
     DATENSTRECKE_STUDIO_URL: http://localhost:${E2E_PORT:-8090}
+    DATENSTRECKE_NOTEBOOK_HOST: localhost:${E2E_PORT:-8090}
     DATENSTRECKE_RELEASE_CHECK: "false"           # tests ask nobody outside
     DATENSTRECKE_SECURE_COOKIES: "false"          # plain HTTP
     DATENSTRECKE_STORE: /var/lib/datenstrecke/store
@@ -30,6 +31,7 @@ services:
       - "127.0.0.1:${E2E_PORT:-8090}:80"
     environment:
       DATENSTRECKE_HOST: ":80"
+      DATENSTRECKE_NOTEBOOK_SITE: http://*.localhost
 
   api:
     image: ${COMPOSE_PROJECT_NAME}-server

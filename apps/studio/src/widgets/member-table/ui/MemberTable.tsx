@@ -41,8 +41,10 @@ import { InvitationDialog } from "./InvitationDialog";
 export type NewBinding = { kind: PrincipalKind; principal: string; role: string; environments: "all" | "prod" | "dev" };
 type Props = {
   data: MemberListOutput;
-  /** An instance role has no environment. */
+  /** A role on the instance or in an organization has no environment, and no service account can have one. */
   instance?: boolean;
+  /** Of the form to add somebody. */
+  title?: string;
   blocked: string | undefined;
   pending: boolean;
   /** The form to add a binding. The page opens it from its header, where every page has its main action. */
@@ -65,6 +67,7 @@ const HINTS = {
 export function MemberTable({
   data,
   instance,
+  title,
   blocked,
   pending,
   adding,
@@ -202,7 +205,7 @@ export function MemberTable({
         <SheetContent className="sm:max-w-120">
           <Form form={form} className="flex h-full min-h-0 flex-col">
             <SheetHeader>
-              <SheetTitle>{instance ? t`Give access to the instance` : t`Add a member`}</SheetTitle>
+              <SheetTitle>{title ?? (instance ? t`Give access to the instance` : t`Add a member`)}</SheetTitle>
               <SheetDescription>
                 <Trans>You can give only scopes that you hold yourself.</Trans>
               </SheetDescription>

@@ -12,6 +12,7 @@ x-server: &server
     DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
     DATENSTRECKE_PROXY_HOPS: ${DATENSTRECKE_PROXY_HOPS:-2}
     DATENSTRECKE_STUDIO_URL: ${DATENSTRECKE_STUDIO_URL:-}
+    DATENSTRECKE_NOTEBOOK_HOST: ${DATENSTRECKE_NOTEBOOK_HOST:-}
     DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
     DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:-datenstrecke}
     DATENSTRECKE_LANGUAGE_MODEL_HOSTS: ${DATENSTRECKE_LANGUAGE_MODEL_HOSTS:-}
@@ -86,6 +87,7 @@ services:
       - "443:443"
     environment:
       DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
+      DATENSTRECKE_NOTEBOOK_SITE: "*.${DATENSTRECKE_NOTEBOOK_HOST:-notebooks.invalid}"
       DATENSTRECKE_TRUSTED_PROXIES: ${DATENSTRECKE_TRUSTED_PROXIES:-127.0.0.1/32}
     # Compose does not notice a changed config, but it does notice a label. So each version gets a new proxy.
     labels:
@@ -293,6 +295,37 @@ configs:
         servers {
           trusted_proxies static {$$DATENSTRECKE_TRUSTED_PROXIES:127.0.0.1/32}
         }
+        on_demand_tls {
+          ask http://api:8000/api/v1/gates/notebook-domain
+        }
+      }
+
+      # Only the owner of a session reaches it, and only the Studio may show it in a frame.
+      (notebooks) {
+        forward_auth api:8000 {
+          uri /api/v1/gates/notebook
+          copy_headers X-Upstream X-Studio
+        }
+        reverse_proxy {http.request.header.X-Upstream} {
+          header_up -X-Upstream
+          header_up -X-Studio
+          header_down Content-Security-Policy "frame-ancestors {http.request.header.X-Studio}"
+          header_down -X-Frame-Options
+        }
+      }
+
+      # Each person has a name of their own here. Its certificate comes with the first request, if DNS leads all names
+      # below the domain to this server.
+      {$$DATENSTRECKE_NOTEBOOK_SITE:*.notebooks.invalid} {
+        tls {
+          on_demand
+        }
+        handle /notebooks/* {
+          import notebooks
+        }
+        handle {
+          respond 404
+        }
       }
 
       {$$DATENSTRECKE_HOST:localhost} {
@@ -312,17 +345,9 @@ configs:
           reverse_proxy temporal-ui:8080
         }
 
-        # Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
+        # Without a domain of their own, notebooks run at the address of the Studio.
         handle /notebooks/* {
-          forward_auth api:8000 {
-            uri /api/v1/gates/notebook
-            copy_headers X-Upstream
-          }
-          reverse_proxy {http.request.header.X-Upstream} {
-            header_up -X-Upstream
-            header_down Content-Security-Policy "frame-ancestors 'self'"
-            header_down -X-Frame-Options
-          }
+          import notebooks
         }
 
         # The numbers for Prometheus have no sign-in. It reads them inside the network, at http://api:8000/metrics.
