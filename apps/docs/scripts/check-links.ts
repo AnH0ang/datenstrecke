@@ -3,8 +3,8 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const SITE = ".output/public";
-const BASE = "/datenstrecke/";
-const HOST = "https://anh0ang.github.io";
+const BASE = "/";
+const HOST = "https://datenstrecke.com";
 
 const pages = new Map<string, string>(
   globSync("**/*.html", { cwd: SITE }).map((file) => [file, readFileSync(path.join(SITE, file), "utf8")]),
@@ -27,7 +27,7 @@ function problem(from: string, address: string): string | undefined {
 
 const broken = new Set<string>();
 for (const [file, html] of pages)
-  for (const match of html.matchAll(/ (?:href|src|content)="((?:\/|#|https:\/\/anh0ang\.github\.io)[^"]*)"/g)) {
+  for (const match of html.matchAll(/ (?:href|src|content)="((?:\/|#|https:\/\/datenstrecke\.com)[^"]*)"/g)) {
     const address = match[1] ?? "";
     const why = problem(file, address);
     if (why) broken.add(`${file}: ${address} (${why})`);

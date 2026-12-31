@@ -2,7 +2,7 @@ apiVersion: v2
 name: datenstrecke
 description: The low-code studio for Polars pipelines and machine learning, with every step in git
 type: application
-home: https://anh0ang.github.io/datenstrecke/
+home: https://datenstrecke.com/
 icon: https://raw.githubusercontent.com/AnH0ang/datenstrecke/main/apps/docs/public/logo.svg
 sources:
   - https://github.com/AnH0ang/datenstrecke

@@ -18,8 +18,6 @@ const pages = source.getPages();
 const texts = pages.filter((page) => page.type === "docs");
 
 export default defineConfig({
-  // The address on GitHub Pages is https://anh0ang.github.io/datenstrecke/.
-  base: "/datenstrecke/",
   server: { port: 5174, strictPort: true },
   resolve: { tsconfigPaths: true, alias: { tslib: "tslib/tslib.es6.js" } },
   plugins: [
@@ -29,8 +27,9 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       router: { entry: "app/router", routesDirectory: "app/routes", generatedRouteTree: "app/routeTree.gen.ts" },
-      // Every page becomes a file, and there is no server.
-      prerender: { enabled: true, crawlLinks: true },
+      // Every page becomes a file, and there is no server. The list below names them all. Following the links as well
+      // writes a page once for each heading that a link points at, and two writes at a time can cut the file off.
+      prerender: { enabled: true, crawlLinks: false },
       pages: [
         { path: "/404", prerender: { autoSubfolderIndex: false } },
         // Where the pages were before they moved to /docs.
