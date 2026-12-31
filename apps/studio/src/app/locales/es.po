@@ -368,13 +368,6 @@ msgstr "{0, plural, one {Después, prod construye # conjunto de datos.} other {D
 msgid "{0, plural, one {Sends a report by e-mail} other {Sends # reports by e-mail}}"
 msgstr "{0, plural, one {Envía un informe por correo} other {Envía # informes por correo}}"
 
-#. placeholder {0}: chapter.title
-#. placeholder {1}: at + 1
-#. placeholder {2}: chapter.steps.length
-#: src/features/guide/ui/GuideTour.tsx
-msgid "{0} · {1} of {2}"
-msgstr "{0} · {1} de {2}"
-
 #. placeholder {0}: step.label
 #. placeholder {1}: result.unknown ?? ""
 #: src/entities/flow/model/follow.ts
@@ -626,9 +619,10 @@ msgstr "{0} de {1, plural, one {# fila} other {# filas}}, primero las menos segu
 #. placeholder {0}: MEASURES[measure]
 #. placeholder {0}: [inner.take, inner.take === "contains" && inner.value] .filter(Boolean) .map((item) => textOf(item)) .join(" ")
 #. placeholder {0}: [shown(inner.parts), shown(inner.params)].filter(Boolean).join(", ")
+#. placeholder {1}: chapter.steps.length
 #. placeholder {1}: hits.length
 #. placeholder {1}: shown.checks.length
-#. placeholder {1}: spec.y ?? ""
+#: src/features/guide/ui/GuideBar.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/model-detail/ui/ModelDetailPage.tsx
 #: src/widgets/chart-builder/model/spec.ts
@@ -1593,6 +1587,10 @@ msgstr "Una construcción pone al día los conjuntos de datos. Su plan muestra q
 msgid "A build does only what is missing"
 msgstr "Una construcción solo hace lo que falta"
 
+#: src/features/guide/ui/GuideCard.tsx
+msgid "A build is running. You don't have to wait for it."
+msgstr "Hay una construcción en marcha. No tienes que esperarla."
+
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "A build sends it again after an error"
 msgstr "Una construcción la envía de nuevo después de un error"
@@ -1722,10 +1720,6 @@ msgstr "Hay un enlace en camino a <0>{sentTo}</0>. Ábrelo para elegir una contr
 #: src/pages/model-detail/ui/TrainingCode.tsx
 msgid "A marimo notebook that fits the same model from the current rows. Change it to try something that the form does not offer."
 msgstr "Un notebook de marimo que entrena el mismo modelo con las filas actuales. Modifícalo para probar algo que el formulario no ofrece."
-
-#: src/features/guide/ui/GuideCard.tsx
-msgid "A minute for each part. Start with the one that you came for."
-msgstr "Un minuto por parte. Empieza por la que más te interese."
 
 #: src/pages/flow-editor/model/additions.ts
 msgid "a model"
@@ -2679,6 +2673,10 @@ msgstr "Todos los demás valores"
 msgid "all others"
 msgstr "todas las demás"
 
+#: src/features/guide/ui/GuideBar.tsx
+msgid "All parts of the guide"
+msgstr "Todas las partes de la guía"
+
 #: src/app/routes/__root.tsx
 #: src/widgets/app-shell/ui/AppShell.tsx
 msgid "All projects"
@@ -3231,7 +3229,7 @@ msgstr "Tamaño medio del efecto"
 msgid "Axis"
 msgstr "Eje"
 
-#: src/features/guide/ui/GuideTour.tsx
+#: src/features/guide/ui/GuideBar.tsx
 msgid "Back"
 msgstr "Atrás"
 
@@ -4247,6 +4245,10 @@ msgstr "Haz clic en una serie para verla, o en una métrica para ordenar por ell
 msgid "Click Predict to see what the model says about this row."
 msgstr "Haz clic en Predecir para ver qué dice el modelo sobre esta fila."
 
+#: src/features/guide/ui/GuideCard.tsx
+msgid "Click through all of it in a few minutes, or start with the part that you came for."
+msgstr "Recórrela entera en unos minutos, o empieza por la parte que más te interese."
+
 #: src/widgets/flow-canvas/ui/AddPort.tsx
 msgid "Click to add a transform, drag to connect one"
 msgstr "Haz clic para añadir una transformación, arrastra para conectar una"
@@ -4265,7 +4267,7 @@ msgstr "Recortar números demasiado pequeños o demasiado grandes"
 msgid "Close"
 msgstr "Cerrar"
 
-#: src/features/guide/ui/GuideTour.tsx
+#: src/features/guide/ui/GuideBar.tsx
 msgid "Close the guide"
 msgstr "Cerrar la guía"
 
@@ -5526,8 +5528,8 @@ msgstr "no contiene"
 msgid "Don't allow"
 msgstr "No permitir"
 
+#: src/features/guide/ui/GuideBar.tsx
 #: src/features/guide/ui/GuideList.tsx
-#: src/features/guide/ui/GuideTour.tsx
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/node-editor/ui/NodeEditorPage.tsx
 #: src/pages/triggers/ui/WebhookDialog.tsx
@@ -6192,6 +6194,7 @@ msgstr "Todo lo que está desactualizado"
 msgid "Everything that uses it stops working at once."
 msgstr "Todo lo que lo usa deja de funcionar de inmediato."
 
+#: src/features/guide/ui/GuidePicture.tsx
 #: src/pages/project-list/ui/NewProject.tsx
 #: src/pages/triggers/ui/WebhookDialog.tsx
 msgid "Example"
@@ -7073,6 +7076,7 @@ msgstr "Lo recibe"
 
 #: src/features/guide/ui/GuideCard.tsx
 #: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "Getting started"
 msgstr "Primeros pasos"
 
@@ -7124,6 +7128,10 @@ msgstr "Continuar"
 #: src/pages/project-list/ui/Welcome.tsx
 msgid "Go on with a project that already exists. It stays in sync with GitHub, GitLab or any other git host."
 msgstr "Sigue con un proyecto que ya existe. Se mantiene sincronizado con GitHub, GitLab o cualquier otro servicio de Git."
+
+#: src/features/guide/ui/GuideCard.tsx
+msgid "Go on with the guide"
+msgstr "Continuar con la guía"
 
 #: src/widgets/command-bar/ui/CommandBar.tsx
 msgid "Go to"
@@ -7221,6 +7229,10 @@ msgstr "Grupos"
 msgid "Groups of similar rows"
 msgstr "Grupos de filas parecidas"
 
+#: src/features/guide/ui/GuideBar.tsx
+msgid "Guide"
+msgstr "Guía"
+
 #: src/widgets/app-shell/ui/HelpMenu.tsx
 msgid "Guide through the demo project"
 msgstr "Guía por el proyecto de demostración"
@@ -7290,7 +7302,7 @@ msgstr "Retenido"
 msgid "Help"
 msgstr "Ayuda"
 
-#: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "Help brings it back, with what you have done."
 msgstr "Ayuda la trae de vuelta, con lo que ya has hecho."
 
@@ -7311,7 +7323,7 @@ msgstr "Aquí"
 msgid "Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too."
 msgstr "Aquí están sus ajustes, sus columnas y las comprobaciones que tiene que superar. En una rama, también los editas aquí."
 
-#: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "Hide"
 msgstr "Ocultar"
 
@@ -9720,7 +9732,6 @@ msgstr "Nuevo token personal"
 msgid "New pool"
 msgstr "Nuevo pool"
 
-#: src/features/guide/ui/GuideTour.tsx
 #: src/pages/project-list/ui/NewProject.tsx
 #: src/pages/project-list/ui/ProjectListPage.tsx
 #: src/pages/project-list/ui/Welcome.tsx
@@ -9789,7 +9800,7 @@ msgid "Newest snapshots per dataset and environment"
 msgstr "Instantáneas más recientes por conjunto de datos y entorno"
 
 #: src/app/labels.ts
-#: src/features/guide/ui/GuideTour.tsx
+#: src/features/guide/ui/GuideBar.tsx
 msgid "Next"
 msgstr "Siguiente"
 
@@ -9800,15 +9811,6 @@ msgstr "Columna siguiente"
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "Next page"
 msgstr "Página siguiente"
-
-#: src/features/guide/ui/GuideTour.tsx
-msgid "Next part"
-msgstr "Siguiente parte"
-
-#. placeholder {0}: next.title
-#: src/features/guide/ui/GuideTour.tsx
-msgid "Next part: {0}"
-msgstr "Siguiente parte: {0}"
 
 #: src/widgets/data-table/ui/RowsPane.tsx
 #: src/widgets/snapshot-comparison/ui/DifferenceRows.tsx
@@ -10510,6 +10512,10 @@ msgstr "No hay nada después"
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Nothing is before it"
 msgstr "No hay nada antes"
+
+#: src/features/guide/ui/GuideBar.tsx
+msgid "Nothing is built here yet."
+msgstr "Aquí todavía no se ha construido nada."
 
 #: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
 msgid "Nothing is built yet"
@@ -13566,6 +13572,10 @@ msgstr "Mostrar todo el conjunto de datos"
 msgid "Show these"
 msgstr "Mostrar estas"
 
+#: src/features/guide/ui/GuideBar.tsx
+msgid "Show this step"
+msgstr "Mostrar este paso"
+
 #: src/widgets/data-table/ui/PreviewPane.tsx
 msgid "Show what each column holds"
 msgstr "Mostrar qué contiene cada columna"
@@ -13855,6 +13865,7 @@ msgstr "Estándar si hace falta"
 msgid "Standardize numbers, or bring them between 0 and 1"
 msgstr "Estandarizar números o llevarlos entre 0 y 1"
 
+#: src/features/guide/ui/GuideBar.tsx
 #: src/features/guide/ui/GuideList.tsx
 msgid "Start a project of your own"
 msgstr "Empezar tu propio proyecto"
@@ -13884,6 +13895,10 @@ msgstr "Inicia uno desde un conjunto de datos. Se abre dentro del Studio, junto 
 #: src/pages/model-detail/ui/WhatIfTab.tsx
 msgid "Start over"
 msgstr "Empezar de nuevo"
+
+#: src/features/guide/ui/GuideCard.tsx
+msgid "Start the guide"
+msgstr "Empezar la guía"
 
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
 msgid "Start with a chart, a number, a table, or a text. Afterwards, drag it where it belongs, and pull at its edges to change its size."
@@ -14464,10 +14479,6 @@ msgstr "que contienen true o false"
 msgid "that holds<0/>of the cases"
 msgstr "que contiene<0/>de los casos"
 
-#: src/features/guide/ui/GuideTour.tsx
-msgid "That was all of it. Your own data comes next."
-msgstr "Eso es todo. Ahora les toca a tus propios datos."
-
 #. placeholder {0}: forecast.lines.length
 #. placeholder {1}: count(forecast.count)
 #: src/widgets/evaluation-report/ui/ForecastReport.tsx
@@ -14618,6 +14629,10 @@ msgstr "La construcción ha fallado"
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "The build has started"
 msgstr "La construcción ha empezado"
+
+#: src/features/guide/ui/GuideBar.tsx
+msgid "The build is still running. The page fills by itself, so just go on."
+msgstr "La construcción sigue en marcha. La página se llena sola, así que sigue adelante."
 
 #: src/widgets/app-shell/ui/RunNotice.tsx
 msgid "The build succeeded"
@@ -14822,10 +14837,6 @@ msgstr "Las primeras {0} filas que incumplen {broken}"
 msgid "The first {0} values. Type another one in full to use it."
 msgstr "Los primeros {0} valores. Escribe otro completo para usarlo."
 
-#: src/features/guide/ui/GuideList.tsx
-msgid "The first build is running, for about a minute. The parts in grey open when it has ended."
-msgstr "La primera construcción está en marcha y dura alrededor de un minuto. Las partes en gris se abren cuando termine."
-
 #: src/pages/model-detail/ui/ModelDetailPage.tsx
 msgid "The first build trains version 1 and registers it in MLflow."
 msgstr "La primera construcción entrena la versión 1 y la registra en MLflow."
@@ -14859,7 +14870,7 @@ msgstr "El flujo se ha editado o guardado después de esto. Usa Deshacer en el l
 msgid "The further above the diagonal, the better"
 msgstr "Cuanto más por encima de la diagonal, mejor"
 
-#: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "The guide is hidden"
 msgstr "La guía está oculta"
 
@@ -15127,10 +15138,6 @@ msgstr "Las páginas del Studio"
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "The parameters have changed since that run, so these values are left out: {0}"
 msgstr "Los parámetros han cambiado desde esa ejecución, así que se omiten estos valores: {0}"
-
-#: src/features/guide/ui/GuideList.tsx
-msgid "The parts in grey open after the first build."
-msgstr "Las partes en gris se abren después de la primera construcción."
 
 #: src/pages/instance/ui/PoolsPage.tsx
 msgid "The pool works as soon as a worker with its name is running."
@@ -16826,7 +16833,7 @@ msgstr "Advierte salvo que"
 msgid "Was that you?"
 msgstr "¿Fuiste tú?"
 
-#: src/features/guide/ui/GuideList.tsx
+#: src/features/guide/ui/GuideCard.tsx
 msgid "Watch it"
 msgstr "Verla"
 

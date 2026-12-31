@@ -1,8 +1,6 @@
 import { expect, test } from "vitest";
 
-import { chapterNext, CHAPTERS } from "./chapters";
-
-const every = () => true;
+import { CHAPTERS, stopNext, STOPS } from "./chapters";
 
 test("no chapter has more than four steps, and each one has an id of its own", () => {
   expect(CHAPTERS.filter(({ steps }) => !steps.length || steps.length > 4)).toEqual([]);
@@ -10,25 +8,18 @@ test("no chapter has more than four steps, and each one has an id of its own", (
 });
 
 test("a project without a dataset, a model or a report shows the lists", () => {
-  const pages = CHAPTERS.flatMap(({ steps }) => steps.map((step) => step.place({}).page));
+  const pages = STOPS.map(({ step }) => step.place({}).page);
   expect(pages.filter((page) => page.includes("undefined"))).toEqual([]);
   expect(pages).toEqual(expect.arrayContaining(["/datasets", "/models", "/reports"]));
 });
 
-test("the next chapter is the first one that is left", () => {
-  expect(chapterNext("flow", ["flow"], every)?.id).toBe("data");
-  expect(chapterNext("flow", ["flow", "data"], every)?.id).toBe("model");
-  // Before the first build there is no data to look into.
-  expect(chapterNext("flow", ["flow"], ({ built }) => !built)?.id).toBe("changes");
+test("the run comes before what it builds, so that a first visit sees it at work", () => {
+  const first = STOPS.findIndex(({ step }) => step.needs);
+  expect(STOPS.slice(0, first).map(({ chapter }) => chapter.id)).toContain("runs");
 });
 
-test("after the last chapter come the ones that were left out", () => {
-  expect(chapterNext("triggers", ["flow", "triggers"], every)?.id).toBe("data");
-  expect(
-    chapterNext(
-      "triggers",
-      CHAPTERS.map(({ id }) => id),
-      every,
-    ),
-  ).toBeUndefined();
+test("somebody goes on with the first part that is left, and starts again after the last one", () => {
+  expect(stopNext([])).toMatchObject({ chapter: { id: "flow" }, at: 0 });
+  expect(stopNext(["flow", "data"])).toMatchObject({ chapter: { id: "runs" }, at: 0 });
+  expect(stopNext(CHAPTERS.map(({ id }) => id))).toMatchObject({ chapter: { id: "flow" }, at: 0 });
 });
