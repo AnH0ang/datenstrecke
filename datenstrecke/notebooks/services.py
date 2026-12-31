@@ -68,7 +68,9 @@ def notebook_create(*, project: Project, branch: str, name: str, dataset: str, a
 
 
 @transaction.atomic
-def notebook_session_start(*, project: Project, environment: str, path: str, actor: User) -> NotebookSession:
+def notebook_session_start(
+    *, project: Project, environment: str, path: str, actor: User, theme: str = NotebookSession.Theme.SYSTEM
+) -> NotebookSession:
     repositories.file_read(project.slug, branch_of(environment), path)
     maker = actor.token_maker
     running = NotebookSession.objects.filter(
@@ -81,7 +83,9 @@ def notebook_session_start(*, project: Project, environment: str, path: str, act
     ).first()
     if running:
         return running
-    session = NotebookSession(project=project, environment=environment, path=path, owner=actor, token_maker=maker)
+    session = NotebookSession(
+        project=project, environment=environment, path=path, owner=actor, token_maker=maker, theme=theme
+    )
     session.full_clean()
     session.save()
     transaction.on_commit(lambda: notebook_session_launch(session=session))
@@ -139,10 +143,18 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
         return notebook_run(session=session, python=python, folder=folder, commit=commit, beat=beat)
 
 
+def marimo_configure(*, home: Path, theme: str) -> None:
+    """Write the settings of the user, which marimo reads first, so that those of the project win."""
+    file = home / ".config" / "marimo" / "marimo.toml"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f'[display]\ntheme = "{theme}"\n')
+
+
 def notebook_run(*, session: NotebookSession, python: Path, folder: Path, commit: str, beat: Callable[[], None]) -> str:
     """Serve the files of a session, and keep what changed once the server has ended."""
     project, home = session.project, folder / ".home"
     home.mkdir(exist_ok=True)
+    marimo_configure(home=home, theme=session.theme)
     payload, _ = payload_get(
         project=project, environment=session.environment, commit=commit, task="session", checkout=str(folder), result=""
     )

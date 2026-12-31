@@ -89,6 +89,11 @@ class NotebookSessionStartApi(BaseApi):
 
     class InputSerializer(serializers.Serializer):
         path = serializers.CharField()
+        theme = serializers.ChoiceField(
+            choices=NotebookSession.Theme.choices,
+            default=NotebookSession.Theme.SYSTEM,
+            help_text="How the editor looks, unless the project sets a theme. `system` follows the browser",
+        )
 
     class OutputSerializer(serializers.Serializer):
         id = serializers.UUIDField()

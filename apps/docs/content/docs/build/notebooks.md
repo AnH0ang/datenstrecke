@@ -18,6 +18,13 @@ The Studio starts a session on a worker of the `interactive` pool, with the Pyth
 
 ![A marimo notebook that runs inside the Studio, with cells that import datenstrecke and read the features dataset](../images/notebook.png)
 
+The notebook is light or dark, as the Studio is when the session starts. After you change the mode in the settings, stop the session and open the notebook again. To always use the same theme for a project, set it in `pyproject.toml`:
+
+```toml
+[tool.marimo.display]
+theme = "light"
+```
+
 To end the session, click **Stop session**. When a session stops, the Studio commits the notebooks that you changed to your branch.
 
 :::note

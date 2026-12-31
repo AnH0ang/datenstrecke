@@ -19,6 +19,7 @@ import {
 import { every, Form, identifier, required, useAppForm } from "@/shared/form";
 import { word } from "@/shared/i18n";
 import { ActionButton, Ago, Combobox, EmptyState, Loaded, Page, PageHeader, StatusBadge } from "@/shared/kit";
+import { useAppearance } from "@/shared/lib/appearance";
 import { capital } from "@/shared/lib/text";
 import { Button } from "@datenstrecke/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
@@ -43,6 +44,7 @@ import {
 export function NotebookListPage() {
   const { path, query, project, env, branch, isMain, allowed } = useEnvironment();
   const { data: session } = useSession();
+  const theme = useAppearance((state) => state.mode);
   const navigate = useNavigate();
   const client = useQueryClient();
   const options = notebookListOptions({ path, query });
@@ -66,7 +68,7 @@ export function NotebookListPage() {
     onSuccess: ({ path: created }) => {
       setCreating(false);
       void client.invalidateQueries({ queryKey: options.queryKey });
-      start.mutate({ path, query, body: { path: created } });
+      start.mutate({ path, query, body: { path: created, theme } });
     },
   });
   const form = useAppForm({
@@ -164,7 +166,7 @@ export function NotebookListPage() {
                         variant="outline"
                         blocked={allowed("notebook:run")}
                         disabled={start.isPending}
-                        onClick={() => start.mutate({ path, query, body: { path: file.path } })}
+                        onClick={() => start.mutate({ path, query, body: { path: file.path, theme } })}
                       >
                         <Trans>Open</Trans>
                       </ActionButton>

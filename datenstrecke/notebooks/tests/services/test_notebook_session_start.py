@@ -14,9 +14,9 @@ from datenstrecke.users.tests.factories import UserFactory
 def start(shop, owner, django_capture_on_commit_callbacks):
     path = notebook_create(project=shop, branch="work", name="explore", dataset="", actor=owner)
 
-    def call(actor=owner):
+    def call(actor=owner, **values):
         with django_capture_on_commit_callbacks(execute=True):
-            return notebook_session_start(project=shop, environment="work", path=path, actor=actor)
+            return notebook_session_start(project=shop, environment="work", path=path, actor=actor, **values)
 
     return call
 
@@ -32,6 +32,12 @@ def test_a_person_has_one_session_per_notebook(start, started):
     session = start()
     assert start() == session
     assert started == [f"notebook:{session.id}"]
+
+
+def test_a_session_keeps_the_theme_it_was_started_with(start, started):
+    session = start(theme="dark")
+    session.refresh_from_db()
+    assert session.theme == "dark"
 
 
 def test_two_people_with_tokens_of_one_account_share_no_session(shop, owner, start, started):
