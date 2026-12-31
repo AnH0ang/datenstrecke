@@ -1,6 +1,7 @@
 """The server's side of MLflow: the alias that follows a pointer. Training logs from the runtime."""
 
 import re
+from pathlib import Path
 
 import structlog
 from django.conf import settings
@@ -43,6 +44,22 @@ def models_delete(*, workspace: str) -> None:
         # A project that never trained a model has no workspace.
         if getattr(error, "error_code", "") != "RESOURCE_DOES_NOT_EXIST":
             log.error("mlflow may still have the workspace of a deleted project", error=str(error))
+
+
+def model_download(*, workspace: str, uri: str, folder: Path) -> bool:
+    """The files of a version of a model. Whether they could be had."""
+    import mlflow
+    from mlflow.exceptions import MlflowException
+
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        mlflow.set_tracking_uri(settings.MLFLOW_TRACKING_URI)
+        mlflow.set_workspace(workspace)
+        mlflow.artifacts.download_artifacts(artifact_uri=uri, dst_path=str(folder))
+    except (MlflowException, OSError) as error:
+        logger.warning("the files of a model could not be read", workspace=workspace, uri=uri, error=str(error))
+        return False
+    return True
 
 
 def files_delete(*, workspace: str, location: str) -> None:

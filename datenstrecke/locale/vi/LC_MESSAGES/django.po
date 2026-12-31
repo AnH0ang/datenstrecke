@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 19:01+0000\n"
+"POT-Creation-Date: 2026-12-31 14:27+0000\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -126,6 +126,14 @@ msgid "Create projects"
 msgstr "Tạo dự án"
 
 #: datenstrecke/access/scopes.py
+msgid "See an organization, its members and what it uses"
+msgstr "Xem một tổ chức, các thành viên và mức sử dụng"
+
+#: datenstrecke/access/scopes.py
+msgid "Rename an organization and change its members"
+msgstr "Đổi tên tổ chức và thay đổi thành viên"
+
+#: datenstrecke/access/scopes.py
 msgid "Create and change custom roles"
 msgstr "Tạo và thay đổi vai trò tùy chỉnh"
 
@@ -162,6 +170,14 @@ msgid "Creates projects"
 msgstr "Tạo dự án"
 
 #: datenstrecke/access/scopes.py
+msgid "Sees an organization and creates projects in it"
+msgstr "Xem một tổ chức và tạo dự án trong đó"
+
+#: datenstrecke/access/scopes.py
+msgid "Every scope in an organization and in all of its projects"
+msgstr "Mọi quyền trong một tổ chức và trong mọi dự án của tổ chức"
+
+#: datenstrecke/access/scopes.py
 msgid "Every scope on the instance and in every project"
 msgstr "Mọi quyền trên máy chủ và trong mọi dự án"
 
@@ -178,6 +194,11 @@ msgstr "Bạn không có quyền {scope} nên không cấp được quyền này
 #, python-brace-format
 msgid "{name} is a role of the instance"
 msgstr "{name} là một vai trò của máy chủ"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "{name} is a role of an organization"
+msgstr "{name} là vai trò của tổ chức"
 
 #: datenstrecke/access/services.py
 msgid "A service account belongs to one project"
@@ -273,6 +294,10 @@ msgstr "Không có trả lời trong {patience} giây"
 msgid "The installation provides {name}, so no project can delete it"
 msgstr "Bản cài đặt cung cấp {name}, nên không dự án nào xóa được"
 
+#: datenstrecke/authentication/apis/accounts.py
+msgid "Repeat the e-mail address of your account"
+msgstr "Hãy nhập lại địa chỉ email của tài khoản"
+
 #: datenstrecke/authentication/apis/passwords.py
 msgid "A token cannot change the password"
 msgstr "Token không thể đổi mật khẩu"
@@ -285,8 +310,7 @@ msgstr "Token không thể thay đổi cách bạn đăng nhập"
 msgid "Turn your own one off on the Account page, with a code"
 msgstr "Hãy tắt yếu tố của chính bạn ở trang Tài khoản, bằng một mã"
 
-#: datenstrecke/authentication/apis/session.py
-#: datenstrecke/authentication/services/passwords.py
+#: datenstrecke/authentication/apis/session.py datenstrecke/authentication/services/passwords.py
 msgid "Sign in through the identity provider"
 msgstr "Hãy đăng nhập qua nhà cung cấp danh tính"
 
@@ -309,6 +333,15 @@ msgstr "Quá nhiều lần thử. Hãy thử lại sau."
 #: datenstrecke/authentication/forms.py
 msgid "This account has a second factor. Sign in to the Studio, then open this page again."
 msgstr "Tài khoản này có yếu tố thứ hai. Hãy đăng nhập vào Studio rồi mở lại trang này."
+
+#: datenstrecke/authentication/services/deletions.py
+msgid "You are the last administrator of the installation. Give somebody else the role first"
+msgstr "Bạn là quản trị viên cuối cùng của bản cài đặt. Hãy trao vai trò này cho người khác trước"
+
+#: datenstrecke/authentication/services/deletions.py
+#, python-brace-format
+msgid "You are the last administrator of {name}. Give somebody else the role or delete its projects first"
+msgstr "Bạn là quản trị viên cuối cùng của {name}. Hãy trao vai trò cho người khác hoặc xóa các dự án trước"
 
 #: datenstrecke/authentication/services/invitations.py
 msgid "A token cannot invite anybody. Add this person in the Studio"
@@ -342,8 +375,7 @@ msgstr "Chưa thiết lập máy chủ email. Hãy yêu cầu họ đăng nhập
 msgid "This link does not work any more. Ask for a new invitation"
 msgstr "Liên kết này không còn hoạt động. Hãy xin lời mời mới"
 
-#: datenstrecke/authentication/services/passwords.py
-#: datenstrecke/authentication/services/second_factors.py
+#: datenstrecke/authentication/services/passwords.py datenstrecke/authentication/services/second_factors.py
 msgid "You sign in without a password"
 msgstr "Bạn đăng nhập mà không dùng mật khẩu"
 
@@ -562,6 +594,19 @@ msgstr "{node} có lỗi. Hãy sửa để xem mã của nó"
 msgid "The interactive pool is offline, so previews and checks do not work"
 msgstr "Pool tương tác đang ngoại tuyến, nên xem trước và kiểm tra không hoạt động"
 
+#: datenstrecke/integrations/captcha.py
+msgid "The check that you are a person does not answer. Try again in a moment"
+msgstr "Bước kiểm tra bạn là con người không phản hồi. Hãy thử lại sau giây lát"
+
+#: datenstrecke/integrations/captcha.py
+msgid "Show once more that you are a person"
+msgstr "Hãy xác nhận lại rằng bạn là con người"
+
+#: datenstrecke/integrations/outgoing.py
+#, python-brace-format
+msgid "{host} is in a network that is closed to projects"
+msgstr "{host} nằm trong mạng không mở cho các dự án"
+
 #: datenstrecke/integrations/runtime.py
 msgid "The project has no uv.lock. Lock its dependencies first"
 msgstr "Dự án không có uv.lock. Hãy khóa các gói phụ thuộc trước"
@@ -570,6 +615,20 @@ msgstr "Dự án không có uv.lock. Hãy khóa các gói phụ thuộc trước
 #, python-brace-format
 msgid "The Python environment cannot be installed: {reason}"
 msgstr "Không cài đặt được môi trường Python: {reason}"
+
+#: datenstrecke/integrations/runtime.py
+#, python-brace-format
+msgid "This took longer than {minutes} minutes, which is the limit, and was stopped"
+msgstr "Việc này kéo dài quá giới hạn {minutes} phút nên đã bị dừng"
+
+#: datenstrecke/integrations/runtime.py
+#, python-brace-format
+msgid "This needed more than {size} GB of memory, which is the limit, and was stopped"
+msgstr "Việc này cần nhiều hơn giới hạn {size} GB bộ nhớ nên đã bị dừng"
+
+#: datenstrecke/integrations/runtime.py
+msgid "The answer is too large"
+msgstr "Câu trả lời quá lớn"
 
 #: datenstrecke/integrations/templates/integrations/mail.html
 msgid "If the button does nothing, copy this address into your browser:"
@@ -588,8 +647,45 @@ msgid "The run has already ended"
 msgstr "Lượt chạy đã kết thúc"
 
 #: datenstrecke/notebooks/services.py
+#, python-brace-format
+msgid "{name} may have {limit} notebook sessions at once. Stop one of them first"
+msgstr "{name} được có {limit} phiên notebook cùng lúc. Hãy dừng một phiên trước"
+
+#: datenstrecke/notebooks/services.py
 msgid "The session has already stopped"
 msgstr "Phiên đã dừng"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} may have {limit} projects, and has them already"
+msgstr "{name} được có {limit} dự án và đã có đủ"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} has used up its {limit} compute hours of this month"
+msgstr "{name} đã dùng hết {limit} giờ tính toán của tháng này"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} has used up its {limit} GB of storage. Delete a project or keep fewer snapshots"
+msgstr "{name} đã dùng hết {limit} GB lưu trữ. Hãy xóa một dự án hoặc giữ ít bản chụp hơn"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} has used up its {limit} tokens of this month. A model with a key of your own still works"
+msgstr "{name} đã dùng hết {limit} token của tháng này. Mô hình dùng khóa riêng của bạn vẫn hoạt động"
+
+#: datenstrecke/organizations/services/organizations.py
+msgid "Delete or move the projects of the organization first"
+msgstr "Hãy xóa hoặc chuyển các dự án của tổ chức trước"
+
+#: datenstrecke/organizations/services/organizations.py
+msgid "This is the only organization"
+msgstr "Đây là tổ chức duy nhất"
+
+#: datenstrecke/organizations/services/organizations.py
+msgid "This is the last administrator of the organization"
+msgstr "Đây là quản trị viên cuối cùng của tổ chức"
 
 #: datenstrecke/packages/requirements.py
 msgid "pyproject.toml: {text!r} is not a dependency"
@@ -642,6 +738,11 @@ msgstr "Một thay đổi gói khác vẫn đang chạy trên {branch}. Hãy ch�
 #: datenstrecke/packages/services.py
 msgid "The interactive pool is offline, so packages can't be changed"
 msgstr "Pool tương tác đang ngoại tuyến nên không thay đổi được các gói"
+
+#: datenstrecke/packages/services.py
+#, python-brace-format
+msgid "{name} is gone"
+msgstr "{name} không còn nữa"
 
 #: datenstrecke/projects/apis/projects.py
 #, python-brace-format
@@ -714,11 +815,7 @@ msgstr "Các commit sau đã thay đổi cùng những dòng. Hãy sửa trực 
 msgid "Nothing is left to revert"
 msgstr "Không còn gì để hoàn nguyên"
 
-#: datenstrecke/projects/selectors/changes.py
-#: datenstrecke/projects/services/merge_requests.py
-#: datenstrecke/projects/services/reviews.py
-#: datenstrecke/runs/services/contracts.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/selectors/changes.py datenstrecke/projects/services/merge_requests.py datenstrecke/projects/services/reviews.py datenstrecke/runs/services/contracts.py datenstrecke/runs/services/publishing.py
 #, python-brace-format
 msgid "No branch {branch}"
 msgstr "Không có nhánh {branch}"
@@ -784,6 +881,10 @@ msgstr "{manifest} của {slug} có lỗi. Hãy sửa trước"
 msgid "Many people are opening a demo right now. Try again in a moment"
 msgstr "Hiện có nhiều người đang mở dự án mẫu. Hãy thử lại sau giây lát"
 
+#: datenstrecke/projects/services/exports.py
+msgid "Other projects are being exported. Try again in a few minutes"
+msgstr "Đang xuất các dự án khác. Hãy thử lại sau vài phút"
+
 #: datenstrecke/projects/services/projects.py
 msgid "The address has changed, so the token has to be given again"
 msgstr "Địa chỉ đã thay đổi nên phải nhập lại token"
@@ -802,8 +903,7 @@ msgstr "Hãy nhập một địa chỉ https không có tên người dùng hay 
 msgid "{branch} has a newer commit. Look at it first"
 msgstr "{branch} có một commit mới hơn. Hãy xem nó trước"
 
-#: datenstrecke/projects/services/reviews.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/services/reviews.py datenstrecke/runs/services/publishing.py
 msgid "The branch changes nothing"
 msgstr "Nhánh không thay đổi gì"
 
@@ -811,8 +911,7 @@ msgstr "Nhánh không thay đổi gì"
 msgid "Only a person can approve a branch"
 msgstr "Chỉ con người mới phê duyệt được nhánh"
 
-#: datenstrecke/projects/services/reviews.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/services/reviews.py datenstrecke/runs/services/publishing.py
 #, python-brace-format
 msgid "Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
 msgstr "Không ai phê duyệt được {branch}, vì một commit trên đó không cho biết ai đứng sau nó"
@@ -903,8 +1002,7 @@ msgstr "Địa chỉ này không xác định, hoặc đã bị thu hồi"
 msgid "{node} does not wait for an approval"
 msgstr "{node} không chờ phê duyệt"
 
-#: datenstrecke/runs/services/contracts.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/runs/services/contracts.py datenstrecke/runs/services/publishing.py
 msgid "main has newer commits. Update the branch first"
 msgstr "main có các commit mới hơn. Hãy cập nhật nhánh trước"
 

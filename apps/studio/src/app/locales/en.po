@@ -5238,6 +5238,10 @@ msgstr "Delete {project} for good?"
 msgid "Delete branch"
 msgstr "Delete branch"
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Delete my account"
+msgstr "Delete my account"
+
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Delete on the branch"
 msgstr "Delete on the branch"
@@ -5609,6 +5613,7 @@ msgstr "Down"
 
 #: src/pages/datasets/query/ui/ResultMenu.tsx
 #: src/pages/model-detail/ui/CardTab.tsx
+#: src/pages/project-settings/ui/ExportSection.tsx
 msgid "Download"
 msgstr "Download"
 
@@ -6364,6 +6369,10 @@ msgstr "Export"
 #: src/pages/project-settings/ui/AuditSettings.tsx
 msgid "Export as JSON lines"
 msgstr "Export as JSON lines"
+
+#: src/pages/project-settings/ui/ExportSection.tsx
+msgid "Export the project"
+msgstr "Export the project"
 
 #. placeholder {0}: EXPORTS[kind]
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
@@ -11100,6 +11109,10 @@ msgstr "One that blocks the build. Told once, like a failed run"
 #: src/pages/project-settings/ui/PackageForm.tsx
 msgid "One version, such as <0>2.1</0>, or a range, such as <1>>=2,<3</1>. Empty takes the newest one that fits."
 msgstr "One version, such as <0>2.1</0>, or a range, such as <1>>=2,<3</1>. Empty takes the newest one that fits."
+
+#: src/pages/project-settings/ui/ExportSection.tsx
+msgid "One ZIP file with the repository, the uploaded files, what every environment holds now, the models, the runs and the audit log. Secrets are left out."
+msgstr "One ZIP file with the repository, the uploaded files, what every environment holds now, the models, the runs and the audit log. Secrets are left out."
 
 #: src/pages/instance/ui/PoolsPage.tsx
 msgid "Online"
@@ -16416,6 +16429,10 @@ msgstr "Two thirds"
 msgid "Type"
 msgstr "Type"
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Type {email} to confirm"
+msgstr "Type {email} to confirm"
+
 #: src/pages/project-settings/ui/GeneralSettings.tsx
 msgid "Type {project} to confirm"
 msgstr "Type {project} to confirm"
@@ -17933,6 +17950,10 @@ msgstr "Your account has a second factor."
 msgid "Your account has a second factor. Sign in with your password and a code, or ask an administrator to take the second factor away."
 msgstr "Your account has a second factor. Sign in with your password and a code, or ask an administrator to take the second factor away."
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Your account is deleted"
+msgstr "Your account is deleted"
+
 #: src/pages/sign-in/ui/SignUpConfirmPage.tsx
 msgid "Your address is confirmed. Choose a password to make your account."
 msgstr "Your address is confirmed. Choose a password to make your account."
@@ -17949,6 +17970,10 @@ msgstr "Your clicks, errors and masked recordings of the screen go to PostHog, w
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Your messages and the names, columns and settings of this flow go to <0>{0}</0>."
 msgstr "Your messages and the names, columns and settings of this flow go to <0>{0}</0>."
+
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Your name, your address, your roles, tokens and chats are deleted. What you have built stays, and says that a deleted account has made it. Commits keep their author. This cannot be undone."
+msgstr "Your name, your address, your roles, tokens and chats are deleted. What you have built stays, and says that a deleted account has made it. Commits keep their author. This cannot be undone."
 
 #: src/pages/flow-editor/ui/NewerVersion.tsx
 msgid "Your own edits are not saved yet, and stay as they are."

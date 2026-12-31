@@ -19,6 +19,7 @@ from datenstrecke.authentication.selectors import (
 from datenstrecke.authentication.services.second_factors import sign_in_complete, sign_in_halve
 from datenstrecke.common.utils import email_normalize
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.captcha import captcha_ready
 from datenstrecke.users.models import User
 
 
@@ -49,6 +50,9 @@ class SessionGetApi(BaseApi):
         )
         imprint = serializers.CharField(help_text="Where the imprint of the operator is. Empty when none is set")
         privacy_policy = serializers.CharField(help_text="The same for their privacy policy")
+        captcha_site_key = serializers.CharField(
+            allow_blank=True, help_text="Turnstile shows with it that a person signs up. Empty without a captcha"
+        )
         instance_scopes = serializers.ListField(
             child=serializers.CharField(),
             help_text="What the person may do on the instance, and `project:create` if any organization lets them",
@@ -80,6 +84,7 @@ class SessionGetApi(BaseApi):
                 "imprint": settings.DATENSTRECKE_IMPRINT_URL,
                 "privacy_policy": settings.DATENSTRECKE_PRIVACY_URL,
                 "instance_scopes": scopes_outside(user=user) if user else [],
+                "captcha_site_key": settings.TURNSTILE_SITE_KEY if captcha_ready() else "",
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
                 "password_reset": password_reset_open(),
                 "sign_up": sign_up_open(),

@@ -20,6 +20,26 @@ def connection_list(*, project: Project) -> QuerySet[Connection]:
     return project.connections.prefetch_related("bindings", *shared).order_by("name")
 
 
+def connections_described(*, project: Project) -> list[dict[str, Any]]:
+    """The connections of a project without their secrets, only with the names of those that are set."""
+    return [
+        {
+            "name": connection.name,
+            "description": connection.description,
+            "bindings": {
+                binding.kind: {
+                    "type": binding.type,
+                    "settings": binding.settings,
+                    "secrets": binding.secret_names,
+                    "shared": binding.shared.name if binding.shared else "",
+                }
+                for binding in connection.bindings.all()
+            },
+        }
+        for connection in connection_list(project=project)
+    ]
+
+
 def shared_connection_list() -> QuerySet[SharedConnection]:
     related = ("bindings", "projects", "used_in__connection__project")
     return SharedConnection.objects.prefetch_related(*related).order_by("name")

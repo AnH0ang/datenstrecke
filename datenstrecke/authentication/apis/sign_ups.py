@@ -7,6 +7,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.throttling import AddressThrottle, ClientThrottle
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.authentication.services.sign_ups import account_create, sign_up_begin, sign_up_read
+from datenstrecke.integrations.captcha import captcha_check
 
 
 class SignUpBeginApi(BaseApi):
@@ -17,6 +18,12 @@ class SignUpBeginApi(BaseApi):
 
     class InputSerializer(serializers.Serializer):
         email = serializers.EmailField(max_length=150)
+        captcha = serializers.CharField(
+            max_length=2048,
+            allow_blank=True,
+            default="",
+            help_text="The answer of Turnstile, if the session names a key",
+        )
 
     class OutputSerializer(serializers.Serializer):
         asked = serializers.BooleanField()
@@ -25,7 +32,9 @@ class SignUpBeginApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        sign_up_begin(**serializer.validated_data)
+        values = serializer.validated_data
+        captcha_check(answer=values.pop("captcha"))
+        sign_up_begin(**values)
         data = self.OutputSerializer({"asked": True}).data
         return Response(data)
 

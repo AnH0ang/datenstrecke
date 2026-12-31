@@ -13,22 +13,34 @@ import { FieldDescription, FieldGroup } from "@datenstrecke/ui/components/field"
 
 import { Entrance } from "./Entrance";
 import { LinkSent } from "./LinkSent";
+import { useCaptcha } from "./use-captcha";
 
 export function ForgotPasswordPage() {
   const { data: session } = useSession();
   const [sentTo, setSentTo] = useState("");
-  const forget = useMutation({ ...passwordForgetMutation(), onSuccess: (_, { body }) => setSentTo(body.email) });
+  const captcha = useCaptcha();
+  const forget = useMutation({
+    ...passwordForgetMutation(),
+    onSuccess: (_, { body }) => setSentTo(body.email),
+    onSettled: captcha.renew,
+  });
   const error = forget.isError ? errorText(forget.error) : undefined;
   const form = useAppForm({
     defaultValues: { email: "" },
-    onSubmit: ({ value }) => forget.mutate({ body: value }),
+    onSubmit: ({ value }) => forget.mutate({ body: { ...value, captcha: captcha.answer } }),
   });
   if (sentTo)
     return (
       <LinkSent
-        pending={forget.isPending}
+        pending={forget.isPending || !captcha.ready}
         error={error}
-        onAgain={() => forget.mutate({ body: { email: sentTo } }, { onSuccess: () => toast.success(t`Sent again`) })}
+        extra={captcha.widget}
+        onAgain={() =>
+          forget.mutate(
+            { body: { email: sentTo, captcha: captcha.answer } },
+            { onSuccess: () => toast.success(t`Sent again`) },
+          )
+        }
         onRestart={() => setSentTo("")}
       >
         <Trans>
@@ -55,7 +67,8 @@ export function ForgotPasswordPage() {
                   />
                 )}
               </form.AppField>
-              <Button type="submit" disabled={forget.isPending}>
+              {captcha.widget}
+              <Button type="submit" disabled={forget.isPending || !captcha.ready}>
                 <Trans>Send the link</Trans>
               </Button>
             </FieldGroup>

@@ -26,6 +26,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountCreateOutput'
           description: ''
+  /account/delete:
+    post:
+      operationId: account_delete
+      description: |-
+        Delete the account of the caller, with everything that says who they are.
+
+        What they have built stays, and says that a deleted account has made it. The commits in the repositories of projects
+        keep their author. It takes a session, because a token must not be able to do that.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeleteInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeleteOutput'
+          description: ''
   /account/password/change:
     post:
       operationId: password_change
@@ -2381,6 +2407,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EvaluationRowListOutput'
+          description: ''
+  /projects/{project}/export:
+    get:
+      operationId: project_export
+      description: |-
+        Everything of a project as a ZIP file: the repository, its files, what each environment holds, the models, and
+        the history. Secrets are left out.
+
+        It takes the scopes to change the project, to read its members, connections and log, and to download the rows of
+        every environment.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
           description: ''
   /projects/{project}/files:
     get:
@@ -5985,6 +6039,22 @@ components:
       - groups
       - id
       - name
+    AccountDeleteInputRequest:
+      type: object
+      properties:
+        confirm:
+          type: string
+          minLength: 1
+          description: The e-mail address of the account
+      required:
+      - confirm
+    AccountDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
     Action:
       enum:
       - build
@@ -12732,6 +12802,11 @@ components:
           type: string
           format: email
           minLength: 1
+        captcha:
+          type: string
+          default: ''
+          description: The answer of Turnstile, if the session names a key
+          maxLength: 2048
       required:
       - email
     PasswordForgetOutput:
@@ -15515,6 +15590,10 @@ components:
         privacy_policy:
           type: string
           description: The same for their privacy policy
+        captcha_site_key:
+          type: string
+          description: Turnstile shows with it that a person signs up. Empty without
+            a captcha
         instance_scopes:
           type: array
           items:
@@ -15539,6 +15618,7 @@ components:
             $ref: '#/components/schemas/SessionGetOutputProviders'
       required:
       - imprint
+      - captcha_site_key
       - instance_scopes
       - password_reset
       - password_sign_in
@@ -15846,6 +15926,11 @@ components:
           format: email
           minLength: 1
           maxLength: 150
+        captcha:
+          type: string
+          default: ''
+          description: The answer of Turnstile, if the session names a key
+          maxLength: 2048
       required:
       - email
     SignUpBeginOutput:

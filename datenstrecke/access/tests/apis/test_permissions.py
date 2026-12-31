@@ -48,7 +48,8 @@ def test_every_operation_declares_who_may_call_it():
 
     without = {view.__name__ for view in views(get_resolver().url_patterns) if view.scope is None}
     assert without == {
-        "AccountCreateApi", "SessionGetApi", "SessionCreateApi", "SessionDeleteApi", "TokenListApi", "TokenCreateApi",
+        "AccountCreateApi", "AccountDeleteApi", "SessionGetApi", "SessionCreateApi", "SessionDeleteApi", "TokenListApi",
+        "TokenCreateApi",
         "TokenRevokeApi", "OrganizationListApi", "RoleListApi", "ScopeListApi", "ProjectListApi",
         "InboxListApi", "PoolListApi",
         "GateMlflowApi", "GateNotebookApi", "GateNotebookDomainApi", "FlowSchemaGetApi",

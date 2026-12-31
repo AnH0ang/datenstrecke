@@ -5238,6 +5238,10 @@ msgstr "Xóa vĩnh viễn {project}?"
 msgid "Delete branch"
 msgstr "Xóa nhánh"
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Delete my account"
+msgstr "Xóa tài khoản của tôi"
+
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Delete on the branch"
 msgstr "Xóa trên nhánh"
@@ -5609,6 +5613,7 @@ msgstr "Giảm"
 
 #: src/pages/datasets/query/ui/ResultMenu.tsx
 #: src/pages/model-detail/ui/CardTab.tsx
+#: src/pages/project-settings/ui/ExportSection.tsx
 msgid "Download"
 msgstr "Tải xuống"
 
@@ -6364,6 +6369,10 @@ msgstr "Xuất"
 #: src/pages/project-settings/ui/AuditSettings.tsx
 msgid "Export as JSON lines"
 msgstr "Xuất dưới dạng JSON lines"
+
+#: src/pages/project-settings/ui/ExportSection.tsx
+msgid "Export the project"
+msgstr "Xuất dự án"
 
 #. placeholder {0}: EXPORTS[kind]
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
@@ -11100,6 +11109,10 @@ msgstr "Kiểm tra chặn lượt dựng. Báo một lần, như với lượt c
 #: src/pages/project-settings/ui/PackageForm.tsx
 msgid "One version, such as <0>2.1</0>, or a range, such as <1>>=2,<3</1>. Empty takes the newest one that fits."
 msgstr "Một phiên bản, chẳng hạn <0>2.1</0>, hoặc một khoảng, chẳng hạn <1>>=2,<3</1>. Để trống thì lấy phiên bản mới nhất phù hợp."
+
+#: src/pages/project-settings/ui/ExportSection.tsx
+msgid "One ZIP file with the repository, the uploaded files, what every environment holds now, the models, the runs and the audit log. Secrets are left out."
+msgstr "Một tệp ZIP gồm kho mã, các tệp đã tải lên, dữ liệu hiện tại của mọi môi trường, các mô hình, các lượt chạy và nhật ký kiểm tra. Không bao gồm thông tin bí mật."
 
 #: src/pages/instance/ui/PoolsPage.tsx
 msgid "Online"
@@ -16416,6 +16429,10 @@ msgstr "Hai phần ba"
 msgid "Type"
 msgstr "Kiểu"
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Type {email} to confirm"
+msgstr "Nhập {email} để xác nhận"
+
 #: src/pages/project-settings/ui/GeneralSettings.tsx
 msgid "Type {project} to confirm"
 msgstr "Nhập {project} để xác nhận"
@@ -17933,6 +17950,10 @@ msgstr "Tài khoản của bạn có yếu tố thứ hai."
 msgid "Your account has a second factor. Sign in with your password and a code, or ask an administrator to take the second factor away."
 msgstr "Tài khoản của bạn có yếu tố thứ hai. Hãy đăng nhập bằng mật khẩu và mã, hoặc nhờ quản trị viên gỡ yếu tố thứ hai."
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Your account is deleted"
+msgstr "Tài khoản của bạn đã được xóa"
+
 #: src/pages/sign-in/ui/SignUpConfirmPage.tsx
 msgid "Your address is confirmed. Choose a password to make your account."
 msgstr "Địa chỉ của bạn đã được xác nhận. Hãy đặt mật khẩu để tạo tài khoản."
@@ -17949,6 +17970,10 @@ msgstr "Các lần nhấp chuột, lỗi và bản ghi màn hình đã che văn 
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Your messages and the names, columns and settings of this flow go to <0>{0}</0>."
 msgstr "Tin nhắn của bạn cùng các tên, cột và cài đặt của luồng này được gửi đến <0>{0}</0>."
+
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Your name, your address, your roles, tokens and chats are deleted. What you have built stays, and says that a deleted account has made it. Commits keep their author. This cannot be undone."
+msgstr "Tên, địa chỉ, vai trò, token và các cuộc trò chuyện của bạn sẽ bị xóa. Những gì bạn đã dựng vẫn còn và ghi là do một tài khoản đã xóa tạo ra. Các commit giữ nguyên tác giả. Không thể hoàn tác."
 
 #: src/pages/flow-editor/ui/NewerVersion.tsx
 msgid "Your own edits are not saved yet, and stay as they are."

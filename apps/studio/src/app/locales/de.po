@@ -5238,6 +5238,10 @@ msgstr "{project} endgültig löschen?"
 msgid "Delete branch"
 msgstr "Branch löschen"
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Delete my account"
+msgstr "Mein Konto löschen"
+
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Delete on the branch"
 msgstr "Auf dem Branch löschen"
@@ -5609,6 +5613,7 @@ msgstr "Gesunken"
 
 #: src/pages/datasets/query/ui/ResultMenu.tsx
 #: src/pages/model-detail/ui/CardTab.tsx
+#: src/pages/project-settings/ui/ExportSection.tsx
 msgid "Download"
 msgstr "Herunterladen"
 
@@ -6364,6 +6369,10 @@ msgstr "Exportieren"
 #: src/pages/project-settings/ui/AuditSettings.tsx
 msgid "Export as JSON lines"
 msgstr "Als JSON-Zeilen exportieren"
+
+#: src/pages/project-settings/ui/ExportSection.tsx
+msgid "Export the project"
+msgstr "Projekt exportieren"
 
 #. placeholder {0}: EXPORTS[kind]
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
@@ -11100,6 +11109,10 @@ msgstr "Eine, die den Build aufhält. Wird einmal gemeldet, wie ein fehlgeschlag
 #: src/pages/project-settings/ui/PackageForm.tsx
 msgid "One version, such as <0>2.1</0>, or a range, such as <1>>=2,<3</1>. Empty takes the newest one that fits."
 msgstr "Eine Version wie <0>2.1</0> oder ein Bereich wie <1>>=2,<3</1>. Leer nimmt die neueste, die passt."
+
+#: src/pages/project-settings/ui/ExportSection.tsx
+msgid "One ZIP file with the repository, the uploaded files, what every environment holds now, the models, the runs and the audit log. Secrets are left out."
+msgstr "Eine ZIP-Datei mit dem Repository, den hochgeladenen Dateien, dem aktuellen Stand jeder Umgebung, den Modellen, den Läufen und dem Audit-Log. Geheimnisse sind nicht enthalten."
 
 #: src/pages/instance/ui/PoolsPage.tsx
 msgid "Online"
@@ -16416,6 +16429,10 @@ msgstr "Zwei Drittel"
 msgid "Type"
 msgstr "Typ"
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Type {email} to confirm"
+msgstr "Zur Bestätigung {email} eingeben"
+
 #: src/pages/project-settings/ui/GeneralSettings.tsx
 msgid "Type {project} to confirm"
 msgstr "Geben Sie zur Bestätigung {project} ein"
@@ -17933,6 +17950,10 @@ msgstr "Ihr Konto hat einen zweiten Faktor."
 msgid "Your account has a second factor. Sign in with your password and a code, or ask an administrator to take the second factor away."
 msgstr "Ihr Konto hat einen zweiten Faktor. Melden Sie sich mit Passwort und Code an oder bitten Sie einen Administrator, den zweiten Faktor zu entziehen."
 
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Your account is deleted"
+msgstr "Ihr Konto ist gelöscht"
+
 #: src/pages/sign-in/ui/SignUpConfirmPage.tsx
 msgid "Your address is confirmed. Choose a password to make your account."
 msgstr "Ihre Adresse ist bestätigt. Wählen Sie ein Passwort, um Ihr Konto anzulegen."
@@ -17949,6 +17970,10 @@ msgstr "Ihre Klicks, Fehler und unkenntlich gemachte Aufzeichnungen des Bildschi
 #: src/widgets/assistant/ui/AssistantPane.tsx
 msgid "Your messages and the names, columns and settings of this flow go to <0>{0}</0>."
 msgstr "Ihre Nachrichten und die Namen, Spalten und Einstellungen dieses Flows gehen an <0>{0}</0>."
+
+#: src/pages/account/ui/DeletionCard.tsx
+msgid "Your name, your address, your roles, tokens and chats are deleted. What you have built stays, and says that a deleted account has made it. Commits keep their author. This cannot be undone."
+msgstr "Ihr Name, Ihre Adresse, Ihre Rollen, Tokens und Chats werden gelöscht. Was Sie gebaut haben, bleibt und nennt ein gelöschtes Konto als Urheber. Commits behalten ihren Autor. Das lässt sich nicht rückgängig machen."
 
 #: src/pages/flow-editor/ui/NewerVersion.tsx
 msgid "Your own edits are not saved yet, and stay as they are."
