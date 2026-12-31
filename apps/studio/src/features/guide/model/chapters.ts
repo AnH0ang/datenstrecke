@@ -10,18 +10,24 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 
-/** What the guide shows in a project: the parts of the churn example, or else the first ones that there are. */
-export type Subjects = Partial<Record<"dataset" | "flow" | "model" | "report", string | undefined>>;
+import type { Built, Subjects } from "./parts";
 
 /** A page of the project, below its address. */
 export type Place = { page: string; search?: Record<string, unknown> };
 
+/** The drawings that stand in for a page without data. */
+export type Picture = "rows" | "checks" | "query" | "figures" | "reasons" | "report";
+
 export type Step = {
   place: (subjects: Subjects) => Place;
-  /** What it points at: the element with this `data-guide`. Without that element, the step shows at the edge. */
+  /** What it points at: the element with this `data-guide`. */
   target: string;
+  /** Whether that is a whole pane, which has no room for a line around it. */
+  pane?: boolean;
   title: string;
   text: string;
+  /** What the page needs before there is something to see, and the picture that shows until then. */
+  needs?: { built: keyof Built; picture: Picture };
 };
 
 export type Chapter = {
@@ -29,8 +35,6 @@ export type Chapter = {
   icon: LucideIcon;
   title: string;
   hint: string;
-  /** Whether there is nothing to see before the first build. */
-  built?: boolean;
   /** At most four: whoever clicks through more reads none of them. */
   steps: Step[];
 };
@@ -41,6 +45,7 @@ const search = (values: Record<string, unknown>) =>
 
 const detail = (list: string, name: string | undefined) => (name ? `/${list}/${encodeURIComponent(name)}` : `/${list}`);
 
+/** The parts in the order of a first visit. The run comes early, because the first build is going on by then. */
 export const CHAPTERS: Chapter[] = [
   {
     id: "flow",
@@ -52,12 +57,14 @@ export const CHAPTERS: Chapter[] = [
         // One flow alone is large enough to read.
         place: ({ flow }) => ({ page: "", search: search({ flow }) }),
         target: "canvas",
+        pane: true,
         title: t`Data flows from card to card`,
         text: t`A flow is a chain of datasets. The round cards between them are transforms: each one reads datasets and writes new ones.`,
       },
       {
         place: ({ flow, dataset }) => ({ page: "", search: search({ flow, node: dataset }) }),
         target: "inspector",
+        pane: true,
         title: t`Click a card to see what it does`,
         text: t`Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too.`,
       },
@@ -70,27 +77,50 @@ export const CHAPTERS: Chapter[] = [
     ],
   },
   {
+    id: "runs",
+    icon: PlayIcon,
+    title: t`Follow what ran`,
+    hint: t`Builds, steps and logs`,
+    steps: [
+      {
+        place: () => ({ page: "/runs" }),
+        target: "runs",
+        title: t`Every build leaves a run`,
+        text: t`Open one to see how long each step took, what it printed, and why it failed. A build can also wait here until somebody approves its data.`,
+      },
+    ],
+  },
+  {
     id: "data",
     icon: Table2Icon,
     title: t`Look into the data`,
     hint: t`Rows, charts, lineage and SQL`,
-    built: true,
     steps: [
       {
         place: ({ dataset }) => ({ page: detail("datasets", dataset) }),
         target: "dataset-tabs",
+        needs: { built: "dataset", picture: "rows" },
         title: t`Every dataset has a page`,
         text: t`Look at its rows, draw a chart, compare columns, or follow one of them back to where it comes from.`,
       },
       {
         place: ({ dataset }) => ({ page: detail("datasets", dataset), search: { tab: "checks" } }),
         target: "dataset-checks",
+        needs: { built: "dataset", picture: "checks" },
         title: t`Checks keep bad data out`,
         text: t`A new snapshot takes the place of the last one only when it passes. If it fails, everybody goes on with the good one.`,
       },
       {
+        place: () => ({ page: "/checks" }),
+        target: "checks",
+        needs: { built: "dataset", picture: "checks" },
+        title: t`All checks in one place`,
+        text: t`What fails comes first. The history tells whether a value has crept up for weeks or jumped last night.`,
+      },
+      {
         place: ({ dataset }) => ({ page: "/query", search: search({ dataset }) }),
         target: "query",
+        needs: { built: "dataset", picture: "query" },
         title: t`Ask your own question in SQL`,
         text: t`Every dataset is a table here. An answer that you like becomes a chart, a report or a new step of the flow.`,
       },
@@ -101,17 +131,18 @@ export const CHAPTERS: Chapter[] = [
     icon: BrainCircuitIcon,
     title: t`Judge a model`,
     hint: t`How good it is, and why`,
-    built: true,
     steps: [
       {
         place: ({ model }) => ({ page: detail("models", model) }),
         target: "model-figures",
+        needs: { built: "model", picture: "figures" },
         title: t`Every training is a version`,
         text: t`These are the measures of the current one. A new version is compared with it before it takes over.`,
       },
       {
         place: ({ model }) => ({ page: detail("models", model) }),
         target: "model-tabs",
+        needs: { built: "model", picture: "reasons" },
         title: t`See why it decides as it does`,
         text: t`Evaluation has the curves and the threshold. Explanations tells which columns count. In What if, you make up a row and see its score.`,
       },
@@ -122,34 +153,13 @@ export const CHAPTERS: Chapter[] = [
     icon: PresentationIcon,
     title: t`Share the results`,
     hint: t`Reports for people who do not build`,
-    built: true,
     steps: [
       {
         place: ({ report }) => ({ page: detail("reports", report) }),
         target: "report",
+        needs: { built: "report", picture: "report" },
         title: t`A report is always up to date`,
         text: t`It reads the datasets of the last build. Send its link, show it on a screen, or let it go out by e-mail.`,
-      },
-    ],
-  },
-  {
-    id: "runs",
-    icon: PlayIcon,
-    title: t`Follow what ran`,
-    hint: t`Builds, steps and logs`,
-    built: true,
-    steps: [
-      {
-        place: () => ({ page: "/runs" }),
-        target: "runs",
-        title: t`Every build leaves a run`,
-        text: t`Open one to see how long each step took, what it printed, and why it failed. A build can also wait here until somebody approves its data.`,
-      },
-      {
-        place: () => ({ page: "/checks" }),
-        target: "checks",
-        title: t`All checks in one place`,
-        text: t`What fails comes first. The history tells whether a value has crept up for weeks or jumped last night.`,
       },
     ],
   },
@@ -195,10 +205,12 @@ export const CHAPTERS: Chapter[] = [
   },
 ];
 
-/** The chapter that somebody sees next: the first one after `id` that is open and not done, from the start again. */
-export function chapterNext(id: string, done: string[], open: (chapter: Chapter) => boolean): Chapter | undefined {
-  const at = CHAPTERS.findIndex((chapter) => chapter.id === id);
-  return [...CHAPTERS.slice(at + 1), ...CHAPTERS.slice(0, Math.max(at, 0))].find(
-    (chapter) => !done.includes(chapter.id) && open(chapter),
-  );
-}
+/** One step with the part that it belongs to, and its place in there. */
+export type Stop = { chapter: Chapter; step: Step; at: number };
+
+/** The whole guide as one way, which `Next` follows from any step to the last one. */
+export const STOPS: Stop[] = CHAPTERS.flatMap((chapter) => chapter.steps.map((step, at) => ({ chapter, step, at })));
+
+/** Where somebody goes on: at the first part that they have not seen, or at the start again. */
+export const stopNext = (done: string[]): Stop =>
+  (STOPS.find(({ chapter }) => !done.includes(chapter.id)) ?? STOPS[0]) as Stop;

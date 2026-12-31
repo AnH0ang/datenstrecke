@@ -29,22 +29,24 @@ The demo project is the churn example, ready to look at. Everybody who may [crea
 
 The first time, the Studio creates the project and starts to build it in `prod`, which takes about a minute. After that, the same button opens the project that you have. It has the badge **Demo** and is a normal project otherwise: change what you like, and delete it when you don't need it anymore. The next click makes a new one.
 
-A guide comes with it, as **Getting started** on the **Overview** page and in the sidebar. Each part takes about a minute and points at what it explains:
+A guide starts with it, in a bar below the page. Click **Next** to go through all of it, at your own pace. The page behind each step opens by itself, with a line around what the step is about:
 
-![The canvas of the demo project, and beside it the first step of the guide, which says how to read a flow](images/guide.png)
+![The canvas of the demo project, and below it the first step of the guide, which says how to read a flow](images/guide.png)
+
+You don't have to wait for the first build. As long as a page has no data yet, the bar shows a picture of what will be there, and the page fills by itself when the data is built.
 
 | Part | Shows |
 | --- | --- |
 | **Read a flow** | Datasets, transforms, and what a build does |
-| **Look into the data** | The page of a dataset, its checks, and SQL |
+| **Follow what ran** | Runs, such as the first build |
+| **Look into the data** | The page of a dataset, its checks, every check in one place, and SQL |
 | **Judge a model** | The measures of a version, and why it decides as it does |
 | **Share the results** | A report |
-| **Follow what ran** | Runs, and every check in one place |
 | **Change something safely** | Branches, and how a change reaches `prod` |
 | **Let it run by itself** | Triggers and notifications |
 | **Start a project of your own** | The way to your own data |
 
-Take the parts in any order. Those about data open when the first build has ended. To put the guide away, click **Getting started** in the sidebar, and then click **Hide**. **Help** brings it back.
+To jump to another part, click the name of the part in the bar. You can use the page in the meantime, and go somewhere else in the project: **Show this step** brings you back. When you close the bar, **Getting started** in the sidebar and on the **Overview** page still lists the parts, and shows which ones you have seen. To put that away too, click **Getting started** in the sidebar, and then click **Hide**. **Help** brings it back.
 
 Somebody who can't create projects, such as a colleague who was invited to one, gets the guide in the project that is open: **Help** calls it **Guide through this project**. The browser remembers how far you are.
 

@@ -368,13 +368,6 @@ msgstr "{0, plural, other {Sau đó prod dựng # tập dữ liệu.}}"
 msgid "{0, plural, one {Sends a report by e-mail} other {Sends # reports by e-mail}}"
 msgstr "{0, plural, other {Gửi # báo cáo qua email}}"
 
-#. placeholder {0}: chapter.title
-#. placeholder {1}: at + 1
-#. placeholder {2}: chapter.steps.length
-#: src/features/guide/ui/GuideTour.tsx
-msgid "{0} · {1} of {2}"
-msgstr "{0} · {1} trên {2}"
-
 #. placeholder {0}: step.label
 #. placeholder {1}: result.unknown ?? ""
 #: src/entities/flow/model/follow.ts
@@ -626,9 +619,10 @@ msgstr "{0} trên {1, plural, other {# hàng}}, kém chắc chắn nhất đứn
 #. placeholder {0}: MEASURES[measure]
 #. placeholder {0}: [inner.take, inner.take === "contains" && inner.value] .filter(Boolean) .map((item) => textOf(item)) .join(" ")
 #. placeholder {0}: [shown(inner.parts), shown(inner.params)].filter(Boolean).join(", ")
+#. placeholder {1}: chapter.steps.length
 #. placeholder {1}: hits.length
 #. placeholder {1}: shown.checks.length
-#. placeholder {1}: spec.y ?? ""
+#: src/features/guide/ui/GuideBar.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/model-detail/ui/ModelDetailPage.tsx
 #: src/widgets/chart-builder/model/spec.ts
@@ -1593,6 +1587,10 @@ msgstr "Lượt dựng cập nhật các tập dữ liệu. Kế hoạch cho th�
 msgid "A build does only what is missing"
 msgstr "Lượt dựng chỉ làm những gì còn thiếu"
 
+#: src/features/guide/ui/GuideCard.tsx
+msgid "A build is running. You don't have to wait for it."
+msgstr "Một lượt dựng đang chạy. Bạn không cần chờ nó."
+
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "A build sends it again after an error"
 msgstr "Lượt dựng gửi lại yêu cầu sau khi gặp lỗi"
@@ -1722,10 +1720,6 @@ msgstr "Một liên kết đang được gửi đến <0>{sentTo}</0>. Hãy mở
 #: src/pages/model-detail/ui/TrainingCode.tsx
 msgid "A marimo notebook that fits the same model from the current rows. Change it to try something that the form does not offer."
 msgstr "Một notebook marimo huấn luyện cùng mô hình từ các hàng hiện tại. Hãy sửa nó để thử điều mà biểu mẫu không có."
-
-#: src/features/guide/ui/GuideCard.tsx
-msgid "A minute for each part. Start with the one that you came for."
-msgstr "Mỗi phần một phút. Hãy bắt đầu với phần mà bạn quan tâm."
 
 #: src/pages/flow-editor/model/additions.ts
 msgid "a model"
@@ -2679,6 +2673,10 @@ msgstr "Mọi giá trị khác"
 msgid "all others"
 msgstr "tất cả lớp khác"
 
+#: src/features/guide/ui/GuideBar.tsx
+msgid "All parts of the guide"
+msgstr "Tất cả các phần của hướng dẫn"
+
 #: src/app/routes/__root.tsx
 #: src/widgets/app-shell/ui/AppShell.tsx
 msgid "All projects"
@@ -3231,7 +3229,7 @@ msgstr "Độ lớn trung bình của tác động"
 msgid "Axis"
 msgstr "Trục"
 
-#: src/features/guide/ui/GuideTour.tsx
+#: src/features/guide/ui/GuideBar.tsx
 msgid "Back"
 msgstr "Quay lại"
 
@@ -4247,6 +4245,10 @@ msgstr "Bấm vào một chuỗi để xem, hoặc một chỉ số để sắp 
 msgid "Click Predict to see what the model says about this row."
 msgstr "Bấm Dự đoán để xem mô hình cho kết quả gì về hàng này."
 
+#: src/features/guide/ui/GuideCard.tsx
+msgid "Click through all of it in a few minutes, or start with the part that you came for."
+msgstr "Xem hết trong vài phút, hoặc bắt đầu với phần mà bạn quan tâm."
+
 #: src/widgets/flow-canvas/ui/AddPort.tsx
 msgid "Click to add a transform, drag to connect one"
 msgstr "Bấm để thêm phép biến đổi, kéo để nối"
@@ -4265,7 +4267,7 @@ msgstr "Cắt các số quá nhỏ hoặc quá lớn về giới hạn"
 msgid "Close"
 msgstr "Đóng"
 
-#: src/features/guide/ui/GuideTour.tsx
+#: src/features/guide/ui/GuideBar.tsx
 msgid "Close the guide"
 msgstr "Đóng hướng dẫn"
 
@@ -5526,8 +5528,8 @@ msgstr "không chứa"
 msgid "Don't allow"
 msgstr "Không cho phép"
 
+#: src/features/guide/ui/GuideBar.tsx
 #: src/features/guide/ui/GuideList.tsx
-#: src/features/guide/ui/GuideTour.tsx
 #: src/features/token-create/ui/TokenSheet.tsx
 #: src/pages/node-editor/ui/NodeEditorPage.tsx
 #: src/pages/triggers/ui/WebhookDialog.tsx
@@ -6192,6 +6194,7 @@ msgstr "Mọi thứ đã cũ"
 msgid "Everything that uses it stops working at once."
 msgstr "Mọi thứ đang dùng token này sẽ ngừng hoạt động ngay."
 
+#: src/features/guide/ui/GuidePicture.tsx
 #: src/pages/project-list/ui/NewProject.tsx
 #: src/pages/triggers/ui/WebhookDialog.tsx
 msgid "Example"
@@ -7073,6 +7076,7 @@ msgstr "Nhận được"
 
 #: src/features/guide/ui/GuideCard.tsx
 #: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "Getting started"
 msgstr "Bắt đầu"
 
@@ -7124,6 +7128,10 @@ msgstr "Tiếp tục"
 #: src/pages/project-list/ui/Welcome.tsx
 msgid "Go on with a project that already exists. It stays in sync with GitHub, GitLab or any other git host."
 msgstr "Tiếp tục với một dự án đã có. Dự án được đồng bộ với GitHub, GitLab hoặc bất kỳ máy chủ git nào khác."
+
+#: src/features/guide/ui/GuideCard.tsx
+msgid "Go on with the guide"
+msgstr "Tiếp tục hướng dẫn"
 
 #: src/widgets/command-bar/ui/CommandBar.tsx
 msgid "Go to"
@@ -7221,6 +7229,10 @@ msgstr "Nhóm"
 msgid "Groups of similar rows"
 msgstr "Các nhóm hàng giống nhau"
 
+#: src/features/guide/ui/GuideBar.tsx
+msgid "Guide"
+msgstr "Hướng dẫn"
+
 #: src/widgets/app-shell/ui/HelpMenu.tsx
 msgid "Guide through the demo project"
 msgstr "Hướng dẫn qua dự án mẫu"
@@ -7290,7 +7302,7 @@ msgstr "Bị giữ lại"
 msgid "Help"
 msgstr "Trợ giúp"
 
-#: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "Help brings it back, with what you have done."
 msgstr "Mở lại từ mục Trợ giúp, cùng với những gì bạn đã làm."
 
@@ -7311,7 +7323,7 @@ msgstr "Bên này"
 msgid "Here are its settings, its columns, and the checks that it has to pass. On a branch, you edit them here too."
 msgstr "Đây là cài đặt, các cột và những kiểm tra mà nó phải đạt. Trên một nhánh, bạn cũng sửa chúng ở đây."
 
-#: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "Hide"
 msgstr "Ẩn"
 
@@ -9720,7 +9732,6 @@ msgstr "Token cá nhân mới"
 msgid "New pool"
 msgstr "Pool mới"
 
-#: src/features/guide/ui/GuideTour.tsx
 #: src/pages/project-list/ui/NewProject.tsx
 #: src/pages/project-list/ui/ProjectListPage.tsx
 #: src/pages/project-list/ui/Welcome.tsx
@@ -9789,7 +9800,7 @@ msgid "Newest snapshots per dataset and environment"
 msgstr "Số bản chụp mới nhất cho mỗi tập dữ liệu và môi trường"
 
 #: src/app/labels.ts
-#: src/features/guide/ui/GuideTour.tsx
+#: src/features/guide/ui/GuideBar.tsx
 msgid "Next"
 msgstr "Tiếp"
 
@@ -9800,15 +9811,6 @@ msgstr "Cột tiếp theo"
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "Next page"
 msgstr "Trang tiếp theo"
-
-#: src/features/guide/ui/GuideTour.tsx
-msgid "Next part"
-msgstr "Phần tiếp theo"
-
-#. placeholder {0}: next.title
-#: src/features/guide/ui/GuideTour.tsx
-msgid "Next part: {0}"
-msgstr "Phần tiếp theo: {0}"
 
 #: src/widgets/data-table/ui/RowsPane.tsx
 #: src/widgets/snapshot-comparison/ui/DifferenceRows.tsx
@@ -10510,6 +10512,10 @@ msgstr "Phía sau không có gì"
 #: src/pages/flow-editor/ui/FlowEditorPage.tsx
 msgid "Nothing is before it"
 msgstr "Phía trước không có gì"
+
+#: src/features/guide/ui/GuideBar.tsx
+msgid "Nothing is built here yet."
+msgstr "Ở đây chưa có gì được dựng."
 
 #: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
 msgid "Nothing is built yet"
@@ -13566,6 +13572,10 @@ msgstr "Hiện toàn bộ tập dữ liệu"
 msgid "Show these"
 msgstr "Hiện các cột này"
 
+#: src/features/guide/ui/GuideBar.tsx
+msgid "Show this step"
+msgstr "Hiện bước này"
+
 #: src/widgets/data-table/ui/PreviewPane.tsx
 msgid "Show what each column holds"
 msgstr "Hiện nội dung của mỗi cột"
@@ -13855,6 +13865,7 @@ msgstr "Chuẩn hóa nếu cần"
 msgid "Standardize numbers, or bring them between 0 and 1"
 msgstr "Chuẩn hóa các số, hoặc đưa chúng về giữa 0 và 1"
 
+#: src/features/guide/ui/GuideBar.tsx
 #: src/features/guide/ui/GuideList.tsx
 msgid "Start a project of your own"
 msgstr "Bắt đầu dự án của riêng bạn"
@@ -13884,6 +13895,10 @@ msgstr "Bắt đầu từ một tập dữ liệu. Notebook mở ngay trong Stud
 #: src/pages/model-detail/ui/WhatIfTab.tsx
 msgid "Start over"
 msgstr "Làm lại từ đầu"
+
+#: src/features/guide/ui/GuideCard.tsx
+msgid "Start the guide"
+msgstr "Bắt đầu hướng dẫn"
 
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
 msgid "Start with a chart, a number, a table, or a text. Afterwards, drag it where it belongs, and pull at its edges to change its size."
@@ -14464,10 +14479,6 @@ msgstr "chứa true hoặc false"
 msgid "that holds<0/>of the cases"
 msgstr "chứa<0/>số trường hợp"
 
-#: src/features/guide/ui/GuideTour.tsx
-msgid "That was all of it. Your own data comes next."
-msgstr "Thế là hết. Tiếp theo là dữ liệu của chính bạn."
-
 #. placeholder {0}: forecast.lines.length
 #. placeholder {1}: count(forecast.count)
 #: src/widgets/evaluation-report/ui/ForecastReport.tsx
@@ -14618,6 +14629,10 @@ msgstr "Lượt dựng thất bại"
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "The build has started"
 msgstr "Lượt dựng đã bắt đầu"
+
+#: src/features/guide/ui/GuideBar.tsx
+msgid "The build is still running. The page fills by itself, so just go on."
+msgstr "Lượt dựng vẫn đang chạy. Trang sẽ tự hiện dữ liệu, bạn cứ tiếp tục."
 
 #: src/widgets/app-shell/ui/RunNotice.tsx
 msgid "The build succeeded"
@@ -14822,10 +14837,6 @@ msgstr "{0} hàng đầu tiên vi phạm {broken}"
 msgid "The first {0} values. Type another one in full to use it."
 msgstr "{0} giá trị đầu tiên. Hãy nhập đầy đủ một giá trị khác để dùng."
 
-#: src/features/guide/ui/GuideList.tsx
-msgid "The first build is running, for about a minute. The parts in grey open when it has ended."
-msgstr "Lượt dựng đầu tiên đang chạy, mất khoảng một phút. Các phần màu xám sẽ mở khi nó kết thúc."
-
 #: src/pages/model-detail/ui/ModelDetailPage.tsx
 msgid "The first build trains version 1 and registers it in MLflow."
 msgstr "Lượt dựng đầu tiên huấn luyện phiên bản 1 và đăng ký nó trong MLflow."
@@ -14859,7 +14870,7 @@ msgstr "Luồng đã được sửa hoặc lưu sau thay đổi này. Hãy dùng
 msgid "The further above the diagonal, the better"
 msgstr "Càng cao hơn đường chéo thì càng tốt"
 
-#: src/features/guide/ui/GuideMenu.tsx
+#: src/features/guide/ui/GuideParts.tsx
 msgid "The guide is hidden"
 msgstr "Đã ẩn hướng dẫn"
 
@@ -15127,10 +15138,6 @@ msgstr "Các trang của Studio"
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "The parameters have changed since that run, so these values are left out: {0}"
 msgstr "Các tham số đã thay đổi từ lượt chạy đó, nên các giá trị này bị bỏ ra: {0}"
-
-#: src/features/guide/ui/GuideList.tsx
-msgid "The parts in grey open after the first build."
-msgstr "Các phần màu xám sẽ mở sau lượt dựng đầu tiên."
 
 #: src/pages/instance/ui/PoolsPage.tsx
 msgid "The pool works as soon as a worker with its name is running."
@@ -16826,7 +16833,7 @@ msgstr "Cảnh báo trừ khi"
 msgid "Was that you?"
 msgstr "Đó có phải là bạn không?"
 
-#: src/features/guide/ui/GuideList.tsx
+#: src/features/guide/ui/GuideCard.tsx
 msgid "Watch it"
 msgstr "Xem"
 

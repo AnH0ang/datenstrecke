@@ -33,15 +33,15 @@ def newcomer(browser: Browser, base_url: str) -> Iterator[Page]:
 @pytest.fixture
 def demo(newcomer: Page, api: Api) -> Iterator[Page]:
     newcomer.get_by_role("button", name="Open the demo").click()
-    expect(newcomer).to_have_url(re.compile(r"/projects/demo[-\d]*/overview"))
-    slug = newcomer.url.split("/projects/")[1].split("/")[0]
+    expect(newcomer).to_have_url(re.compile(r"/projects/demo"))
+    [slug] = re.findall(r"/projects/(demo[-\d]*)", newcomer.url)
     yield newcomer
     api.post(f"/projects/{slug}/delete", {"confirm": slug})
 
 
 def guide(page: Page) -> Locator:
-    """The part of the guide that shows now."""
-    return page.get_by_role("dialog", name=re.compile("."))
+    """The step of the guide that shows now, below the page."""
+    return page.get_by_role("region", name="Guide")
 
 
 def test_somebody_who_signs_up_starts_a_project(newcomer: Page, api: Api) -> None:
@@ -57,22 +57,52 @@ def test_somebody_who_signs_up_starts_a_project(newcomer: Page, api: Api) -> Non
     api.post(f"/projects/{slug}/delete", {"confirm": slug})
 
 
-def test_the_guide_leads_through_the_demo(demo: Page) -> None:
-    card = demo.get_by_role("main").get_by_role("list").filter(has_text="Read a flow")
-    # There is no data to look into before the first build has ended.
-    expect(card.get_by_role("button", name="Look into the data")).to_be_disabled()
-    card.get_by_role("button", name="Read a flow").click()
-    for title in ("Data flows from card to card", "Click a card to see what it does"):
-        expect(guide(demo).get_by_role("heading", name=title)).to_be_visible()
-        # The button has the focus, so that the keyboard is enough.
-        expect(guide(demo).get_by_role("button", name="Next", exact=True)).to_be_focused()
+def test_nobody_waits_for_the_build_to_click_through_the_guide(demo: Page) -> None:
+    step, titles = guide(demo), []
+    # The button has the focus, so that the keyboard is enough.
+    expect(step.get_by_role("button", name="Next", exact=True)).to_be_focused()
+    while step.get_by_role("button", name="Next", exact=True).count():
+        titles.append(step.get_by_role("heading").inner_text())
         demo.keyboard.press("Enter")
-    expect(guide(demo).get_by_text("3 of 3")).to_be_visible()
-    demo.keyboard.press("Escape")
-    expect(demo.get_by_text("3 of 3")).to_have_count(0)
+        # The text changes with the click, wherever the page is by then.
+        expect(step.get_by_role("heading")).not_to_have_text(titles[-1], timeout=2_000)
+    assert titles[0] == "Data flows from card to card"
+    assert {"Every dataset has a page", "Every training is a version", "A report is always up to date"} <= {*titles}
+    expect(step.get_by_role("heading", name="Hear about it when something breaks")).to_be_visible()
+    expect(demo).to_have_url(re.compile("/settings/notifications"))
+    step.get_by_role("link", name="Start a project of your own").click()
+    expect(demo.get_by_role("dialog").get_by_role("radio", name="Empty")).to_be_checked()
 
-    # What is done stays so, and the guide goes away only when somebody says so.
+
+def test_a_page_without_data_has_a_picture_until_it_is_built(demo: Page) -> None:
+    step = guide(demo)
+    # Any part can come first.
+    step.get_by_role("button", name="Read a flow").click()
+    demo.get_by_role("button", name="Judge a model").click()
+    expect(step.get_by_role("heading", name="Every training is a version")).to_be_visible()
+    expect(step.get_by_text("The build is still running")).to_be_visible()
+    expect(demo.get_by_text("Not trained yet")).to_be_visible()
+    # Nobody has to load the page again.
+    expect(step.get_by_text("The build is still running")).to_have_count(0, timeout=240_000)
+    expect(demo.get_by_text("roc_auc, validation")).to_be_visible()
+
+
+def test_the_guide_stays_until_somebody_closes_it(demo: Page) -> None:
+    step = guide(demo)
+    for _ in range(2):
+        step.get_by_role("button", name="Next", exact=True).click()
+    expect(step.get_by_text("3 of 3")).to_be_visible()
+    # Whoever looks around on their own finds the way back, also after a reload.
+    demo.get_by_role("link", name="Runs", exact=True).click()
+    expect(demo.get_by_role("heading", name="Runs")).to_be_visible()
     demo.reload()
+    expect(step.get_by_text("3 of 3")).to_be_visible()
+    step.get_by_role("button", name="Show this step").click()
+    expect(demo).to_have_url(re.compile("flow="))
+    step.get_by_role("button", name="Close the guide").click()
+    expect(step).to_have_count(0)
+
+    # What is done stays so, and the guide goes on with the next part.
     entry = demo.get_by_role("button", name="Getting started")
     entry.click()
     expect(demo.get_by_text("1 of 8")).to_be_visible()
@@ -80,22 +110,9 @@ def test_the_guide_leads_through_the_demo(demo: Page) -> None:
     expect(entry).to_have_count(0)
     demo.get_by_role("button", name="Help").click()
     demo.get_by_role("menuitem", name="Guide through the demo project").click()
-    expect(demo.get_by_role("main").get_by_text("1 of 8")).to_be_visible()
-
-
-def test_the_parts_about_data_open_after_the_first_build(demo: Page) -> None:
-    demo.get_by_role("main").get_by_role("button", name="Look into the data").click(timeout=240_000)
-    for title, address in (
-        ("Every dataset has a page", "/datasets/features"),
-        ("Checks keep bad data out", "/datasets/features"),
-        ("Ask your own question in SQL", "/query"),
-    ):
-        expect(guide(demo).get_by_role("heading", name=title)).to_be_visible()
-        expect(demo).to_have_url(re.compile(address))
-        guide(demo).get_by_role("button").last.click()
-    # The next part follows at once.
-    expect(guide(demo).get_by_role("heading", name="Every training is a version")).to_be_visible()
-    # Whoever goes somewhere else has seen enough.
-    demo.get_by_role("link", name="Runs", exact=True).click()
-    expect(demo.get_by_role("heading", name="Runs")).to_be_visible()
-    expect(demo.get_by_text("Every training is a version")).to_have_count(0)
+    expect(step.get_by_role("heading", name="Every build leaves a run")).to_be_visible()
+    # The menu does not take the focus back.
+    expect(demo.get_by_role("menu")).to_have_count(0)
+    expect(step.get_by_role("button", name="Next", exact=True)).to_be_focused()
+    demo.keyboard.press("Escape")
+    expect(step).to_have_count(0)
