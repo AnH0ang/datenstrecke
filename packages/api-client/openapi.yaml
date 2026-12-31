@@ -11908,6 +11908,12 @@ components:
         path:
           type: string
           minLength: 1
+        theme:
+          allOf:
+          - $ref: '#/components/schemas/ThemeEnum'
+          default: system
+          description: How the editor looks, unless the project sets a theme. `system`
+            follows the browser
       required:
       - path
     NotebookSessionStartOutput:
@@ -15617,8 +15623,8 @@ components:
           items:
             $ref: '#/components/schemas/SessionGetOutputProviders'
       required:
-      - imprint
       - captcha_site_key
+      - imprint
       - instance_scopes
       - password_reset
       - password_sign_in
@@ -16233,6 +16239,12 @@ components:
       - name
       - passed
       - transform
+    ThemeEnum:
+      enum:
+      - system
+      - light
+      - dark
+      type: string
     TokenCreateInputRequest:
       type: object
       properties:

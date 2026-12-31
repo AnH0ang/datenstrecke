@@ -5,10 +5,10 @@ import { cn } from "cn";
 import { ArrowRightIcon, CircleCheckIcon, FolderPlusIcon, type LucideIcon } from "lucide-react";
 
 import { Progress as Bar } from "@datenstrecke/ui/components/progress";
-import { Spinner } from "@datenstrecke/ui/components/spinner";
 
-import { CHAPTERS } from "../model/chapters";
-import { tourStart } from "../model/store";
+import { CHAPTERS, type Stop, STOPS } from "../model/chapters";
+import { useGuide } from "../model/store";
+import { useGuideShow } from "../model/use-guide-show";
 import type { Progress } from "../model/use-progress";
 
 type Row = { icon: LucideIcon; title: string; hint: string; done: boolean };
@@ -30,7 +30,7 @@ const Line = ({ icon: Icon, title, hint, done }: Row) => (
 
 const ROW = cn(
   "group flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent",
-  "focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "focus-visible:ring-2 focus-visible:ring-ring aria-[current=step]:bg-accent",
 );
 
 export const GuideProgress = ({ seen, total }: Progress) => (
@@ -44,62 +44,40 @@ export const GuideProgress = ({ seen, total }: Progress) => (
   </div>
 );
 
-/** The chapters, in the order that makes sense. Any of them can come first. */
+/** The chapters, in the order that makes sense. Any of them can come first, and none has to wait for a build. */
 export function GuideList({ progress, onPick }: { progress: Progress; onPick?: () => void }) {
-  const { project, done, own, building, run, open } = progress;
-  const waiting = CHAPTERS.some((chapter) => !open(chapter));
+  const { project, done, own } = progress;
+  const current = useGuide(({ tour }) => tour?.chapter);
+  const show = useGuideShow();
   return (
-    <>
-      {waiting && (
-        <p className="flex gap-2 text-xs text-muted-foreground" role="status">
-          {building && <Spinner className="mt-px size-3.5 shrink-0" />}
-          <span>
-            {building
-              ? t`The first build is running, for about a minute. The parts in grey open when it has ended.`
-              : t`The parts in grey open after the first build.`}{" "}
-            {building && run && (
-              <Link
-                to="/projects/$project/runs/$run"
-                params={{ project, run }}
-                search={{ env: "prod" }}
-                className="text-info-ink hover:underline"
-                onClick={onPick}
-              >
-                <Trans>Watch it</Trans>
-              </Link>
-            )}
-          </span>
-        </p>
+    <ul className="-mx-2">
+      {CHAPTERS.map((chapter) => (
+        <li key={chapter.id}>
+          <button
+            type="button"
+            className={ROW}
+            aria-current={chapter.id === current ? "step" : undefined}
+            onClick={() => {
+              onPick?.();
+              void show(project, STOPS.find((stop) => stop.chapter === chapter) as Stop);
+            }}
+          >
+            <Line icon={chapter.icon} title={chapter.title} hint={chapter.hint} done={done.includes(chapter.id)} />
+          </button>
+        </li>
+      ))}
+      {own && (
+        <li>
+          <Link to="/" search={{ new: true }} className={ROW} onClick={onPick}>
+            <Line
+              icon={FolderPlusIcon}
+              title={t`Start a project of your own`}
+              hint={t`With your files, a database or a repository`}
+              done={own.done}
+            />
+          </Link>
+        </li>
       )}
-      <ul className="-mx-2">
-        {CHAPTERS.map((chapter) => (
-          <li key={chapter.id}>
-            <button
-              type="button"
-              className={ROW}
-              disabled={!open(chapter)}
-              onClick={() => {
-                onPick?.();
-                tourStart(chapter.id);
-              }}
-            >
-              <Line icon={chapter.icon} title={chapter.title} hint={chapter.hint} done={done.includes(chapter.id)} />
-            </button>
-          </li>
-        ))}
-        {own && (
-          <li>
-            <Link to="/" search={{ new: true }} className={ROW} onClick={onPick}>
-              <Line
-                icon={FolderPlusIcon}
-                title={t`Start a project of your own`}
-                hint={t`With your files, a database or a repository`}
-                done={own.done}
-              />
-            </Link>
-          </li>
-        )}
-      </ul>
-    </>
+    </ul>
   );
 }

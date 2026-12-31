@@ -5,9 +5,9 @@ import { Suspense } from "react";
 import { layout, LegalLinks, markdown } from "@/shared/ui";
 
 import { type LegalName, legalText, PAGES } from "../config/pages";
-import { Contact, Operator } from "./Operator";
+import { Contact } from "./Contact";
 
-const components = { ...markdown, Contact, Operator };
+const components = { ...markdown, Contact };
 
 /** The imprint or the privacy policy. */
 export function LegalPage({ name }: { name: LegalName }) {

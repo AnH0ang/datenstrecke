@@ -33,11 +33,9 @@ def test_welcome(newcomer: Page) -> None:
 def test_guide(newcomer: Page) -> None:
     resize(newcomer)
     newcomer.get_by_role("button", name="Open the demo").click()
-    parts = newcomer.get_by_role("main").get_by_role("list")
     # Everything is built, so that the canvas looks as it does later.
-    expect(parts.get_by_role("button", name="Look into the data")).to_be_enabled(timeout=240_000)
-    # Without the message that the build has ended.
+    expect(newcomer.get_by_text("The build succeeded")).to_be_visible(timeout=240_000)
+    # Without the message about it.
     newcomer.reload()
-    parts.get_by_role("button", name="Read a flow").click()
     expect(newcomer.get_by_text("1 of 3")).to_be_visible()
     shot(newcomer, "guide", newcomer.get_by_role("button", name="Check passed"))

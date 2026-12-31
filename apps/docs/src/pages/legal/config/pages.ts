@@ -23,7 +23,7 @@ export const legalHead = (name: LegalName) => ({
   meta: [
     { title: `${PAGES[name].title} - datenstrecke` },
     { name: "description", content: PAGES[name].description },
-    // It has the address of a person. Whoever is on the site finds it, and search engines do not need it.
+    // It has the name of a person. Whoever is on the site finds it, and search engines do not need it.
     ...(name === "imprint" ? [{ name: "robots", content: "noindex" }] : []),
   ],
   links: [{ rel: "canonical", href: `${SITE}${siteUrl(`/${name}`)}/` }],

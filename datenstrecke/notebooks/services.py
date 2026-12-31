@@ -95,7 +95,9 @@ def session_limits_check(*, organization: Organization) -> None:
 
 
 @transaction.atomic
-def notebook_session_start(*, project: Project, environment: str, path: str, actor: User) -> NotebookSession:
+def notebook_session_start(
+    *, project: Project, environment: str, path: str, actor: User, theme: str = NotebookSession.Theme.SYSTEM
+) -> NotebookSession:
     repositories.file_read(project.folder, branch_of(environment), path)
     maker = actor.token_maker
     running = NotebookSession.objects.filter(
@@ -109,7 +111,9 @@ def notebook_session_start(*, project: Project, environment: str, path: str, act
     if running:
         return running
     session_limits_check(organization=project.organization)
-    session = NotebookSession(project=project, environment=environment, path=path, owner=actor, token_maker=maker)
+    session = NotebookSession(
+        project=project, environment=environment, path=path, owner=actor, token_maker=maker, theme=theme
+    )
     session.full_clean()
     session.save()
     transaction.on_commit(lambda: notebook_session_launch(session=session))
@@ -177,6 +181,13 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
             )
 
 
+def marimo_configure(*, home: Path, theme: str) -> None:
+    """Write the settings of the user, which marimo reads first, so that those of the project win."""
+    file = home / ".config" / "marimo" / "marimo.toml"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f'[display]\ntheme = "{theme}"\n')
+
+
 def notebook_run(
     *,
     session: NotebookSession,
@@ -189,6 +200,7 @@ def notebook_run(
     """Serve the files of a session, and keep what changed once the server has ended."""
     project, home = session.project, folder / ".home"
     home.mkdir(exist_ok=True)
+    marimo_configure(home=home, theme=session.theme)
     payload, _ = payload_get(
         project=project, environment=session.environment, commit=commit, task="session", checkout=str(folder), result=""
     )

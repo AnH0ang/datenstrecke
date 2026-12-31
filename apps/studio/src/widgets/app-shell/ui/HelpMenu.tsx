@@ -1,6 +1,5 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useNavigate } from "@tanstack/react-router";
 import {
   BookOpenIcon,
   BugIcon,
@@ -14,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { useInstanceAllowed, useSession } from "@/entities/session";
-import { guideOffer, useDemoOpen } from "@/features/guide";
+import { focusStay, useDemoOpen, useGuideShow } from "@/features/guide";
 import { shortcutKeys, useCommandRegistry, useCommands } from "@/shared/lib/commands";
 import { docsAddress } from "@/shared/config";
 import {
@@ -48,16 +47,12 @@ const LINKS = [
  * create one. Undefined for whoever has neither.
  */
 function useGuideStart(project: string): { title: string; run: () => void } | undefined {
-  const navigate = useNavigate();
+  const show = useGuideShow();
   const blocked = useInstanceAllowed()("project:create");
   const demo = useDemoOpen();
   if (!blocked) return { title: t`Guide through the demo project`, run: () => !demo.isPending && demo.mutate({}) };
   if (!project) return undefined;
-  const run = () => {
-    guideOffer(project);
-    void navigate({ to: "/projects/$project/overview", params: { project }, search: { env: "prod" } });
-  };
-  return { title: t`Guide through this project`, run };
+  return { title: t`Guide through this project`, run: () => void show(project) };
 }
 
 /** The pages of whoever runs the installation. Only the ones that they have named. */
@@ -103,7 +98,8 @@ export function HelpMenu({ page, project }: { page: Entry | undefined; project: 
   ]);
   return (
     <SidebarMenuItem>
-      <DropdownMenu>
+      {/* A modal menu would hold the focus until it is gone, and the step of the guide needs it. */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton tooltip={t`Help`}>
             <CircleQuestionMarkIcon />
@@ -112,7 +108,7 @@ export function HelpMenu({ page, project }: { page: Entry | undefined; project: 
             </span>
           </SidebarMenuButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-64" align="start" side="top">
+        <DropdownMenuContent className="w-64" align="start" side="top" onCloseAutoFocus={focusStay}>
           {guide && (
             <>
               <DropdownMenuItem onSelect={guide.run}>

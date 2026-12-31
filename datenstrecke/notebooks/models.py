@@ -18,6 +18,11 @@ class NotebookSession(BaseModel):
         STOPPED = "stopped"
         FAILED = "failed"
 
+    class Theme(models.TextChoices):
+        SYSTEM = "system"
+        LIGHT = "light"
+        DARK = "dark"
+
     ACTIVE = (Status.STARTING, Status.RUNNING)
 
     owner_id: uuid.UUID
@@ -28,6 +33,8 @@ class NotebookSession(BaseModel):
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
     token_maker = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     """The person who made the token of the service account that owns it, and so stands behind its commit."""
+    theme = models.CharField(max_length=16, choices=Theme, default=Theme.SYSTEM)
+    """How marimo looks, unless the project says it. With `system`, it follows the browser."""
     status = models.CharField(max_length=16, choices=Status, default=Status.STARTING)
     address = models.CharField(max_length=128, blank=True)
     """Host and port of the worker that runs it."""
