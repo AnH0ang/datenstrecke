@@ -190,32 +190,6 @@ e2e *args:
 e2e-down:
     {{ e2e-compose }} down --volumes
 
-# --- desktop ------------------------------------------------------------
-
-desktop := "mise -C apps/desktop"
-
-# Run the desktop app from the checkout, with services and data of its own. For macOS
-[group('desktop')]
-desktop *args: static
-    {{ desktop }} install
-    {{ desktop }} exec -- pnpm dev "$@"
-
-# Build the desktop app for macOS to apps/desktop/dist/package
-[group('desktop')]
-desktop-package: static
-    {{ desktop }} install
-    {{ desktop }} exec -- pnpm run build
-    {{ desktop }} exec -- pnpm run package
-
-# What Django serves, in the folder where the image has it too
-[private]
-static:
-    pnpm build --filter @datenstrecke/studio
-    rm -rf static
-    mkdir static
-    cp -R apps/studio/dist static/studio
-    DJANGO_SECRET_KEY=build uv run --no-sync python manage.py collectstatic --noinput
-
 # --- docs ---------------------------------------------------------------
 
 # Preview the documentation with live reload
