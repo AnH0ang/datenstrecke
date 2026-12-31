@@ -1,7 +1,9 @@
 import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
 import type { ReactNode } from "react";
 
-import { PageLink } from "./PageLink";
+import { DEMO } from "@/shared/config";
+
+import { LINK, PageLink } from "./PageLink";
 
 const STUDIO = `curl -fL https://github.com/AnH0ang/datenstrecke/releases/latest/download/docker-compose.local.yml |
   docker compose -f - up -d --wait`;
@@ -38,6 +40,13 @@ export function Start() {
     <section className="border-t paper [--grid:color-mix(in_oklab,var(--main)_18%,transparent)]">
       <div className="wrap py-24 sm:py-32">
         <h2 className="title">Start on your own computer</h2>
+        <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-pretty">
+          To look around before you install anything,{" "}
+          <a href={DEMO} className={LINK}>
+            try the demo
+          </a>
+          . Sign up, and open the demo project.
+        </p>
         <div className="mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
           <Way title="With the Studio" needs="You need Docker with Compose 5.3 or newer." commands={STUDIO}>
             Open <code className="font-mono text-[0.9em]">localhost:8080</code>, and sign in with{" "}

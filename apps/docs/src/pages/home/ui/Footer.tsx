@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { REPOSITORY, siteUrl } from "@/shared/config";
+import { DEMO, REPOSITORY, siteUrl } from "@/shared/config";
 
 const PAGES = [
   { page: "", label: "Documentation" },
@@ -26,6 +26,9 @@ export function Footer() {
               {label}
             </Link>
           ))}
+          <a href={DEMO} className={LINK}>
+            Demo
+          </a>
           <a href={REPOSITORY} className={LINK}>
             GitHub
           </a>

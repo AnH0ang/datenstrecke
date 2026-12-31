@@ -2,6 +2,8 @@ import flow from "@images/flow-canvas.png?w=2400&format=webp";
 import { Button } from "@datenstrecke/ui/components/button";
 import { Link } from "@tanstack/react-router";
 
+import { DEMO } from "@/shared/config";
+
 import { Screenshot } from "./Screenshot";
 
 export function Hero() {
@@ -21,6 +23,9 @@ export function Hero() {
             <Link to="/docs/$/" params={{ _splat: "quickstart" }}>
               Get started
             </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <a href={DEMO}>Try the demo</a>
           </Button>
           <Button asChild size="lg" variant="outline">
             <Link to="/docs/$/" params={{ _splat: "" }}>
