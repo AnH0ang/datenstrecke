@@ -99,7 +99,7 @@ def datasets_read(definition: Definition, node: str, kind: str) -> set[str]:
 
 def builds_watched(project: Project, environment: str, dataset: str, model: str) -> list[Watched]:
     """Every build of a dataset that an environment remembers, the newest last."""
-    records = store_open(project.slug).history_list(environment, dataset)
+    records = store_open(project.folder).history_list(environment, dataset)
     snapshots = snapshot_history(project=project, environment=environment, node=dataset)
     kept = set(snapshots.values_list("fingerprint", flat=True))
     # The store has not always kept a history, and a new branch starts without one.

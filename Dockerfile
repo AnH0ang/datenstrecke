@@ -22,15 +22,32 @@ RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
 COPY --parents turbo.json apps/studio packages ./
 RUN pnpm build --filter @datenstrecke/studio
 
+# The jail that the workers run the code of projects in. Nobody publishes a build of it.
+FROM python:3.14-slim-trixie AS nsjail
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      autoconf bison ca-certificates flex g++ gcc git libnl-route-3-dev libprotobuf-dev libtool make pkg-config \
+      protobuf-compiler
+RUN git clone --quiet --depth 1 --branch 3.6 --recurse-submodules --shallow-submodules \
+      https://github.com/google/nsjail.git /nsjail \
+ && make -C /nsjail -j4 \
+ && strip /nsjail/nsjail
+
 # Nothing needs a compiler, and the workers use uv to install the environments of projects.
 FROM python:3.14-slim-trixie AS base
 
+# From iproute2 on, they are for the jail.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
       libgomp1 \
+      iproute2 \
+      libnl-route-3-200 \
+      libprotobuf32t64 \
+      passt \
  && rm -rf /var/lib/apt/lists/*
+COPY --from=nsjail /nsjail/nsjail /usr/local/bin/
 
 # Named volumes take the owner of the folder they are mounted on.
 RUN useradd --create-home --uid 1000 app \

@@ -8,6 +8,7 @@ from django.utils.translation import gettext_noop as _
 
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.outgoing import address_check
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 
@@ -19,6 +20,7 @@ def remote_check(url: str) -> None:
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
         raise ApplicationError(_("Give an https address without a user name or password"), code="remote_url")
+    address_check(url)
 
 
 def remote_push(*, project: Project) -> None:
@@ -27,7 +29,7 @@ def remote_push(*, project: Project) -> None:
         return
     data: dict[str, Any] = {"remote_error": ""}
     try:
-        repositories.repository_push(project.slug, project.remote_url, project.remote_token)
+        repositories.repository_push(project.folder, project.remote_url, project.remote_token)
         data["remote_synced_at"] = timezone.now()
     except pygit2.GitError as error:
         data["remote_error"] = str(error)[:500]

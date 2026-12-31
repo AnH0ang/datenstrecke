@@ -15,6 +15,7 @@ from django.utils.translation import gettext_noop as _
 from pygit2.enums import FileMode, SortMode
 
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.outgoing import proxy_get
 from datenstrecke.projects.models import MAIN
 from datenstrecke.users.models import User
 
@@ -56,32 +57,34 @@ class Merged:
     """Path to the text with conflict markers."""
 
 
-def repository_path(slug: str) -> Path:
-    return settings.REPOS_DIR / f"{slug}.git"
+def repository_path(folder: str) -> Path:
+    return settings.REPOS_DIR / f"{folder}.git"
 
 
-def repository_open(slug: str) -> pygit2.Repository:
-    return pygit2.Repository(str(repository_path(slug)))
+def repository_open(folder: str) -> pygit2.Repository:
+    return pygit2.Repository(str(repository_path(folder)))
 
 
-def repository_create(slug: str) -> None:
+def repository_create(folder: str) -> None:
     settings.REPOS_DIR.mkdir(parents=True, exist_ok=True)
-    pygit2.init_repository(str(repository_path(slug)), bare=True, initial_head=MAIN)
+    pygit2.init_repository(str(repository_path(folder)), bare=True, initial_head=MAIN)
 
 
-def repository_delete(slug: str) -> None:
-    shutil.rmtree(repository_path(slug), ignore_errors=True)
-    shutil.rmtree(settings.REPOS_DIR / "checkouts" / slug, ignore_errors=True)
+def repository_delete(folder: str) -> None:
+    shutil.rmtree(repository_path(folder), ignore_errors=True)
+    shutil.rmtree(settings.REPOS_DIR / "checkouts" / folder, ignore_errors=True)
 
 
 def callbacks(token: str | None) -> pygit2.RemoteCallbacks:
     return pygit2.RemoteCallbacks(credentials=pygit2.UserPass("x-access-token", token) if token else None)
 
 
-def repository_clone(slug: str, url: str, token: str | None) -> None:
+def repository_clone(folder: str, url: str, token: str | None) -> None:
     settings.REPOS_DIR.mkdir(parents=True, exist_ok=True)
     try:
-        repo = pygit2.clone_repository(url, str(repository_path(slug)), bare=True, callbacks=callbacks(token))
+        repo = pygit2.clone_repository(
+            url, str(repository_path(folder)), bare=True, callbacks=callbacks(token), proxy=proxy_get()
+        )
     except pygit2.GitError as error:
         raise ApplicationError(
             _("Cannot clone {url}: {error}"), code="clone_failed", values={"url": url, "error": error}
@@ -93,18 +96,18 @@ def repository_clone(slug: str, url: str, token: str | None) -> None:
     repo.set_head(f"refs/heads/{MAIN}")
 
 
-def repository_copy(source: str, slug: str) -> None:
+def repository_copy(source: str, folder: str) -> None:
     """`main` of another repository, with its history. The other branches and the address of its remote stay behind."""
-    repository_create(slug)
-    repo = repository_open(slug)
+    repository_create(folder)
+    repo = repository_open(folder)
     repo.remotes.create_anonymous(str(repository_path(source))).fetch([f"+refs/heads/{MAIN}:refs/heads/{MAIN}"])
 
 
-def repository_push(slug: str, url: str, token: str | None) -> None:
-    repo = repository_open(slug)
+def repository_push(folder: str, url: str, token: str | None) -> None:
+    repo = repository_open(folder)
     remote = repo.remotes.create_anonymous(url)
     refs = [f"+refs/heads/{name}:refs/heads/{name}" for name in repo.branches.local]
-    remote.push(refs, callbacks=callbacks(token))
+    remote.push(refs, callbacks=callbacks(token), proxy=proxy_get())
 
 
 def branch_check(name: str) -> None:
@@ -144,18 +147,18 @@ def blobs(repo: pygit2.Repository, tree: pygit2.Tree, prefix: str = "") -> Itera
             yield path, entry
 
 
-def commit_get(slug: str, ref: str) -> Commit:
-    return described(resolve(repository_open(slug), ref))
+def commit_get(folder: str, ref: str) -> Commit:
+    return described(resolve(repository_open(folder), ref))
 
 
-def file_list(slug: str, ref: str) -> list[File]:
-    repo = repository_open(slug)
+def file_list(folder: str, ref: str) -> list[File]:
+    repo = repository_open(folder)
     return [File(path, str(blob.id), blob.size) for path, blob in blobs(repo, resolve(repo, ref).tree)]
 
 
-def files_read(slug: str, ref: str) -> dict[str, str]:
+def files_read(folder: str, ref: str) -> dict[str, str]:
     """Every text file up to 5 MiB, as the engine wants a project."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     return {
         path: blob.data.decode("utf-8", errors="replace")
         for path, blob in blobs(repo, resolve(repo, ref).tree)
@@ -163,9 +166,9 @@ def files_read(slug: str, ref: str) -> dict[str, str]:
     }
 
 
-def file_read(slug: str, ref: str, path: str) -> tuple[str, str]:
+def file_read(folder: str, ref: str, path: str) -> tuple[str, str]:
     """Text and hash of one file."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     try:
         blob = resolve(repo, ref).tree[path]
     except KeyError as error:
@@ -188,7 +191,7 @@ def signatures(author: str, email: str, person: User | None) -> tuple[pygit2.Sig
 
 
 def commit_write(
-    slug: str,
+    folder: str,
     branch: str,
     files: Mapping[str, str | None],
     message: str,
@@ -197,7 +200,7 @@ def commit_write(
     person: User | None = None,
 ) -> str | None:
     """Commit texts to a branch. None deletes a file. Returns None when nothing changes."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     # `is_empty` depends on the default branch that git is configured with, so it is not asked.
     parent = None if repo.head_is_unborn else resolve(repo, branch)
     index = pygit2.Index()
@@ -226,8 +229,8 @@ def reference_move(repo: pygit2.Repository, branch: str, commit: pygit2.Oid, bef
     repo.references.create(name, commit, force=True)
 
 
-def branch_list(slug: str) -> list[Branch]:
-    repo = repository_open(slug)
+def branch_list(folder: str) -> list[Branch]:
+    repo = repository_open(folder)
     main = resolve(repo, MAIN)
     found = []
     for name in repo.branches.local:
@@ -237,12 +240,12 @@ def branch_list(slug: str) -> list[Branch]:
     return sorted(found, key=lambda item: (item.name != MAIN, -item.commit.created_at.timestamp()))
 
 
-def branch_exists(slug: str, name: str) -> bool:
-    return name in repository_open(slug).branches.local
+def branch_exists(folder: str, name: str) -> bool:
+    return name in repository_open(folder).branches.local
 
 
-def branch_create(slug: str, name: str, start: str) -> str:
-    repo = repository_open(slug)
+def branch_create(folder: str, name: str, start: str) -> str:
+    repo = repository_open(folder)
     if name in repo.branches.local:
         raise ApplicationError(_("The branch {name} exists already"), code="branch_exists", values={"name": name})
     try:
@@ -255,22 +258,22 @@ def branch_create(slug: str, name: str, start: str) -> str:
     return str(commit.id)
 
 
-def branch_delete(slug: str, name: str) -> None:
-    repo = repository_open(slug)
+def branch_delete(folder: str, name: str) -> None:
+    repo = repository_open(folder)
     if name not in repo.branches.local:
         raise ApplicationError(_("No branch {name}"), code="unknown_ref", values={"name": name})
     repo.branches.local.delete(name)
 
 
-def commit_list(slug: str, ref: str, limit: int = 50) -> list[Commit]:
-    repo = repository_open(slug)
+def commit_list(folder: str, ref: str, limit: int = 50) -> list[Commit]:
+    repo = repository_open(folder)
     walker = repo.walk(resolve(repo, ref).id, SortMode.TOPOLOGICAL | SortMode.TIME)
     return [described(commit) for commit, _ in zip(walker, range(limit), strict=False)]
 
 
-def commit_list_past(slug: str, branch: str) -> Iterator[Commit]:
+def commit_list_past(folder: str, branch: str) -> Iterator[Commit]:
     """Every commit that a branch has pointed to, newest first. What a merge brought along is left out."""
-    commit = resolve(repository_open(slug), branch)
+    commit = resolve(repository_open(folder), branch)
     while True:
         yield described(commit)
         if not commit.parents:
@@ -278,16 +281,16 @@ def commit_list_past(slug: str, branch: str) -> Iterator[Commit]:
         commit = commit.parents[0]
 
 
-def commit_list_ahead(slug: str, ref: str) -> list[Commit]:
+def commit_list_ahead(folder: str, ref: str) -> list[Commit]:
     """Every commit that a branch or commit has and `main` has not, newest first."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     walker = repo.walk(resolve(repo, ref).id, SortMode.TOPOLOGICAL | SortMode.TIME)
     walker.hide(resolve(repo, MAIN).id)
     return [described(commit) for commit in walker]
 
 
-def merge_base(slug: str, one: str, other: str) -> str:
-    repo = repository_open(slug)
+def merge_base(folder: str, one: str, other: str) -> str:
+    repo = repository_open(folder)
     base = repo.merge_base(resolve(repo, one).id, resolve(repo, other).id)
     if base is None:
         raise ApplicationError(
@@ -296,9 +299,9 @@ def merge_base(slug: str, one: str, other: str) -> str:
     return str(base)
 
 
-def text_merge(slug: str, base: str | None, ours: str, theirs: str, path: str) -> tuple[str, bool]:
+def text_merge(folder: str, base: str | None, ours: str, theirs: str, path: str) -> tuple[str, bool]:
     """A three-way merge of one file. The second value says whether conflict markers remain."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
 
     def entry(text: str) -> pygit2.IndexEntry:
         return pygit2.IndexEntry(path, repo.create_blob(text.encode()), FileMode.BLOB)
@@ -319,14 +322,14 @@ def conflicts_read(repo: pygit2.Repository, index: pygit2.Index) -> dict[str, st
     return found
 
 
-def merge_preview(slug: str, *, source: str, target: str) -> dict[str, str]:
+def merge_preview(folder: str, *, source: str, target: str) -> dict[str, str]:
     """The conflicts that a merge would leave."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     return conflicts_read(repo, repo.merge_commits(resolve(repo, target), resolve(repo, source)))
 
 
 def merge(
-    slug: str,
+    folder: str,
     *,
     source: str,
     target: str,
@@ -337,7 +340,7 @@ def merge(
     resolutions: Mapping[str, str] | None = None,
 ) -> Merged:
     """Merge one branch into another. With conflicts left, nothing is written."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     into, other = resolve(repo, target), resolve(repo, source)
     if repo.merge_base(into.id, other.id) == other.id:
         return Merged(str(into.id), {})
@@ -356,8 +359,8 @@ def merge(
     return Merged(str(commit), {})
 
 
-def commit_revert(slug: str, branch: str, commit: str, author: str, email: str, person: User | None = None) -> str:
-    repo = repository_open(slug)
+def commit_revert(folder: str, branch: str, commit: str, author: str, email: str, person: User | None = None) -> str:
+    repo = repository_open(folder)
     head, wrong = resolve(repo, branch), resolve(repo, commit)
     if not wrong.parent_ids:
         raise ApplicationError(
@@ -377,35 +380,35 @@ def commit_revert(slug: str, branch: str, commit: str, author: str, email: str, 
     return str(created)
 
 
-def checkout(slug: str, commit: str) -> Path:
+def checkout(folder: str, commit: str) -> Path:
     """The files of a commit on disk. A checkout is keyed by its commit and never changes."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     # The id and never the text that came in, which could name a branch, or lead to the checkouts of another project.
     commit = str(resolve(repo, commit).id)
-    folder = settings.REPOS_DIR / "checkouts" / slug / commit
-    if folder.exists():
-        return folder
-    partial = folder.with_name(f"{commit}.{uuid.uuid4().hex[:8]}")
+    target = settings.REPOS_DIR / "checkouts" / folder / commit
+    if target.exists():
+        return target
+    partial = target.with_name(f"{commit}.{uuid.uuid4().hex[:8]}")
     for path, blob in blobs(repo, resolve(repo, commit).tree):
         file = partial / path
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(blob.data)
     partial.mkdir(parents=True, exist_ok=True)
     try:
-        os.rename(partial, folder)
+        os.rename(partial, target)
     except OSError:
         # Another worker was faster.
         shutil.rmtree(partial, ignore_errors=True)
-    return folder
+    return target
 
 
-def commit_undone(slug: str, commit: str) -> dict[str, str | None]:
+def commit_undone(folder: str, commit: str) -> dict[str, str | None]:
     """The files that a commit changed, with the text they had before it. A file that it added had none."""
-    repo = repository_open(slug)
+    repo = repository_open(folder)
     found = resolve(repo, commit)
     if not found.parents:
         return dict.fromkeys(path for path, _ in blobs(repo, found.tree))
-    before = files_read(slug, str(found.parents[0].id))
+    before = files_read(folder, str(found.parents[0].id))
     difference = repo.diff(found.parents[0], found)
     return {
         path: before.get(path) for delta in difference.deltas for path in (delta.old_file.path, delta.new_file.path)

@@ -40,7 +40,9 @@ The chart reads every secret value from a Kubernetes Secret that you create. It 
       --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
     ```
 
-    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `OIDC_CLIENT_SECRET`, `MAIL_OPTIONS`, `SMTP_PASSWORD`, and `ASSISTANT_OPTIONS`, in the same way.
+    Every key of the Secret becomes an environment variable of the API and the workers. Add other secret values, such as `MAIL_OPTIONS` and `SMTP_PASSWORD`, in the same way.
+
+    The workers run the code of projects. Put what only the API needs into a second Secret, and name it as `apiSecret` in the values: `DATENSTRECKE_ADMIN_PASSWORD`, `OIDC_CLIENT_SECRET`, `ASSISTANT_OPTIONS`, and `TURNSTILE_SECRET_KEY`.
 
 :::warning
 
@@ -225,6 +227,21 @@ MLflow, Temporal, and notebook sessions have no sign-in of their own. The proxy 
 A network policy keeps other pods of the cluster from going around the proxy. It has an effect only if the network plugin of your cluster enforces policies, such as Calico or Cilium.
 
 To let Prometheus read the numbers of the API, name its pods in `networkPolicy.metricsFrom`. See [Monitor an installation](metrics.md#on-kubernetes).
+
+## Run project code in a jail
+
+With `sandbox.enabled`, the workers put the code of projects into a [jail](several-customers.md#run-project-code-in-a-jail):
+
+```yaml title="values.yaml"
+sandbox:
+  enabled: true
+```
+
+It needs Kubernetes 1.33 or newer, nodes that support [user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/), and a namespace whose [security standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/) is `privileged`, because the workers get the seccomp profile `Unconfined`. They still run without root and without capabilities. A worker that can't make a jail doesn't start, and says why in its log.
+
+Private networks are closed to projects then. Open what they need with `DATENSTRECKE_REACHABLE_NETWORKS` in `config`.
+
+For notebooks at a [domain of their own](several-customers.md#a-domain-for-notebooks), set `notebookHost`. The ingress or gateway needs a certificate for all names below it.
 
 ## Update
 

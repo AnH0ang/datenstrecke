@@ -5,8 +5,11 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from django.db.models import QuerySet
+
 from datenstrecke.flows.dataset import Dataset
 from datenstrecke.flows.loading import project_load
+from datenstrecke.organizations.models import Organization
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 
@@ -39,9 +42,9 @@ class Sharing:
 
 
 @lru_cache(maxsize=512)
-def sharing_read(slug: str, commit: str) -> Sharing:
+def sharing_read(folder: str, commit: str) -> Sharing:
     """A commit never changes, so its files are parsed once."""
-    definition = project_load(repositories.files_read(slug, commit))
+    definition = project_load(repositories.files_read(folder, commit))
     reads = {name: spec.dataset for name, spec in definition.datasets.items() if spec.dataset}
     offers = {}
     for name, spec in definition.datasets.items():
@@ -53,35 +56,47 @@ def sharing_read(slug: str, commit: str) -> Sharing:
 
 def sharing_get(slug: str) -> Sharing:
     """What counts, which is what stands on `main`."""
-    if not Project.objects.filter(slug=slug).exists():
+    project = Project.objects.filter(slug=slug).first()
+    if project is None:
         return Sharing()
-    return sharing_read(slug, repositories.commit_get(slug, MAIN).id)
+    return sharing_read(project.folder, repositories.commit_get(project.folder, MAIN).id)
+
+
+def colleagues(project: Project) -> QuerySet[Project]:
+    """The other projects of the same organisation, which are the only ones that it can share with."""
+    return Project.objects.filter(organization=project.organization_id).exclude(id=project.id).order_by("slug")
 
 
 def offers_find(*, project: Project, paths: Iterable[str]) -> dict[str, Offer]:
     """The datasets among these that their projects share with this one."""
+    asked = {path: path.partition("/") for path in paths}
+    # No organisation gets at the data of another one, whatever stands in the files.
+    inside = {
+        *colleagues(project).filter(slug__in={slug for slug, _, _ in asked.values()}).values_list("slug", flat=True)
+    }
     found = {}
-    for path in paths:
-        slug, _, name = path.partition("/")
-        offer = sharing_get(slug).offers.get(name)
-        if offer and slug != project.slug and offer.spec.shared_with(project.slug):
+    for path, (slug, _, name) in asked.items():
+        offer = sharing_get(slug).offers.get(name) if slug in inside else None
+        if offer and offer.spec.shared_with(project.slug):
             found[path] = offer
     return found
 
 
-def key_awaited(slug: str) -> bool:
-    """Whether a project says something about a key that maybe nobody has. Whoever takes it is trusted with that."""
-    return any(slug in sharing_get(other).named for other in Project.objects.values_list("slug", flat=True))
+def key_awaited(slug: str, *, organization: Organization) -> bool:
+    """Whether a project of an organisation says something about a key that maybe nobody has. Whoever takes it there is
+    trusted with that."""
+    others = Project.objects.filter(organization=organization).values_list("slug", flat=True)
+    return any(slug in sharing_get(other).named for other in others)
 
 
 def projects_missing(*, project: Project) -> list[str]:
     """The keys that a project names on `main` and that no project has."""
     named = sharing_get(project.slug).named
-    return sorted(named - {*Project.objects.filter(slug__in=named).values_list("slug", flat=True)})
+    return sorted(named - {*colleagues(project).filter(slug__in=named).values_list("slug", flat=True)} - {project.slug})
 
 
 def shared_paths(*, project: Project, commit: str, overrides: Mapping[str, str]) -> set[str]:
     """The datasets of other projects that a version of a project names, with the edits that are not saved yet."""
     unsaved = {path for text in overrides.values() for path in NAMED.findall(text)}
-    known = sharing_read(project.slug, repositories.commit_get(project.slug, commit).id)
+    known = sharing_read(project.folder, repositories.commit_get(project.folder, commit).id)
     return {*known.reads.values(), *unsaved}

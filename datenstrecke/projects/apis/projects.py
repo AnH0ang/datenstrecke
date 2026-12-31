@@ -1,10 +1,13 @@
+from django.http import StreamingHttpResponse
+from django.utils import timezone
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
+from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import scope_granted
+from datenstrecke.access.selectors import organization_creatable, scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
@@ -12,6 +15,7 @@ from datenstrecke.projects.models import PROD
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.demos import demo_open
+from datenstrecke.projects.services.exports import project_export
 from datenstrecke.projects.services.projects import project_create, project_delete, project_update
 from datenstrecke.projects.services.remotes import remote_push
 from datenstrecke.projects.templates import TEMPLATES
@@ -27,6 +31,7 @@ class ProjectListApi(BaseApi):
             fields={
                 "id": serializers.UUIDField(source="project.id"),
                 "slug": serializers.CharField(source="project.slug"),
+                "organization": serializers.CharField(source="project.organization.slug"),
                 "description": serializers.CharField(source="project.description"),
                 "remote_url": serializers.CharField(source="project.remote_url"),
                 "remote_synced_at": serializers.DateTimeField(source="project.remote_synced_at", allow_null=True),
@@ -71,6 +76,11 @@ class ProjectCreateApi(BaseApi):
         template = serializers.ChoiceField(choices=list(TEMPLATES), default="empty")
         remote_url = serializers.CharField(max_length=500, allow_blank=True, default="")
         remote_token = serializers.CharField(max_length=1000, allow_blank=True, default="", write_only=True)
+        organization = serializers.CharField(
+            max_length=48,
+            default="",
+            help_text="Where it belongs. By default, the first one that lets the caller create it",
+        )
 
     class OutputSerializer(serializers.Serializer):
         id = serializers.UUIDField()
@@ -83,11 +93,19 @@ class ProjectCreateApi(BaseApi):
         keep_days = serializers.IntegerField()
         created_at = serializers.DateTimeField()
 
+    def scopes_needed(self, request: Request) -> list[Scope]:
+        """The scope counts in the organization, which only the body names."""
+        return []
+
     def post(self, request: Request) -> Response:
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        project = project_create(actor=request.user, **serializer.validated_data)
+        values = serializer.validated_data
+        place = organization_creatable(user=request.user, token=request.auth, slug=values.pop("organization"))
+        if place is None:
+            self.permission_denied(request, message=f"Missing scope {self.scope}")
+        project = project_create(actor=request.user, organization=place, **values)
         data = self.OutputSerializer(project).data
         return Response(data)
 
@@ -100,8 +118,15 @@ class DemoOpenApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         slug = serializers.CharField()
 
+    def scopes_needed(self, request: Request) -> list[Scope]:
+        """The scope counts in the organization, and any will do."""
+        return []
+
     def post(self, request: Request) -> Response:
-        project = demo_open(actor=request.user)
+        place = organization_creatable(user=request.user, token=request.auth)
+        if place is None:
+            self.permission_denied(request, message=f"Missing scope {self.scope}")
+        project = demo_open(actor=request.user, organization=place)
         data = self.OutputSerializer(project).data
         return Response(data)
 
@@ -227,14 +252,15 @@ class ProjectCopyApi(BaseApi):
 
         values = serializer.validated_data
         # A role in the project that is copied says nothing about creating one.
-        needed = [(Scope.PROJECT_CREATE, "", "")]
-        needed += [(Scope.DATASET_EXPORT, project, PROD)] if values["data"] else []
-        for scope, where, environment in needed:
-            if not scope_granted(
-                user=request.user, scope=scope, project=where, environment=environment, token=request.auth
-            ):
-                self.permission_denied(request, message=f"Missing scope {scope}")
-        copied = project_copy(source=project_get(slug=project), actor=request.user, **values)
+        source, caller = project_get(slug=project), {"user": request.user, "token": request.auth}
+        # Next to the original, or else wherever the caller may.
+        place = organization_creatable(**caller, slug=source.organization.slug) or organization_creatable(**caller)
+        if place is None:
+            self.permission_denied(request, message=f"Missing scope {self.scope}")
+        export = Scope.DATASET_EXPORT
+        if values["data"] and not scope_granted(**caller, scope=export, project=project, environment=PROD):
+            self.permission_denied(request, message=f"Missing scope {export}")
+        copied = project_copy(source=source, actor=request.user, organization=place, **values)
         data = self.OutputSerializer(copied).data
         return Response(data)
 
@@ -260,6 +286,33 @@ class ProjectSyncApi(BaseApi):
         remote_push(project=found)
         data = self.OutputSerializer(found).data
         return Response(data)
+
+
+class ProjectExportApi(BaseApi):
+    """Everything of a project as a ZIP file: the repository, its files, what each environment holds, the models, and
+    the history. Secrets are left out.
+
+    It takes the scopes to change the project, to read its members, connections and log, and to download the rows of
+    every environment.
+    """
+
+    scope = Scope.PROJECT_UPDATE
+    audited = True
+    responses = {(200, "application/zip"): OpenApiTypes.BINARY}
+
+    def get(self, request: Request, project: str) -> StreamingHttpResponse:
+        needed = [(scope, "") for scope in (Scope.MEMBER_READ, Scope.CONNECTION_READ, Scope.AUDIT_READ)]
+        # `prod`, and every branch.
+        needed += [(Scope.DATASET_EXPORT, environment) for environment in (PROD, "dev")]
+        for scope, environment in needed:
+            if not scope_granted(
+                user=request.user, scope=scope, project=project, environment=environment, token=request.auth
+            ):
+                self.permission_denied(request, message=f"Missing scope {scope}")
+        pieces = project_export(project=project_get(slug=project))
+        response = StreamingHttpResponse(pieces, content_type="application/zip")
+        response["Content-Disposition"] = f'attachment; filename="{project}-{timezone.localdate()}.zip"'
+        return response
 
 
 class ProjectDeleteApi(BaseApi):

@@ -9,7 +9,7 @@ from datenstrecke.users.models import User
 
 @transaction.atomic
 def merge_request_set(*, project: Project, branch: str, title: str, description: str, actor: User) -> MergeRequest:
-    if not repositories.branch_exists(project.slug, branch) or branch == MAIN:
+    if not repositories.branch_exists(project.folder, branch) or branch == MAIN:
         raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
     opened = MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN).first()
     request = opened or MergeRequest(project=project, branch=branch, author=actor)

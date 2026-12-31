@@ -59,15 +59,15 @@ def environments_collect(*, now: datetime | None = None) -> list[str]:
     If the files of a project can't be read, nothing is deleted.
     """
     locks = [files[LOCK] for files in template_files().values()]
-    for slug in Project.objects.values_list("slug", flat=True):
-        locks += [lock_read(slug, branch.name) for branch in repositories.branch_list(slug)]
+    for project in Project.objects.all():
+        locks += [lock_read(project.folder, branch.name) for branch in repositories.branch_list(project.folder)]
     keep = {environment_name(lock.encode()) for lock in locks}
     return environments_delete(keep=keep, unused_since=(now or timezone.now()) - UNUSED)
 
 
-def lock_read(slug: str, branch: str) -> str:
+def lock_read(folder: str, branch: str) -> str:
     try:
-        return repositories.file_read(slug, branch, LOCK)[0]
+        return repositories.file_read(folder, branch, LOCK)[0]
     except ApplicationError as error:
         if error.code != "unknown_file":
             raise

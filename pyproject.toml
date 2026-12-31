@@ -64,6 +64,8 @@ server = [
   # sends usage data and errors, where the operator has set a project of PostHog
   "posthog>=8.20",
   "prometheus-client>=0.24",
+  # measures the memory of a step, and knows the networks of the machine
+  "psutil>=7.2",
   "psycopg[binary,pool]>=3.3",
   "pydantic-ai-slim[anthropic,openai,ui]>=2.84",
   "pygit2>=1.21",
@@ -75,6 +77,7 @@ server = [
   "temporalio>=1.38",
   "whitenoise>=6.11",
   "xlsxwriter>=3.3",
+  "zipstream-ng>=1.9",
 ]
 
 [project.scripts]
@@ -101,6 +104,7 @@ dev = [
   "testcontainers>=4.16",
   "types-django-filter>=26.2",
   "types-paramiko>=4",
+  "types-psutil>=7",
 ]
 
 [build-system]

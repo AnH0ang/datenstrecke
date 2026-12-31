@@ -21,7 +21,12 @@ def root(settings, tmp_path, monkeypatch):
 def cleaned(root, monkeypatch):
     """What uv is told to forget."""
     commands = []
-    monkeypatch.setattr(environments, "process_wait", lambda command, *_: commands.append(command[3:]) or (0, ""))
+
+    def ran(command, *_, **options):
+        commands.append(command[3:])
+        return 0, ""
+
+    monkeypatch.setattr(environments, "process_wait", ran)
     return commands
 
 
@@ -83,7 +88,7 @@ def test_an_environment_that_goes_away_at_the_last_moment_is_installed_again(roo
     (checkout / "uv.lock").write_text("version = 1")
     folder, asked = installed(root, environment_name(b"version = 1")), []
 
-    def ensure(checkout, beat):
+    def ensure(checkout, beat, **_):
         asked.append(checkout)
         if len(asked) == 1:
             shutil.rmtree(folder)

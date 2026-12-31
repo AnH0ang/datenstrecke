@@ -5,8 +5,10 @@ from datenstrecke.access.selectors import role_list, scope_list
 def test_roles_of_the_instance_are_listed_on_request(roles):
     names = {role.name for role in role_list()}
     assert {"viewer", "admin"} <= names
-    assert names.isdisjoint({"trigger", "instance-admin", "project-creator"})
-    assert {role.name for role in role_list(instance=True)} - names == {"instance-admin", "project-creator"}
+    organization = {"project-creator", "organization-member", "organization-admin"}
+    assert names.isdisjoint({"trigger", "instance-admin", *organization})
+    assert {role.name for role in role_list(level="organization")} - names == organization
+    assert {role.name for role in role_list(level="instance")} - names == {"instance-admin", *organization}
 
 
 def test_every_scope_says_where_it_counts():

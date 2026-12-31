@@ -14,6 +14,7 @@ import { FieldDescription, FieldGroup, FieldSeparator } from "@datenstrecke/ui/c
 import { Entrance } from "./Entrance";
 import { LinkSent } from "./LinkSent";
 import { ProviderButtons } from "./ProviderButtons";
+import { useCaptcha } from "./use-captcha";
 
 /** The first step to an account: a provider, or an address. The link in the mail leads to the `SignUpConfirmPage`. */
 export function SignUpPage() {
@@ -21,18 +22,29 @@ export function SignUpPage() {
   const providers = session?.providers.filter((provider) => provider.sign_up) ?? [];
   const open = session && (session.sign_up || providers.length > 0);
   const [sentTo, setSentTo] = useState("");
-  const begin = useMutation({ ...signUpBeginMutation(), onSuccess: (_, { body }) => setSentTo(body.email) });
+  const captcha = useCaptcha();
+  const begin = useMutation({
+    ...signUpBeginMutation(),
+    onSuccess: (_, { body }) => setSentTo(body.email),
+    onSettled: captcha.renew,
+  });
   const error = begin.isError ? errorText(begin.error) : undefined;
   const form = useAppForm({
     defaultValues: { email: "" },
-    onSubmit: ({ value }) => begin.mutate({ body: value }),
+    onSubmit: ({ value }) => begin.mutate({ body: { ...value, captcha: captcha.answer } }),
   });
   if (sentTo)
     return (
       <LinkSent
-        pending={begin.isPending}
+        pending={begin.isPending || !captcha.ready}
         error={error}
-        onAgain={() => begin.mutate({ body: { email: sentTo } }, { onSuccess: () => toast.success(t`Sent again`) })}
+        extra={captcha.widget}
+        onAgain={() =>
+          begin.mutate(
+            { body: { email: sentTo, captcha: captcha.answer } },
+            { onSuccess: () => toast.success(t`Sent again`) },
+          )
+        }
         onRestart={() => setSentTo("")}
       >
         <Trans>
@@ -73,7 +85,8 @@ export function SignUpPage() {
                   />
                 )}
               </form.AppField>
-              <Button type="submit" disabled={begin.isPending}>
+              {captcha.widget}
+              <Button type="submit" disabled={begin.isPending || !captcha.ready}>
                 <Trans>Go on</Trans>
               </Button>
             </FieldGroup>

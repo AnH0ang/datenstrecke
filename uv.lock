@@ -1329,6 +1329,7 @@ server = [
     { name = "opentelemetry-sdk" },
     { name = "posthog" },
     { name = "prometheus-client" },
+    { name = "psutil" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic-ai-slim", extra = ["anthropic", "openai", "ui"] },
     { name = "pygit2" },
@@ -1338,6 +1339,7 @@ server = [
     { name = "temporalio" },
     { name = "whitenoise" },
     { name = "xlsxwriter" },
+    { name = "zipstream-ng" },
 ]
 snowflake = [
     { name = "adbc-driver-snowflake" },
@@ -1370,6 +1372,7 @@ dev = [
     { name = "testcontainers" },
     { name = "types-django-filter" },
     { name = "types-paramiko" },
+    { name = "types-psutil" },
 ]
 
 [package.metadata]
@@ -1414,6 +1417,7 @@ requires-dist = [
     { name = "polars", extras = ["iceberg"], marker = "extra == 'lakes'", specifier = ">=2.2" },
     { name = "posthog", marker = "extra == 'server'", specifier = ">=8.20" },
     { name = "prometheus-client", marker = "extra == 'server'", specifier = ">=0.24" },
+    { name = "psutil", marker = "extra == 'server'", specifier = ">=7.2" },
     { name = "psycopg", extras = ["binary", "pool"], marker = "extra == 'server'", specifier = ">=3.3" },
     { name = "pyarrow", marker = "extra == 'snowflake'", specifier = ">=22" },
     { name = "pydantic", specifier = ">=2.14" },
@@ -1433,6 +1437,7 @@ requires-dist = [
     { name = "xgboost", marker = "extra == 'xgboost'", specifier = ">=3.5" },
     { name = "xlsxwriter", marker = "extra == 'files'", specifier = ">=3.3" },
     { name = "xlsxwriter", marker = "extra == 'server'", specifier = ">=3.3" },
+    { name = "zipstream-ng", marker = "extra == 'server'", specifier = ">=1.9" },
 ]
 provides-extras = ["ml", "notebooks", "xgboost", "catboost", "lakes", "bigquery", "databricks", "mysql", "oracle", "snowflake", "sqlserver", "databases", "cloud", "files", "mcp", "server"]
 
@@ -1456,6 +1461,7 @@ dev = [
     { name = "testcontainers", specifier = ">=4.16" },
     { name = "types-django-filter", specifier = ">=26.2" },
     { name = "types-paramiko", specifier = ">=4" },
+    { name = "types-psutil", specifier = ">=7" },
 ]
 
 [[package]]
@@ -6649,6 +6655,15 @@ wheels = [
 ]
 
 [[package]]
+name = "types-psutil"
+version = "7.2.2.20261223"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e8/47/8f1b25d79e52fdc9d0113bef7017f1ad4cfba2bb17d1e07ef660ba08ebdd/types_psutil-7.2.2.20261223.tar.gz", hash = "sha256:c6b3dedeaf7ec401db8cf2a2965f5dd2e295dd205fd931f3448263af453cac8b", size = 27973, upload-time = "2026-12-23T07:59:06.648Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/20/38/848a2e6bbaf6fc7be7c8569cee015ad974eb8de4cf2f4e8fce798631df25/types_psutil-7.2.2.20261223-py3-none-any.whl", hash = "sha256:99eff2e9c019e7ccf82d2b16bbc23f756ce5401f1c9f7dec8bed0041fe498cef", size = 33486, upload-time = "2026-12-23T07:59:05.926Z" },
+]
+
+[[package]]
 name = "types-pyyaml"
 version = "6.0.12.20261226"
 source = { registry = "https://pypi.org/simple" }
@@ -7136,6 +7151,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/38/02/eef443559563ef8f2e10469387b8b1e97cb5efee95b288a56da60801f7ee/yarl-1.25.1-cp315-cp315t-win_amd64.whl", hash = "sha256:b13b88747769537f3d32e89e3a735da10c0a9e35d7322928c701b5f93d3afffd", size = 106811, upload-time = "2026-09-15T19:34:54.935Z" },
     { url = "https://files.pythonhosted.org/packages/88/91/41e284ca2cf5211e05dae031d126a3668aea88fa759df56e7e35c6ad25ba/yarl-1.25.1-cp315-cp315t-win_arm64.whl", hash = "sha256:783dd1467083f4d3f7722ad6a313f24c173e7571372738fcb7a6e6d1ba48df25", size = 101804, upload-time = "2026-09-15T19:34:57.231Z" },
     { url = "https://files.pythonhosted.org/packages/54/22/318c7980066769c6bcd9221ed2248294f5698811da099013098c670565ed/yarl-1.25.1-py3-none-any.whl", hash = "sha256:681c758b0490f9e96b78e5fa8e8dc6e648e9185bb6eaebe73183c33ea0c445f3", size = 63617, upload-time = "2026-09-15T19:34:59.616Z" },
+]
+
+[[package]]
+name = "zipstream-ng"
+version = "1.9.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f3/e0/76e5a674b0f6a6b7f90af9b87a92fbe1f2b97da447fb09078bcba6f6a28e/zipstream_ng-1.9.3.tar.gz", hash = "sha256:6cebd055025699c0af594c76a9452cdf13f4be67ee005b6907f0d3c9c6f44ced", size = 32729, upload-time = "2026-08-20T03:53:00.746Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/75/44/e6d863aebd6d57a1de20d2350328379b5b970c29a217af349793f12d753c/zipstream_ng-1.9.3-py3-none-any.whl", hash = "sha256:6614580d7ae56bc9f3c2a342210108450e2d191b62038e818bae7845612584b7", size = 23678, upload-time = "2026-08-20T03:52:59.846Z" },
 ]
 
 [[package]]

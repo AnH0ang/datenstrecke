@@ -43,8 +43,8 @@ class Environment:
 
 def environment_get(*, project: Project, ref: str) -> Environment:
     """The Python environment on a branch: what pyproject.toml asks for, and what the lockfile makes of it."""
-    commit = repositories.commit_get(project.slug, ref).id
-    files = repositories.files_read(project.slug, commit)
+    commit = repositories.commit_get(project.folder, ref).id
+    files = repositories.files_read(project.folder, commit)
     if MANIFEST not in files:
         raise ApplicationError(_("The project has no {manifest}"), code="unknown_file", values={"manifest": MANIFEST})
     asked = {requirement.key: requirement for requirement in requirements_read(files[MANIFEST])}

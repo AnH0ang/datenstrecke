@@ -86,7 +86,7 @@ def file_score(
             code="too_large",
             values={"value": LARGEST // 1024**2},
         )
-    store, token = store_open(project.slug), uuid.uuid4().hex
+    store, token = store_open(project.folder), uuid.uuid4().hex
     place, into = upload_path(store, f"{token}.{ending}"), upload_path(store, f"{token}-scored.parquet")
     try:
         sent = file.read()

@@ -100,6 +100,23 @@ If your installation follows how people use it, the Studio asks you once whether
 
 If there's no such switch, your installation collects no usage data. See [What is sent](../self-hosting/usage-data.md#what-is-sent).
 
+## Delete your account
+
+1. On the **Account** page, go to **Delete my account**.
+1. Enter your email address, and click **Delete my account**.
+
+Your name, your address, your roles, your tokens, and your chats with the assistant are deleted at once. What you have built stays, and says that a deleted account has made it. The audit log gets the same name in the place of your address.
+
+Commits in the repositories of projects keep your name and address, because git can't change one without changing every commit after it. Backups hold your data until they're [too old](../self-hosting/backup.md#set-up-the-backup).
+
+If you're the last administrator of an organization with projects or other people, give somebody else the role first.
+
+An administrator of the server can do it for you, if you can't sign in:
+
+```bash
+docker compose exec api python manage.py account_delete you@example.com
+```
+
 ## Related pages
 
 - See [Tokens](tokens.md) to let a program act for you.

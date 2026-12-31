@@ -4,6 +4,7 @@ from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.catalog.selectors.search import catalog_search
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.projects import project_create
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.tests.utils import build
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -32,7 +33,9 @@ datasets:
 def two(shop, owner):
     """`shop`, and a second project with labels, whose name is not in `shop`."""
     project = project_create(slug="sales", actor=owner)
-    repositories.commit_write("sales", "main", {"flows/sales.yaml": LABELLED}, "Add", "Olga", "owner@example.com")
+    repositories.commit_write(
+        folder_of("sales"), "main", {"flows/sales.yaml": LABELLED}, "Add", "Olga", "owner@example.com"
+    )
     return shop, project
 
 
@@ -100,7 +103,7 @@ def test_a_report_is_found_by_its_title_and_its_text(two, owner):
         "reports/week.yaml": "title: Sales of the week\ndescription: What the shops sold\nitems: []\n",
         "reports/broken.yaml": "titel: Sales\n",
     }
-    repositories.commit_write("sales", "main", reports, "Add reports", "Olga", "owner@example.com")
+    repositories.commit_write(folder_of("sales"), "main", reports, "Add reports", "Olga", "owner@example.com")
     assert names(owner, "of the week") == [("report", "sales", "week")]
     assert names(owner, "shops sold") == [("report", "sales", "week")]
     assert names(owner, "broken") == [("report", "sales", "broken")]

@@ -34,7 +34,7 @@ def test_an_address_is_enough(add):
 
 
 def test_a_refused_role_leaves_no_account_behind(add):
-    with pytest.raises(ApplicationError, match="role of the instance"):
+    with pytest.raises(ApplicationError, match="role of an organization"):
         add("person", "new@example.com", role="project-creator")
     assert not User.objects.filter(email="new@example.com").exists()
 

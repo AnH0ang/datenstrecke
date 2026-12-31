@@ -1,5 +1,9 @@
 # Turns every option on, for `just verify-chart`. It is no example to start from.
 host: datenstrecke.example.com
+apiSecret: datenstrecke-api
+notebookHost: acme-notebooks.com
+sandbox:
+  enabled: true
 config:
   DATENSTRECKE_ADMIN_EMAIL: you@example.com
   DATENSTRECKE_PASSWORD_SIGN_IN: false

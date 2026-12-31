@@ -10,7 +10,7 @@ from pathlib import Path
 import structlog
 from django.conf import settings
 
-from datenstrecke.integrations.runtime import READY, nothing, process_wait, uv_environment
+from datenstrecke.integrations.runtime import READY, nothing, process_wait, uv_environment, uv_room
 
 logger = structlog.get_logger(__name__)
 
@@ -20,7 +20,19 @@ TRASH = ".trash"
 def environments_delete(*, keep: set[str], unused_since: datetime) -> list[str]:
     """Delete every environment on this machine that is not kept, that has not been needed since a time, and that no
     process uses now. Returns their names."""
-    root, deleted, packages = settings.ENVIRONMENTS_DIR, [], set()
+    root = settings.ENVIRONMENTS_DIR
+    spaces = {folder: folder.name for folder in (root / "spaces").glob("*") if folder.is_dir()}
+    deleted = []
+    for folder, space in {root: "", **spaces}.items():
+        deleted += folder_clean(folder, space=space, keep=keep, unused_since=unused_since)
+    if deleted:
+        logger.info("environments deleted", names=deleted)
+    return deleted
+
+
+def folder_clean(root: Path, *, space: str, keep: set[str], unused_since: datetime) -> list[str]:
+    """The environments in one folder: those of the server, or those of a space."""
+    deleted, packages = [], set()
     folders = [folder for folder in root.glob("*") if re.fullmatch(r"[0-9a-f]{16}", folder.name)]
     for folder in folders:
         if folder.name not in keep and environment_retire(folder, unused_since):
@@ -29,12 +41,10 @@ def environments_delete(*, keep: set[str], unused_since: datetime) -> list[str]:
         packages |= packages_in(folder)
         shutil.rmtree(folder, ignore_errors=True)
     for name in deleted:
-        compiled = settings.ENVIRONMENTS_DIR / "bytecode" / (root / name).relative_to(root.anchor)
+        compiled = root / "bytecode" / (root / name).relative_to(root.anchor)
         shutil.rmtree(compiled, ignore_errors=True)
     left = {package for folder in folders for package in packages_in(folder)}
-    cache_clean({package.rsplit("-", 1)[0] for package in packages - left})
-    if deleted:
-        logger.info("environments deleted", names=deleted)
+    cache_clean({package.rsplit("-", 1)[0] for package in packages - left}, space=space)
     return deleted
 
 
@@ -62,10 +72,12 @@ def packages_in(folder: Path) -> set[str]:
     return {path.stem for path in folder.glob("lib/python*/site-packages/*.dist-info")}
 
 
-def cache_clean(names: set[str]) -> None:
+def cache_clean(names: set[str], *, space: str) -> None:
     """The files of an environment are links into the cache of uv, so the space is free only once it forgets them."""
     if names:
         command = ["uv", "cache", "clean", *sorted(names)]
-        code, printed = process_wait(command, settings.ENVIRONMENTS_DIR, uv_environment(Path()), nothing, nothing)
+        # Packages of projects could have left links in the cache of a space, which must lead nowhere either.
+        room = uv_room(space) if space else None
+        code, printed = process_wait(command, Path("/"), uv_environment(Path(), space), nothing, nothing, room=room)
         if code:
             logger.warning("the cache of uv was not cleaned", error=printed[-500:])

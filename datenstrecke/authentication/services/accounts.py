@@ -10,19 +10,26 @@ from datenstrecke.access.services import (
     access_revoke,
     audit_record,
     instance_admin_ensure,
-    project_creator_ensure,
+    organization_role_ensure,
 )
 from datenstrecke.authentication.models import SecondFactor
 from datenstrecke.authentication.selectors import address_denied, newcomers_create
 from datenstrecke.common.utils import email_normalize
+from datenstrecke.organizations.selectors.organizations import organization_default
+from datenstrecke.organizations.services.organizations import organization_own_ensure
 from datenstrecke.users.models import User
 from datenstrecke.users.services import group_sync, user_password_unset
 
 
 def account_welcome(*, user: User) -> None:
-    """What somebody gets who has made the account without an invitation: projects of their own, where that is open."""
-    if newcomers_create():
-        project_creator_ensure(user=user)
+    """What somebody gets who has made the account without an invitation, where that is open: an organisation of their
+    own, or a place in the first one."""
+    if not newcomers_create():
+        return
+    if settings.SIGN_UP_ORGANIZATIONS:
+        organization_own_ensure(user=user)
+    else:
+        organization_role_ensure(user=user, organization=organization_default(), role="organization-member")
 
 
 @transaction.atomic

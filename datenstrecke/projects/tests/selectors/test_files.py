@@ -13,12 +13,12 @@ from datenstrecke.projects.selectors.files import (
     flow_file_list,
     path_is_code,
 )
-from datenstrecke.projects.tests.utils import CODE, PATH, save
+from datenstrecke.projects.tests.utils import CODE, PATH, folder_of, save
 
 
 def test_files_are_listed_at_one_commit(shop):
     listing = file_list(project=shop, ref="work")
-    assert listing.commit == repositories.commit_get("shop", "work").id
+    assert listing.commit == repositories.commit_get(folder_of("shop"), "work").id
     assert {"datenstrecke.yaml", "flows/main.yaml", "uv.lock"} <= {file.path for file in listing.files}
 
 

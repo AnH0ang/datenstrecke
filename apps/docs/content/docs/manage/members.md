@@ -15,7 +15,7 @@ A binding applies to all environments, to `prod` only, or to branches only, whic
 1. Click **Add member**.
 1. Under **Who**, choose **Person**, **Group**, or **Service account**, and pick one.
 
-    The list shows the people and groups that already have a role in the project. To add somebody else, enter their email address, or the name of the group. An administrator of the instance can pick from all accounts and groups.
+    The list shows the people and groups that already have a role in the project, and those of its [organization](organizations.md) if you belong to it as a whole. To add somebody else, enter their email address, or the name of the group. An administrator of the instance can pick from all accounts and groups.
 
     A person doesn't need an account yet. See [Invite somebody without an account](#invite-somebody-without-an-account).
 

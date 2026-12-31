@@ -17,6 +17,9 @@ from datenstrecke.assistant.services.answers import SEATS
 from datenstrecke.assistant.services.language_models import PATIENCE
 from datenstrecke.assistant.usage import Usage, usages_read
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.organizations.models import UsageRecord
+from datenstrecke.organizations.services.limits import limit_tokens_check
+from datenstrecke.organizations.services.usage import usage_add
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.changes import Change, FileChange, change_get
 from datenstrecke.projects.selectors.commits import commit_list
@@ -81,21 +84,32 @@ def change_draft_create(
     sent = change_text(change=change, messages=messages, about=about, sees_rows=sees_rows)
     rules = agents_file_get(project=project, ref=branch).text
     provider = provider_get(type=language_model.type, config=language_model.config, secrets=language_model.secrets)
+    if language_model.provided:
+        limit_tokens_check(organization=project.organization)
     if not SEATS.acquire(blocking=False):
         raise ApplicationError(
             _("The assistant is busy with other people. Try again in a moment"), code="assistant_busy"
         )
     try:
-        draft, usage = asyncio.run(draft_ask(provider=provider, sent=sent, rules=rules))
+        draft, usage = asyncio.run(
+            draft_ask(provider=provider, provided=language_model.provided, sent=sent, rules=rules)
+        )
     finally:
         SEATS.release()
+    usage_add(
+        project=project,
+        kind=UsageRecord.Kind.TOKENS,
+        detail=language_model.name,
+        amount=usage.input + usage.output,
+        metered=language_model.provided,
+    )
     logger.info("change drafted", project=project.slug, language_model=language_model.name, branch=branch)
     # A title is one line, and the message of the merge begins with it.
     title = " ".join(draft.title.split()).removesuffix(".")[:200]
     return ChangeDraft(title=title, description=draft.description.strip(), sent=sent, usage=usage)
 
 
-async def draft_ask(*, provider: BaseProvider, sent: str, rules: str) -> tuple[Draft, Usage]:
+async def draft_ask(*, provider: BaseProvider, provided: bool, sent: str, rules: str) -> tuple[Draft, Usage]:
     from pydantic_ai import Agent
     from pydantic_ai.exceptions import AgentRunError
 
@@ -106,7 +120,7 @@ async def draft_ask(*, provider: BaseProvider, sent: str, rules: str) -> tuple[D
         # As a stream, because that is how a model was tested when somebody connected it.
         async with (
             asyncio.timeout(PATIENCE),
-            provider.connect() as model,
+            provider.connect(provided=provided) as model,
             agent.run_stream(sent, model=model) as answer,
         ):
             draft = await answer.get_output()

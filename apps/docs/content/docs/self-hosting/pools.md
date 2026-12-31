@@ -8,7 +8,7 @@ A transform chooses the pool that runs it with its `pool` field. Use pools to gi
 
 :::warning[Pools don't protect projects from each other]
 
-Every project can name every pool, and previews, checks, and notebook sessions of all projects run on `interactive`. Each worker can also reach the files of every project, whatever pool it serves. Give projects that must not trust each other an installation of their own, each on its own server.
+Every worker can reach the files of every project, whatever pool it serves, and previews, checks, and notebook sessions of all projects run on `interactive`. What keeps projects apart is the [jail](several-customers.md#run-project-code-in-a-jail) around their code, and [organizations](../manage/organizations.md).
 
 :::
 
@@ -71,6 +71,8 @@ join_features:
 ```
 
 In the Studio, open **How it runs** in the form of the transform and choose the pool.
+
+If the operator has named the pools of your organization under **Limits**, a build that names another one fails.
 
 The `pool` field isn't part of the fingerprint, so moving a transform to another pool doesn't run it again.
 A dataset that is read from a database is read on the `default` pool.

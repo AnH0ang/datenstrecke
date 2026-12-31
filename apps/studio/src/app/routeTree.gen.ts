@@ -25,6 +25,8 @@ import { Route as AppPoolsRouteImport } from "./routes/_app/pools";
 import { Route as AppRolesRouteImport } from "./routes/_app/roles";
 import { Route as AppSystemRouteImport } from "./routes/_app/system";
 import { Route as SignUpConfirmRouteImport } from "./routes/sign-up_.confirm";
+import { Route as AppOrganizationsIndexRouteImport } from "./routes/_app/organizations/index";
+import { Route as AppOrganizationsOrganizationRouteImport } from "./routes/_app/organizations/$organization";
 import { Route as AppProjectsProjectRouteImport } from "./routes/_app/projects/$project";
 import { Route as AppProjectsProjectIndexRouteImport } from "./routes/_app/projects/$project/index";
 import { Route as AppProjectsProjectChangesRouteImport } from "./routes/_app/projects/$project/changes";
@@ -133,6 +135,17 @@ const SignUpConfirmRoute = SignUpConfirmRouteImport.update({
   path: "/sign-up/confirm",
   getParentRoute: () => rootRouteImport,
 } as any);
+const AppOrganizationsIndexRoute = AppOrganizationsIndexRouteImport.update({
+  id: "/organizations/",
+  path: "/organizations/",
+  getParentRoute: () => AppRoute,
+} as any);
+const AppOrganizationsOrganizationRoute =
+  AppOrganizationsOrganizationRouteImport.update({
+    id: "/organizations/$organization",
+    path: "/organizations/$organization",
+    getParentRoute: () => AppRoute,
+  } as any);
 const AppProjectsProjectRoute = AppProjectsProjectRouteImport.update({
   id: "/projects/$project",
   path: "/projects/$project",
@@ -314,7 +327,9 @@ export interface FileRoutesByFullPath {
   "/roles": typeof AppRolesRoute;
   "/system": typeof AppSystemRoute;
   "/sign-up/confirm": typeof SignUpConfirmRoute;
+  "/organizations/$organization": typeof AppOrganizationsOrganizationRoute;
   "/projects/$project": typeof AppProjectsProjectRouteWithChildren;
+  "/organizations/": typeof AppOrganizationsIndexRoute;
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/projects/$project/files": typeof AppProjectsProjectFilesRoute;
@@ -359,6 +374,8 @@ export interface FileRoutesByTo {
   "/system": typeof AppSystemRoute;
   "/sign-up/confirm": typeof SignUpConfirmRoute;
   "/": typeof AppIndexRoute;
+  "/organizations/$organization": typeof AppOrganizationsOrganizationRoute;
+  "/organizations": typeof AppOrganizationsIndexRoute;
   "/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/projects/$project/files": typeof AppProjectsProjectFilesRoute;
@@ -405,7 +422,9 @@ export interface FileRoutesById {
   "/_app/system": typeof AppSystemRoute;
   "/sign-up_/confirm": typeof SignUpConfirmRoute;
   "/_app/": typeof AppIndexRoute;
+  "/_app/organizations/$organization": typeof AppOrganizationsOrganizationRoute;
   "/_app/projects/$project": typeof AppProjectsProjectRouteWithChildren;
+  "/_app/organizations/": typeof AppOrganizationsIndexRoute;
   "/_app/projects/$project/changes": typeof AppProjectsProjectChangesRoute;
   "/_app/projects/$project/checks": typeof AppProjectsProjectChecksRoute;
   "/_app/projects/$project/files": typeof AppProjectsProjectFilesRoute;
@@ -452,7 +471,9 @@ export interface FileRouteTypes {
     | "/roles"
     | "/system"
     | "/sign-up/confirm"
+    | "/organizations/$organization"
     | "/projects/$project"
+    | "/organizations/"
     | "/projects/$project/changes"
     | "/projects/$project/checks"
     | "/projects/$project/files"
@@ -497,6 +518,8 @@ export interface FileRouteTypes {
     | "/system"
     | "/sign-up/confirm"
     | "/"
+    | "/organizations/$organization"
+    | "/organizations"
     | "/projects/$project/changes"
     | "/projects/$project/checks"
     | "/projects/$project/files"
@@ -542,7 +565,9 @@ export interface FileRouteTypes {
     | "/_app/system"
     | "/sign-up_/confirm"
     | "/_app/"
+    | "/_app/organizations/$organization"
     | "/_app/projects/$project"
+    | "/_app/organizations/"
     | "/_app/projects/$project/changes"
     | "/_app/projects/$project/checks"
     | "/_app/projects/$project/files"
@@ -695,6 +720,20 @@ declare module "@tanstack/react-router" {
       fullPath: "/sign-up/confirm";
       preLoaderRoute: typeof SignUpConfirmRouteImport;
       parentRoute: typeof rootRouteImport;
+    };
+    "/_app/organizations/": {
+      id: "/_app/organizations/";
+      path: "/organizations";
+      fullPath: "/organizations/";
+      preLoaderRoute: typeof AppOrganizationsIndexRouteImport;
+      parentRoute: typeof AppRoute;
+    };
+    "/_app/organizations/$organization": {
+      id: "/_app/organizations/$organization";
+      path: "/organizations/$organization";
+      fullPath: "/organizations/$organization";
+      preLoaderRoute: typeof AppOrganizationsOrganizationRouteImport;
+      parentRoute: typeof AppRoute;
     };
     "/_app/projects/$project": {
       id: "/_app/projects/$project";
@@ -976,7 +1015,9 @@ interface AppRouteChildren {
   AppRolesRoute: typeof AppRolesRoute;
   AppSystemRoute: typeof AppSystemRoute;
   AppIndexRoute: typeof AppIndexRoute;
+  AppOrganizationsOrganizationRoute: typeof AppOrganizationsOrganizationRoute;
   AppProjectsProjectRoute: typeof AppProjectsProjectRouteWithChildren;
+  AppOrganizationsIndexRoute: typeof AppOrganizationsIndexRoute;
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -989,7 +1030,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppRolesRoute: AppRolesRoute,
   AppSystemRoute: AppSystemRoute,
   AppIndexRoute: AppIndexRoute,
+  AppOrganizationsOrganizationRoute: AppOrganizationsOrganizationRoute,
   AppProjectsProjectRoute: AppProjectsProjectRouteWithChildren,
+  AppOrganizationsIndexRoute: AppOrganizationsIndexRoute,
 };
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);

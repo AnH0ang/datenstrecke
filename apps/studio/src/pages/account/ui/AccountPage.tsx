@@ -29,6 +29,7 @@ import {
 } from "@datenstrecke/ui/components/card";
 import { Field, FieldLabel } from "@datenstrecke/ui/components/field";
 
+import { DeletionCard } from "./DeletionCard";
 import { PasswordCard } from "./PasswordCard";
 import { SecondFactorCard } from "./SecondFactorCard";
 
@@ -123,6 +124,7 @@ export function AccountPage() {
           }
         </Loaded>
       </Card>
+      {user?.email && <DeletionCard email={user.email} />}
       <TokenSheet
         open={open}
         onOpenChange={setOpen}

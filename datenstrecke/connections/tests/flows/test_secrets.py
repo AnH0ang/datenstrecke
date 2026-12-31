@@ -22,6 +22,7 @@ from datenstrecke.connections.types import BaseConnection
 from datenstrecke.integrations.runtime import process_environment
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.payload import Payload
 from datenstrecke.runs.runtime import Runtime
 from datenstrecke.runs.selectors.payloads import payload_get
@@ -117,7 +118,7 @@ def test_no_secret_is_shown_or_written_down(server: Path, shop, owner, client_of
         for name, place in zip(("good", "bad"), PLACES[kind], strict=True)
     )
     files = {"flows/partner.yaml": flow}
-    repositories.commit_write("shop", "work", files, "Read from the partner", "Olga", "owner@example.com")
+    repositories.commit_write(folder_of("shop"), "work", files, "Read from the partner", "Olga", "owner@example.com")
     run = build(shop, owner, inline, targets=["good", "bad"])
     assert set(run.nodes.values_list("node", "status")) == {("good", "built"), ("bad", "failed")}
 

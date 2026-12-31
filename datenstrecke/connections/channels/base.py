@@ -4,6 +4,8 @@ from typing import Any, ClassVar
 
 import httpx
 
+from datenstrecke.integrations.outgoing import address_check, proxy_get
+
 
 @dataclass(frozen=True)
 class Message:
@@ -40,7 +42,8 @@ class BaseWebhookKind(BaseChannelKind, ABC):
     def body(self, message: Message) -> dict[str, Any]: ...
 
     def send(self, *, target: str, url: str, message: Message) -> None:
-        response = httpx.post(url, json=self.body(message), timeout=10, follow_redirects=True)
+        address_check(url)
+        response = httpx.post(url, json=self.body(message), timeout=10, follow_redirects=True, proxy=proxy_get())
         if response.is_error:
             # `raise_for_status` would put the address into the message, and the address is a secret.
             raise OSError(f"The channel answered {response.status_code} {response.reason_phrase}")

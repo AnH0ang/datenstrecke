@@ -1,5 +1,6 @@
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.services.runs import run_create
 
 
@@ -15,8 +16,8 @@ def statuses(run):
 
 
 def edit(project, actor, old, new, path="flows/main.yaml"):
-    hashes = {file.path: file.hash for file in repositories.file_list("shop", "work")}
-    text = repositories.file_read("shop", "work", path)[0]
+    hashes = {file.path: file.hash for file in repositories.file_list(folder_of("shop"), "work")}
+    text = repositories.file_read(folder_of("shop"), "work", path)[0]
     assert old in text
     file = FileWrite(path=path, content=text.replace(old, new), base_hash=hashes[path])
     return commit_create(project=project, branch="work", message="Edit", files=[file], actor=actor)
@@ -24,5 +25,7 @@ def edit(project, actor, old, new, path="flows/main.yaml"):
 
 def manifest_add(text):
     """Put more into the manifest of `shop` on `main`, as publishing a branch would."""
-    manifest = repositories.file_read("shop", "main", "datenstrecke.yaml")[0]
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": f"{manifest}\n{text}"}, "Edit", "Olga", "")
+    manifest = repositories.file_read(folder_of("shop"), "main", "datenstrecke.yaml")[0]
+    repositories.commit_write(
+        folder_of("shop"), "main", {"datenstrecke.yaml": f"{manifest}\n{text}"}, "Edit", "Olga", ""
+    )

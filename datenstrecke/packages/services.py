@@ -12,7 +12,7 @@ from django.utils.translation import gettext_noop as _
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
-from datenstrecke.integrations.runtime import environment_ensure, process_wait, uv_environment
+from datenstrecke.integrations.runtime import environment_ensure, process_wait, uv_environment, uv_room
 from datenstrecke.integrations.uv import problem_of
 from datenstrecke.packages.models import PackageChange
 from datenstrecke.packages.requirements import (
@@ -28,6 +28,7 @@ from datenstrecke.packages.selectors import LOCK, MANIFEST
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.services.commits import FileWrite, commit_create
+from datenstrecke.runs.selectors.payloads import tenancy_get
 from datenstrecke.users.models import User
 
 logger = structlog.get_logger(__name__)
@@ -65,7 +66,7 @@ def package_change_start(
 ) -> PackageChange:
     if branch == MAIN:
         raise ApplicationError(_("main changes only through a publish. Edit on a branch"), code="protected_branch")
-    asked = {item.key for item in requirements_read(repositories.file_read(project.slug, branch, MANIFEST)[0])}
+    asked = {item.key for item in requirements_read(repositories.file_read(project.folder, branch, MANIFEST)[0])}
     if action == PackageChange.Action.REMOVE and requirement.key not in asked:
         raise ApplicationError(
             _("{manifest} on {branch} does not name {name}"),
@@ -97,7 +98,9 @@ def package_change_start(
 
 def package_change_launch(*, change: PackageChange) -> None:
     try:
-        temporal.workflow_start("packages", str(change.id), id=f"packages:{change.id}", pool=temporal.INTERACTIVE)
+        temporal.workflow_start(
+            "packages", str(change.id), id=f"packages:{change.id}", pool=temporal.INTERACTIVE, fair=change.project.space
+        )
     except ApplicationError as error:
         # Without this the change counts as active for ever, and nobody can start another one.
         package_change_end(change=change, error=error.message)
@@ -125,7 +128,7 @@ def package_change_execute(*, change_id: str, beat: Callable[[], None]) -> str:
     A package that can't be installed is never committed, so that no build of the branch fails because of it.
     """
     change = PackageChange.objects.select_related("project", "actor", "token_maker").get(id=change_id)
-    slug, branch = change.project.slug, change.branch
+    stored, branch = change.project.folder, change.branch
     change.actor.token_maker = change.token_maker
 
     def step(status: str, **more: Any) -> None:
@@ -139,19 +142,19 @@ def package_change_execute(*, change_id: str, beat: Callable[[], None]) -> str:
 
     step(PackageChange.Status.LOCKING, started_at=timezone.now())
     try:
-        commit = repositories.commit_get(slug, branch).id
-        hashes = {file.path: file.hash for file in repositories.file_list(slug, commit)}
-        before = repositories.files_read(slug, commit)
+        commit = repositories.commit_get(stored, branch).id
+        hashes = {file.path: file.hash for file in repositories.file_list(stored, commit)}
+        before = repositories.files_read(stored, commit)
         with tempfile.TemporaryDirectory(prefix="datenstrecke-packages-") as home:
             # The whole project, because a dependency can be a folder in it.
             folder = Path(home) / "project"
-            shutil.copytree(repositories.checkout(slug, commit), folder)
+            shutil.copytree(repositories.checkout(stored, commit), folder)
             packages_edit(change=change, folder=folder, beat=beat, output=output)
-            after = {path: (folder / path).read_text() for path in (MANIFEST, LOCK)}
+            after = {path: text_read(folder / path) for path in (MANIFEST, LOCK)}
             changed = [path for path, text in after.items() if before.get(path) != text]
             if changed:
                 step(PackageChange.Status.INSTALLING)
-                environment_ensure(folder, beat, output)
+                environment_ensure(folder, beat, output, space=tenancy_get(project=change.project).space)
         saved = ""
         if changed:
             step(PackageChange.Status.SAVING)
@@ -176,25 +179,41 @@ def packages_edit(
     *, change: PackageChange, folder: Path, beat: Callable[[], None], output: Callable[[str], None]
 ) -> None:
     """Change pyproject.toml and uv.lock in a folder. Every other package keeps its version if it can."""
-    manifest = folder / MANIFEST
+    manifest, space = folder / MANIFEST, tenancy_get(project=change.project).space
     wanted = requirement_parse(change.requirement)
     known = [item for item in requirements_read(manifest.read_text()) if item.key == wanted.key]
     if change.action == PackageChange.Action.REMOVE:
-        uv_run(["remove", "--no-sync", wanted.name], folder=folder, beat=beat, output=output)
+        uv_run(["remove", "--no-sync", wanted.name], folder=folder, space=space, beat=beat, output=output)
     elif not known:
-        uv_run(["add", "--no-sync", wanted.written()], folder=folder, beat=beat, output=output)
+        uv_run(["add", "--no-sync", wanted.written()], folder=folder, space=space, beat=beat, output=output)
     else:
         # `uv add` keeps the extras and the version that are there, so the entry is replaced here.
         entry = known[0]
         version = entry.version if entry.key == ENGINE else wanted.version
         after = Requirement(entry.name, wanted.extras, version, entry.rest)
         manifest.write_text(requirement_replace(manifest.read_text(), entry, after))
-        uv_run(["lock", "--upgrade-package", entry.name], folder=folder, beat=beat, output=output)
+        uv_run(["lock", "--upgrade-package", entry.name], folder=folder, space=space, beat=beat, output=output)
 
 
-def uv_run(arguments: list[str], *, folder: Path, beat: Callable[[], None], output: Callable[[str], None]) -> None:
+def text_read(file: Path) -> str:
+    """A file that uv has written. Building a package runs its code, which could have put a link in its place."""
+    if file.is_symlink() or not file.is_file():
+        raise ApplicationError(_("{name} is gone"), code="packages", values={"name": file.name})
+    return file.read_text()
+
+
+def uv_run(
+    arguments: list[str], *, folder: Path, space: str, beat: Callable[[], None], output: Callable[[str], None]
+) -> None:
     """Run uv in the folder of a project. It changes the files there and installs nothing."""
-    code, printed = process_wait(["uv", *arguments], folder, uv_environment(folder / ".venv"), beat, output)
+    code, printed = process_wait(
+        ["uv", *arguments],
+        folder,
+        uv_environment(folder / ".venv", space),
+        beat,
+        output,
+        room=uv_room(space, write=(folder,)),
+    )
     # An extra that does not exist is only a warning of uv, but nobody would see it.
     if code or "does not have an extra named" in printed:
         raise ApplicationError(problem_of(printed), code="packages")

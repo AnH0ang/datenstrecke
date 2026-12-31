@@ -24,6 +24,7 @@ import { ActionButton, Ago, Confirm, Loaded, Name, Page, PageHeader, StatusBadge
 import { FieldGroup } from "@datenstrecke/ui/components/field";
 import { Input } from "@datenstrecke/ui/components/input";
 
+import { ExportSection } from "./ExportSection";
 import { Section } from "./Section";
 import { listed } from "@/shared/lib/format";
 import { textOf } from "@/shared/lib/text";
@@ -251,6 +252,7 @@ export function GeneralSettings() {
               blocked={creatable("project:create")}
               form={twin}
             />
+            <ExportSection />
             <Section
               destructive
               title={t`Delete the project`}

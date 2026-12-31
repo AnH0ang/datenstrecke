@@ -1,4 +1,5 @@
 import pytest
+from django.conf import settings
 from django.utils import timezone
 
 from datenstrecke.access.models import RoleBinding
@@ -14,7 +15,7 @@ from datenstrecke.projects.services.branches import branch_create
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.projects import project_create, project_update
 from datenstrecke.projects.services.reviews import branch_approve
-from datenstrecke.projects.tests.utils import rules_set
+from datenstrecke.projects.tests.utils import folder_of, rules_set
 from datenstrecke.runs.models import Run, Snapshot
 from datenstrecke.runs.selectors.triggers import trigger_list
 from datenstrecke.runs.services.triggers import trigger_follow, trigger_start, trigger_sync
@@ -38,7 +39,7 @@ triggers:
 def stocked(shop):
     """The shop with a trigger, a connection that has a secret, and a git host."""
     files = {"datenstrecke.yaml": MANIFEST}
-    repositories.commit_write("shop", "main", files, "Add a trigger", "Olga", "owner@example.com")
+    repositories.commit_write(folder_of("shop"), "main", files, "Add a trigger", "Olga", "owner@example.com")
     postgres = {"type": "database", "url": "postgresql://reader@db.test/shop", "password": "hush"}
     connection_set(project=shop, name="crm", description="Customers", bindings={"prod": postgres, "dev": postgres})
     project_update(project=shop, data={"remote_url": "https://git.test/shop", "keep_days": 30})
@@ -52,16 +53,22 @@ def copy(source, actor, **values):
 def test_a_copy_has_the_files_and_their_history(stocked):
     actor = UserFactory(first_name="Paula")
     copied = copy(stocked, actor)
-    ours, theirs = repositories.commit_list("twin", "main"), repositories.commit_list("shop", "main")
+    ours, theirs = (
+        repositories.commit_list(folder_of("twin"), "main"),
+        repositories.commit_list(folder_of("shop"), "main"),
+    )
     assert (ours[0].message, ours[0].author) == ("Copy shop", "Paula")
     assert [commit.id for commit in ours[1:]] == [commit.id for commit in theirs]
     # Only the name in the manifest differs, because `datenstrecke push` finds the project by it.
-    after, before = repositories.files_read("twin", "main"), repositories.files_read("shop", "main")
+    after, before = (
+        repositories.files_read(folder_of("twin"), "main"),
+        repositories.files_read(folder_of("shop"), "main"),
+    )
     assert {path for path in before if after[path] != before[path]} == {"datenstrecke.yaml"}
     assert "# Every morning." in after["datenstrecke.yaml"]
     manifest = definition_get(project=copied.project, ref="main").manifest
     assert (manifest.project, copied.project.description) == ("twin", "What people buy")
-    assert [branch.name for branch in repositories.branch_list("twin")] == ["main"]
+    assert [branch.name for branch in repositories.branch_list(folder_of("twin"))] == ["main"]
     assert copied.project.keep_days == 30
 
 
@@ -99,7 +106,7 @@ def test_no_event_starts_a_trigger_of_a_copy(stocked, owner, inline):
   upload: {webhook: true, build: [out]}
   arrival: {watch: {datasets: [orders], every: 5m}, build: [out]}
 """
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": MANIFEST + events}, "Edit", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", {"datenstrecke.yaml": MANIFEST + events}, "Edit", "Olga", "")
     trigger_webhook_create(project=stocked, name="upload", actor=owner)
     copied = copy(stocked, owner)
     twin = copied.project
@@ -124,7 +131,7 @@ def test_no_event_starts_a_trigger_of_a_copy(stocked, owner, inline):
 def test_a_copy_has_the_rules_for_a_second_person_and_no_approval(stocked, owner):
     rules_set(stocked, "publish: true")
     edit(stocked, owner, "SUM(amount)", "MAX(amount)")
-    commit = repositories.commit_get("shop", "work").id
+    commit = repositories.commit_get(folder_of("shop"), "work").id
     branch_approve(project=stocked, branch="work", commit=commit, comment="", actor=UserFactory())
     twin = copy(stocked, owner).project
     assert stocked.branch_approvals.exists()
@@ -157,7 +164,7 @@ def test_an_example_can_be_copied(server, owner, inline):
     twin = copy(source, owner).project
     branch_create(project=twin, name="work")
     # Its connections lead into its data folder in several ways, one of them in the address of a database.
-    assert "/twin/" in twin.connections.get(name="fleet").bindings.get(kind="prod").config["url"]
+    assert f"/{twin.folder}/" in twin.connections.get(name="fleet").bindings.get(kind="prod").config["url"]
     assert task_run(project=twin, environment="work", task="inspect")["diagnostics"] == []
 
 
@@ -169,14 +176,16 @@ def test_nothing_is_left_of_a_copy_that_fails(stocked, owner, monkeypatch):
     with pytest.raises(ApplicationError, match=r"could not be copied: .*No space left"):
         copy(stocked, owner)
     assert not Project.objects.filter(slug="twin").exists()
-    assert not repositories.repository_path("twin").exists()
+    assert not [*settings.REPOS_DIR.glob("*.git")][1:]
     assert stocked.data_folder.exists()
 
 
 def test_a_manifest_with_errors_is_not_copied(stocked, owner):
     """Its triggers are unknown, so they could not be paused."""
     text = MANIFEST.replace("build: [totals]", "bild: [totals]")
-    repositories.commit_write("shop", "main", {"datenstrecke.yaml": text}, "Break it", "Olga", "owner@example.com")
+    repositories.commit_write(
+        folder_of("shop"), "main", {"datenstrecke.yaml": text}, "Break it", "Olga", "owner@example.com"
+    )
     with pytest.raises(ApplicationError, match="has errors"):
         copy(stocked, owner)
-    assert not repositories.repository_path("twin").exists()
+    assert not [*settings.REPOS_DIR.glob("*.git")][1:]

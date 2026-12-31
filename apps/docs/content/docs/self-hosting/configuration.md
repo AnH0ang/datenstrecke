@@ -58,6 +58,35 @@ Stored secrets can be read only with the same `DJANGO_SECRET_KEY` and a key from
 | --- | --- | --- |
 | `DATENSTRECKE_STORE` | A Docker volume | Where snapshots are kept, as an fsspec URL such as `s3://bucket/prefix`. |
 
+## Code of projects
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_SANDBOX` | `auto` | Whether the code of projects runs in a [jail](several-customers.md#run-project-code-in-a-jail): `on`, `off`, or `auto` for wherever the machine allows it. |
+| `DATENSTRECKE_ALLOW_PRIVATE_NETWORKS` | `true` | Whether projects may reach private addresses. See [Close private networks](several-customers.md#close-private-networks). |
+| `DATENSTRECKE_REACHABLE_NETWORKS` | None | Networks that projects may reach although a rule would forbid it, separated by commas. |
+| `DATENSTRECKE_NOTEBOOK_HOST` | None | A [domain only for notebooks](several-customers.md#a-domain-for-notebooks). |
+| `DATENSTRECKE_WORKER_THREADS` | `4` | How many steps or previews a worker runs at once. |
+| `DATENSTRECKE_NOTEBOOK_SESSIONS` | `20` | How many notebook sessions a worker of the `interactive` pool serves at once. |
+
+## Organizations
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DATENSTRECKE_SIGN_UP_ORGANIZATIONS` | `false` | Whether everybody who signs up gets an [organization](../manage/organizations.md) of their own. Otherwise, they come into the first one. |
+| `DATENSTRECKE_LIMITS` | None | How much an organization may use, such as `steps=2,memory_gb=4`. See [Limits](several-customers.md#limits). |
+
+## Backup
+
+See [Back up and restore](backup.md).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `BACKUP_REPOSITORY` | The folder in `BACKUP_FOLDER` | Where restic keeps the backups, such as `s3:https://s3.example.com/acme-backup`. |
+| `BACKUP_FOLDER` | `./backup` | A folder of the server for the backups. |
+| `BACKUP_PASSWORD` | None | Encrypts the backups. Without it, nobody can read them. |
+| `BACKUP_KEY_ID`, `BACKUP_KEY_SECRET` | None | The access key for a bucket. |
+
 ## Sign-in
 
 | Variable | Default | Description |

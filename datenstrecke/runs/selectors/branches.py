@@ -31,7 +31,7 @@ def branch_state_list(*, project: Project) -> list[BranchState]:
         done.values("run__environment").annotate(value=Max("finished_at")).values_list("run__environment", "value")
     )
     states = []
-    for branch in repositories.branch_list(project.slug):
+    for branch in repositories.branch_list(project.folder):
         environment = environment_of(branch.name)
         states.append(
             BranchState(

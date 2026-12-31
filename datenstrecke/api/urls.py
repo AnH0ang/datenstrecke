@@ -4,6 +4,7 @@ from drf_spectacular.views import SpectacularAPIView
 APPS = (
     "authentication",
     "access",
+    "organizations",
     "projects",
     "connections",
     "flows",

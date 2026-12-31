@@ -6,6 +6,9 @@ SECRET_KEY = env.str("DJANGO_SECRET_KEY", default="only-for-development" if DEBU
 HOST = env.str("DATENSTRECKE_HOST", default="")
 # In development Django accepts every .localhost name when the list is empty.
 ALLOWED_HOSTS = [HOST, "localhost"] if HOST and not HOST.startswith(":") else []
+if ALLOWED_HOSTS and (notebooks := env.str("DATENSTRECKE_NOTEBOOK_HOST", default="")):
+    # The proxy asks at the name of a notebook whether somebody may open it.
+    ALLOWED_HOSTS.append(f".{notebooks.partition(':')[0]}")
 # Where people reach the Studio, for links in messages. It never comes from a request, whose host anybody can choose.
 # Development does not know its own name, so there it is empty.
 STUDIO_URL = env.str("DATENSTRECKE_STUDIO_URL", default="").rstrip("/") or (f"https://{HOST}" if ALLOWED_HOSTS else "")
@@ -35,6 +38,7 @@ INSTALLED_APPS = [
     "datenstrecke.users",
     "datenstrecke.authentication",
     "datenstrecke.access",
+    "datenstrecke.organizations",
     "datenstrecke.projects",
     "datenstrecke.connections",
     "datenstrecke.flows",
@@ -118,15 +122,19 @@ X_FRAME_OPTIONS = "SAMEORIGIN"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 
 from config.settings.assistant import *  # noqa: E402, F403
+from config.settings.captcha import *  # noqa: E402, F403
 from config.settings.frontend import *  # noqa: E402, F403
 from config.settings.legal import *  # noqa: E402, F403
 from config.settings.logging import *  # noqa: E402, F403
 from config.settings.mail import *  # noqa: E402, F403
 from config.settings.mlflow import *  # noqa: E402, F403
+from config.settings.notebooks import *  # noqa: E402, F403
 from config.settings.oidc import *  # noqa: E402, F403
+from config.settings.organizations import *  # noqa: E402, F403
 from config.settings.posthog import *  # noqa: E402, F403
 from config.settings.releases import *  # noqa: E402, F403
 from config.settings.rest import *  # noqa: E402, F403
+from config.settings.sandbox import *  # noqa: E402, F403
 from config.settings.sentry import *  # noqa: E402, F403
 from config.settings.store import *  # noqa: E402, F403
 from config.settings.temporal import *  # noqa: E402, F403

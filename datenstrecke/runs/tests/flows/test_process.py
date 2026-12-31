@@ -4,6 +4,7 @@ import pytest
 
 from datenstrecke.projects import repositories
 from datenstrecke.projects.local import LocalProject
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.executor import plan_run
 from datenstrecke.runs.plan import plan_create
 from datenstrecke.runs.tests.utils import build, statuses
@@ -20,7 +21,7 @@ def test_server_and_command_line_agree(shop, owner, inline, tmp_path):
     """Executor parity: the same files give the same statuses and fingerprints on both sides."""
     run = build(shop, owner, inline)
     root = tmp_path / "shop"
-    for path, text in repositories.files_read("shop", "work").items():
+    for path, text in repositories.files_read(folder_of("shop"), "work").items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text)
     (root / "connections.yaml").write_text(f"files: {{type: local, root: {shop.data_folder / 'files'}}}\n")

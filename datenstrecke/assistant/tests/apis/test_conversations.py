@@ -6,6 +6,8 @@ from django.urls import reverse
 from datenstrecke.access.models import Role
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.assistant.models import Conversation, Message
+from datenstrecke.assistant.services.answers import answer_stream
+from datenstrecke.organizations.models import UsageRecord
 from datenstrecke.projects.tests.utils import save
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -61,6 +63,34 @@ def test_an_answer_says_what_all_of_its_steps_took_also_after_a_reload(gpt, owne
     assert [message["metadata"]["usage"] for message in latest["messages"][1:]] == [first, whole]
     # Another question begins to count again.
     assert usage_in(ask(owner, ID, {**QUESTION, "id": "m3"}))["output"] < whole["output"]
+
+
+def test_the_tokens_of_every_step_are_written_down_once(gpt, owner, speaks, ask):
+    speaks(reader)
+    ask(owner, ID, QUESTION)
+    chunks = ask(owner, ID, QUESTION, answered("two nodes"))
+    whole = next(chunk["messageMetadata"]["usage"] for chunk in chunks if chunk["type"] == "message-metadata")
+    records = UsageRecord.objects.all()
+    assert {(item.kind, item.detail, item.project, item.metered) for item in records} == {
+        ("tokens", "gpt", "shop", False)
+    }
+    assert sum(item.amount for item in records) == whole["input"] + whole["output"]
+
+
+def test_whoever_closes_the_chat_has_used_tokens_too(gpt, owner, speaks):
+    async def endless(messages, info):
+        for number in range(1000):
+            yield f"{number} "
+
+    speaks(endless)
+    question = {"id": ID, "messages": [QUESTION], "trigger": "submit-message"}
+    answer = answer_stream(
+        project=gpt.project, user=owner, language_model=gpt, editing=True, rules="", question=question
+    )
+    assert any("text-delta" in piece for piece in answer)
+    answer.close()
+    [record] = UsageRecord.objects.all()
+    assert record.amount > 0
 
 
 def test_a_conversation_belongs_to_one_person(gpt, owner, speaks, ask, client_of):

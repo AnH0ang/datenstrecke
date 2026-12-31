@@ -14,9 +14,11 @@ from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.runtime import InfrastructureError
 from datenstrecke.integrations.store import log_write, store_open
+from datenstrecke.organizations.limits import limits_get
+from datenstrecke.organizations.models import Organization
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.executor import StepResult
-from datenstrecke.runs.models import Approval, CheckResult, NodeExecution
+from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Run
 from datenstrecke.runs.plan import Plan
 from datenstrecke.runs.services.notifications import run_notify
 from datenstrecke.runs.services.pointers import pointer_move
@@ -48,13 +50,35 @@ def fingerprint_lock(*, project: Project, node: str, fingerprint: str, beat: Cal
             cursor.execute("SELECT pg_advisory_unlock(%s)", [key])
 
 
+@transaction.atomic
+def place_take(*, execution: NodeExecution) -> bool:
+    """Whether one more step of an organisation may run now. If so, this one counts from here on."""
+    organization, status = execution.run.project.organization, NodeExecution.Status
+    limit = limits_get(organization=organization).steps
+    if limit is None or execution.status == status.RUNNING:
+        return True
+    # Two workers that ask at once would both see the last free place.
+    Organization.objects.select_for_update().get(id=organization.id)
+    running = NodeExecution.objects.filter(
+        run__project__organization=organization, run__status__in=Run.ACTIVE, status=status.RUNNING
+    )
+    if running.count() >= limit:
+        return False
+    NodeExecution.objects.filter(id=execution.id, status=status.QUEUED).update(status=status.RUNNING)
+    return True
+
+
 def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
-    """Run one step in a subprocess and record what it left. Returns `good`, `failed` or `waiting`.
+    """Run one step in a subprocess and record what it left. Returns `good`, `failed` or `waiting`, or `busy` when its
+    organisation runs as many steps as it may.
 
     Raises only when the infrastructure failed, so Temporal retries only that.
     """
-    execution = NodeExecution.objects.select_related("run__project", "run__created_by").get(run_id=run_id, node=node)
+    known = NodeExecution.objects.select_related("run__project__organization", "run__created_by")
+    execution = known.get(run_id=run_id, node=node)
     run, project = execution.run, execution.run.project
+    if not place_take(execution=execution):
+        return "busy"
     # After an approval the step runs once more: it finds its snapshots, writes what lives outside and publishes.
     resumed = execution.status == NodeExecution.Status.WAITING
     data = {
@@ -64,7 +88,7 @@ def node_execute(*, run_id: str, node: str, beat: Callable[[], None]) -> str:
     }
     model_update(instance=execution, fields=[*data], data=data)
     log = logger.bind(run=run_id, project=project.slug, node=node, attempt=execution.attempts)
-    store, number = store_open(project.slug), execution.attempts * 1_000_000
+    store, number = store_open(project.folder), execution.attempts * 1_000_000
 
     def output(text: str) -> None:
         nonlocal number

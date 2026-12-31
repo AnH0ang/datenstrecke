@@ -26,6 +26,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccountCreateOutput'
           description: ''
+  /account/delete:
+    post:
+      operationId: account_delete
+      description: |-
+        Delete the account of the caller, with everything that says who they are.
+
+        What they have built stays, and says that a deleted account has made it. The commits in the repositories of projects
+        keep their author. It takes a session, because a token must not be able to do that.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeleteInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeleteOutput'
+          description: ''
   /account/password/change:
     post:
       operationId: password_change
@@ -317,8 +343,11 @@ paths:
   /gates/notebook:
     get:
       operationId: gate_notebook
-      description: Caddy asks before each request to a session. The answer names the
-        worker that hosts it.
+      description: |-
+        Caddy asks before each request to a session. The answer names the worker that hosts it.
+
+        At the address of the Studio, the caller is signed in. The domain of the notebooks knows nobody: a request shows the
+        ticket from the Studio there, gets a cookie for this one session, and is sent on without the ticket.
       tags:
       - notebooks
       security:
@@ -330,6 +359,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GateNotebookOutput'
+          description: ''
+  /gates/notebook-domain:
+    get:
+      operationId: gate_notebook_domain
+      description: Caddy asks before it gets a certificate for a name below the domain
+        of the notebooks.
+      parameters:
+      - in: query
+        name: domain
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 253
+        required: true
+      tags:
+      - notebooks
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GateNotebookDomainOutput'
           description: ''
   /gates/temporal:
     get:
@@ -694,6 +748,290 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InvitationAcceptOutput'
+          description: ''
+  /organizations:
+    get:
+      operationId: organization_list
+      description: The organizations that the caller belongs to, or all of them for
+        an administrator of the instance.
+      tags:
+      - organizations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationListOutput'
+          description: ''
+  /organizations/{organization}:
+    get:
+      operationId: organization_get
+      description: 'One organization: its limits, what is used of them, and what the
+        caller may do in it.'
+      parameters:
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationGetOutput'
+          description: ''
+  /organizations/{organization}/delete:
+    post:
+      operationId: organization_delete
+      description: Delete an organization without projects. What it has used stays
+        on record.
+      parameters:
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDeleteOutput'
+          description: ''
+  /organizations/{organization}/limits:
+    post:
+      operationId: organization_limits_set
+      description: |-
+        What the operator allows an organization. Null goes back to the limit of the installation, and what is left out
+        keeps its value.
+      parameters:
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationLimitsSetInputRequest'
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationLimitsSetOutput'
+          description: ''
+  /organizations/{organization}/members:
+    get:
+      operationId: organization_member_list
+      description: The roles that were given in an organization, who can be picked
+        for one, and the roles to choose from.
+      parameters:
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMemberListOutput'
+          description: ''
+  /organizations/{organization}/members/{binding}/delete:
+    post:
+      operationId: organization_member_delete
+      description: Take away a role that was given in an organization, unless nobody
+        would be left to give one.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMemberDeleteOutput'
+          description: ''
+  /organizations/{organization}/members/{binding}/invite:
+    post:
+      operationId: organization_member_invite
+      description: Invite a member who has never signed in once more. A link from
+        before stops working.
+      parameters:
+      - in: path
+        name: binding
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMemberInviteOutput'
+          description: ''
+  /organizations/{organization}/members/create:
+    post:
+      operationId: organization_member_create
+      description: |-
+        Give a person or a group a role in an organization, where it counts in all of its projects. The caller has to
+        hold all of its scopes.
+      parameters:
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationMemberCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMemberCreateOutput'
+          description: ''
+  /organizations/{organization}/update:
+    post:
+      operationId: organization_update
+      description: Rename an organization. The part of its address stays.
+      parameters:
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationUpdateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationUpdateOutput'
+          description: ''
+  /organizations/{organization}/usage:
+    get:
+      operationId: organization_usage_get
+      description: What each project has used in a month, also those that are deleted
+        by now.
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+          minLength: 1
+          pattern: ^20\d\d-(0[1-9]|1[0-2])$
+        description: Such as `2026-12`. The current one by default
+      - in: path
+        name: organization
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationUsageGetOutput'
+          description: ''
+  /organizations/create:
+    post:
+      operationId: organization_create
+      description: Create an organization, such as for a new customer. Its members
+        are added afterwards.
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationCreateInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationCreateOutput'
           description: ''
   /pools:
     get:
@@ -2070,6 +2408,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/EvaluationRowListOutput'
           description: ''
+  /projects/{project}/export:
+    get:
+      operationId: project_export
+      description: |-
+        Everything of a project as a ZIP file: the repository, its files, what each environment holds, the models, and
+        the history. Secrets are left out.
+
+        It takes the scopes to change the project, to read its members, connections and log, and to download the rows of
+        every environment.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /projects/{project}/files:
     get:
       operationId: file_list
@@ -3321,6 +3687,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ModelTreeGetOutput'
           description: ''
+  /projects/{project}/move:
+    post:
+      operationId: project_move
+      description: |-
+        Bring a project into another organization. Its members keep their roles in it. Datasets are shared inside of an
+        organization only, so sharing with its old neighbours ends.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectMoveInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectMoveOutput'
+          description: ''
   /projects/{project}/nodes:
     get:
       operationId: node_list
@@ -3858,6 +4254,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotebookSessionGetOutput'
+          description: ''
+  /projects/{project}/notebooks/sessions/{session}/open:
+    get:
+      operationId: notebook_session_open
+      description: |-
+        The address that opens a running session of the caller in the browser. It can hold a ticket that works for a
+        minute, so it is asked for right before it is used.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notebooks
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookSessionOpenOutput'
           description: ''
   /projects/{project}/notebooks/sessions/{session}/stop:
     post:
@@ -5607,6 +6039,22 @@ components:
       - groups
       - id
       - name
+    AccountDeleteInputRequest:
+      type: object
+      properties:
+        confirm:
+          type: string
+          minLength: 1
+          description: The e-mail address of the account
+      required:
+      - confirm
+    AccountDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
     Action:
       enum:
       - build
@@ -7925,6 +8373,13 @@ components:
       - hash
       - path
     GateMlflowOutput:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+      required:
+      - allowed
+    GateNotebookDomainOutput:
       type: object
       properties:
         allowed:
@@ -11440,6 +11895,13 @@ components:
       - path
       - status
       - url
+    NotebookSessionOpenOutput:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
     NotebookSessionStartInputRequest:
       type: object
       properties:
@@ -11541,6 +12003,492 @@ components:
     NullEnum:
       enum:
       - null
+    OrganizationCreateInputRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 48
+          pattern: ^[a-z][a-z0-9-]*$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - name
+      - slug
+    OrganizationCreateOutput:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - name
+      - slug
+    OrganizationDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    OrganizationGetOutput:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        pools:
+          type: array
+          items:
+            type: string
+          description: The pools that its transforms may name. Empty for every pool
+        limits:
+          allOf:
+          - $ref: '#/components/schemas/OrganizationGetOutputLimits'
+          description: What counts for it. Null is without a limit
+        used:
+          $ref: '#/components/schemas/OrganizationGetOutputUsed'
+        scopes:
+          type: array
+          items:
+            type: string
+      required:
+      - created_at
+      - limits
+      - name
+      - pools
+      - scopes
+      - slug
+      - used
+    OrganizationGetOutputLimits:
+      type: object
+      properties:
+        projects:
+          type: integer
+          nullable: true
+        steps:
+          type: integer
+          nullable: true
+          description: Steps of builds at the same time
+        notebooks:
+          type: integer
+          nullable: true
+          description: Sessions at the same time
+        memory_gb:
+          type: number
+          format: double
+          nullable: true
+          description: For one process
+        cpus:
+          type: integer
+          nullable: true
+          description: For one process
+        step_minutes:
+          type: integer
+          nullable: true
+        storage_gb:
+          type: number
+          format: double
+          nullable: true
+        compute_hours:
+          type: number
+          format: double
+          nullable: true
+          description: In a month
+        model_tokens:
+          type: integer
+          nullable: true
+          description: In a month, of the models that the installation provides
+      required:
+      - compute_hours
+      - cpus
+      - memory_gb
+      - model_tokens
+      - notebooks
+      - projects
+      - step_minutes
+      - steps
+      - storage_gb
+    OrganizationGetOutputUsed:
+      type: object
+      properties:
+        projects:
+          type: integer
+        storage_gb:
+          type: number
+          format: double
+        compute_hours:
+          type: number
+          format: double
+          description: In this month
+        model_tokens:
+          type: integer
+          description: In this month
+      required:
+      - compute_hours
+      - model_tokens
+      - projects
+      - storage_gb
+    OrganizationLimitsSetInputRequest:
+      type: object
+      properties:
+        projects:
+          type: integer
+          minimum: 0
+          nullable: true
+        steps:
+          type: integer
+          minimum: 1
+          nullable: true
+        notebooks:
+          type: integer
+          minimum: 0
+          nullable: true
+        memory_gb:
+          type: number
+          format: double
+          minimum: 0.25
+          nullable: true
+        cpus:
+          type: integer
+          minimum: 1
+          nullable: true
+        step_minutes:
+          type: integer
+          minimum: 1
+          nullable: true
+        storage_gb:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+        compute_hours:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+        model_tokens:
+          type: integer
+          minimum: 0
+          nullable: true
+        pools:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+            pattern: ^[-a-zA-Z0-9_]+$
+    OrganizationLimitsSetOutput:
+      type: object
+      properties:
+        slug:
+          type: string
+      required:
+      - slug
+    OrganizationListOutput:
+      type: object
+      properties:
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationListOutputOrganizations'
+      required:
+      - organizations
+    OrganizationListOutputOrganizations:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        projects:
+          type: integer
+        creates_projects:
+          type: boolean
+          description: Whether the caller can create projects in it
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - creates_projects
+      - name
+      - projects
+      - slug
+    OrganizationMemberCreateInputKindEnum:
+      enum:
+      - person
+      - group
+      type: string
+    OrganizationMemberCreateInputRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/OrganizationMemberCreateInputKindEnum'
+        principal:
+          type: string
+          minLength: 1
+          description: An id, or the e-mail address of a person or the name of a group
+        role:
+          type: string
+          format: uuid
+        environments:
+          allOf:
+          - $ref: '#/components/schemas/EnvironmentsEnum'
+          default: all
+      required:
+      - kind
+      - principal
+      - role
+    OrganizationMemberCreateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        role_id:
+          type: string
+          format: uuid
+        environments:
+          type: string
+        kind:
+          type: string
+        principal_id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
+        created_at:
+          type: string
+          format: date-time
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
+      required:
+      - created_at
+      - email
+      - environments
+      - id
+      - kind
+      - link
+      - mail
+      - name
+      - pending
+      - principal_id
+      - role
+      - role_id
+      - stuck
+    OrganizationMemberDeleteOutput:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+      required:
+      - deleted
+    OrganizationMemberInviteOutput:
+      type: object
+      properties:
+        mail:
+          allOf:
+          - $ref: '#/components/schemas/MailEnum'
+          description: Whether an e-mail told the person
+        link:
+          type: string
+          description: An invitation that no e-mail took along, for an instance:admin,
+            once
+        stuck:
+          type: boolean
+          description: Whether an administrator of the instance has to invite the
+            person
+      required:
+      - link
+      - mail
+      - stuck
+    OrganizationMemberListOutput:
+      type: object
+      properties:
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationMemberListOutputBindings'
+        invitations:
+          type: boolean
+          description: Whether somebody who never signed in can be invited again
+        principals:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationMemberListOutputPrincipals'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationMemberListOutputRoles'
+      required:
+      - bindings
+      - invitations
+      - principals
+      - roles
+    OrganizationMemberListOutputBindings:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+        role_id:
+          type: string
+          format: uuid
+        environments:
+          type: string
+        kind:
+          type: string
+        principal_id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        pending:
+          type: boolean
+          description: A person who has never signed in
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - environments
+      - id
+      - kind
+      - name
+      - pending
+      - principal_id
+      - role
+      - role_id
+    OrganizationMemberListOutputPrincipals:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - id
+      - kind
+      - name
+    OrganizationMemberListOutputRoles:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        preset:
+          type: boolean
+        instance:
+          type: boolean
+      required:
+      - description
+      - id
+      - instance
+      - name
+      - preset
+      - scopes
+    OrganizationUpdateInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - name
+    OrganizationUpdateOutput:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - name
+      - slug
+    OrganizationUsageGetOutput:
+      type: object
+      properties:
+        month:
+          type: string
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationUsageGetOutputProjects'
+      required:
+      - month
+      - projects
+    OrganizationUsageGetOutputProjects:
+      type: object
+      properties:
+        project:
+          type: string
+        step_seconds:
+          type: number
+          format: double
+          description: Steps of builds
+        task_seconds:
+          type: number
+          format: double
+          description: Plans, previews, checks and the like
+        notebook_seconds:
+          type: number
+          format: double
+        tokens:
+          type: integer
+          description: Of all language models
+        stored:
+          type: integer
+          description: The most bytes on a day of the month
+      required:
+      - notebook_seconds
+      - project
+      - step_seconds
+      - stored
+      - task_seconds
+      - tokens
     PackageAction:
       enum:
       - set
@@ -11860,6 +12808,11 @@ components:
           type: string
           format: email
           minLength: 1
+        captcha:
+          type: string
+          default: ''
+          description: The answer of Turnstile, if the session names a key
+          maxLength: 2048
       required:
       - email
     PasswordForgetOutput:
@@ -12438,6 +13391,13 @@ components:
           writeOnly: true
           default: ''
           maxLength: 1000
+        organization:
+          type: string
+          minLength: 1
+          default: ''
+          description: Where it belongs. By default, the first one that lets the caller
+            create it
+          maxLength: 48
       required:
       - slug
     ProjectCreateOutput:
@@ -12552,6 +13512,8 @@ components:
           format: uuid
         slug:
           type: string
+        organization:
+          type: string
         description:
           type: string
         remote_url:
@@ -12581,6 +13543,7 @@ components:
       - id
       - keep_days
       - keep_snapshots
+      - organization
       - remote_error
       - remote_synced_at
       - remote_url
@@ -12623,6 +13586,25 @@ components:
       - id
       - status
       - trigger
+    ProjectMoveInputRequest:
+      type: object
+      properties:
+        organization:
+          type: string
+          minLength: 1
+          maxLength: 48
+      required:
+      - organization
+    ProjectMoveOutput:
+      type: object
+      properties:
+        slug:
+          type: string
+        organization:
+          type: string
+      required:
+      - organization
+      - slug
     ProjectSyncOutput:
       type: object
       properties:
@@ -14614,10 +15596,16 @@ components:
         privacy_policy:
           type: string
           description: The same for their privacy policy
+        captcha_site_key:
+          type: string
+          description: Turnstile shows with it that a person signs up. Empty without
+            a captcha
         instance_scopes:
           type: array
           items:
             type: string
+          description: What the person may do on the instance, and `project:create`
+            if any organization lets them
         password_sign_in:
           type: boolean
         password_reset:
@@ -14635,6 +15623,7 @@ components:
           items:
             $ref: '#/components/schemas/SessionGetOutputProviders'
       required:
+      - captcha_site_key
       - imprint
       - instance_scopes
       - password_reset
@@ -14943,6 +15932,11 @@ components:
           format: email
           minLength: 1
           maxLength: 150
+        captcha:
+          type: string
+          default: ''
+          description: The answer of Turnstile, if the session names a key
+          maxLength: 2048
       required:
       - email
     SignUpBeginOutput:

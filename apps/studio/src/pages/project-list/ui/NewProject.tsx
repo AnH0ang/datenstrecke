@@ -1,11 +1,18 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { FileIcon, FlaskConicalIcon, GitBranchIcon, type LucideIcon } from "lucide-react";
 
-import { branchCreate, errorText, projectCreateMutation, projectListQueryKey, type Template } from "@/shared/api";
+import {
+  branchCreate,
+  errorText,
+  organizationListOptions,
+  projectCreateMutation,
+  projectListQueryKey,
+  type Template,
+} from "@/shared/api";
 import { every, Form, key as projectKey, required, url, useAppForm } from "@/shared/form";
 import { Button } from "@datenstrecke/ui/components/button";
 import {
@@ -48,6 +55,8 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void; start?: Way
 export function NewProject({ open, onOpenChange, start = "git" }: Props) {
   const client = useQueryClient();
   const navigate = useNavigate();
+  const { data } = useQuery(organizationListOptions());
+  const places = data?.organizations.filter((item) => item.creates_projects) ?? [];
   const create = useMutation({
     ...projectCreateMutation(),
     onSuccess: async (project) => {
@@ -71,11 +80,14 @@ export function NewProject({ open, onOpenChange, start = "git" }: Props) {
       description: "",
       url: "",
       token: "",
+      organization: "",
     },
-    onSubmit: ({ value: { way, example, slug, description, url: remote, token } }) =>
+    onSubmit: ({ value: { way, example, slug, description, url: remote, token, organization } }) =>
       create.mutate({
         body: {
           slug,
+          // The server would take the first one by age, and the field shows the first one by name.
+          organization: organization || (places[0]?.slug ?? ""),
           description,
           ...(way === "git"
             ? { remote_url: remote, remote_token: token }
@@ -204,6 +216,18 @@ export function NewProject({ open, onOpenChange, start = "git" }: Props) {
                 )
               }
             </form.Subscribe>
+            {places.length > 1 && (
+              <form.AppField name="organization">
+                {(field) => (
+                  <field.SelectField
+                    id="organization"
+                    label={t`Organization`}
+                    fallback={places[0]?.slug}
+                    options={places.map((item) => ({ value: item.slug, label: item.name }))}
+                  />
+                )}
+              </form.AppField>
+            )}
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

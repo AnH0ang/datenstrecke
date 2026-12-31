@@ -5,8 +5,9 @@ from django.conf import settings
 from datenstrecke.snapshots.store import Store
 
 
-def store_open(slug: str) -> Store:
-    return Store(settings.DATENSTRECKE_STORE, slug)
+def store_open(folder: str) -> Store:
+    """The snapshots of a project, by the folder of the project."""
+    return Store(settings.DATENSTRECKE_STORE, folder)
 
 
 def preview_path(store: Store, name: str) -> str:

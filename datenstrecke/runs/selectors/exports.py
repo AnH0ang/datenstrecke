@@ -47,7 +47,7 @@ def snapshot_export(
             code="no_snapshot",
             values={"node": node, "environment": environment},
         )
-    store, manifest = store_open(project.slug), Manifest.model_validate(snapshot.manifest)
+    store, manifest = store_open(project.folder), Manifest.model_validate(snapshot.manifest)
     return rows_export(store=store, path=store.rows_path(manifest), name=node, ending=ending)
 
 

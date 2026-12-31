@@ -25,7 +25,7 @@ spec:
         {{- include "datenstrecke.migrated" . | nindent 8 }}
       containers:
         - name: api
-          {{- include "datenstrecke.server" . | nindent 10 }}
+          {{- include "datenstrecke.server" (merge (dict "signIn" true) .) | nindent 10 }}
           ports:
             - name: http
               containerPort: 8000

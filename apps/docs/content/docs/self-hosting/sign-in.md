@@ -149,11 +149,11 @@ DATENSTRECKE_SIGN_UP=false
 
 ## Decide who can create projects
 
-Where the sign-up is open, whoever makes an account gets the role `project-creator` on the instance. They can look around in a [demo project](../examples.md#look-around-in-the-demo-project) or start one of their own, and see no project of anybody else.
+Where the sign-up is open, whoever makes an account gets the role `organization-member` in the first [organization](../manage/organizations.md), or an organization of their own with `DATENSTRECKE_SIGN_UP_ORGANIZATIONS=true`. They can look around in a [demo project](../examples.md#look-around-in-the-demo-project) or start one of their own, and see no project of anybody else.
 
 :::warning
 
-Whoever creates a project is its administrator and can write Python code. It runs on your workers and can open whatever they can reach, such as the snapshots of other projects. So open the sign-up only where you would give such an account to everybody who can reach the server.
+Whoever creates a project is its administrator and can write Python code, which runs on your workers. Before you open the sign-up to strangers, follow [Host several customers](several-customers.md).
 
 :::
 
@@ -169,7 +169,7 @@ These people don't get the role by themselves:
 - Those who were added or invited, because whoever did that chose their role
 - Those who come through your identity provider while the sign-up is closed
 
-To give it to them, add the role `project-creator` to the person, or to a group of your identity provider, on the **Access** page. To take it away from somebody, remove it there. See [Instance access](access.md).
+To give it to them, add the role `organization-member` to the person, or to a group of your identity provider, on the page of the [organization](../manage/organizations.md#give-somebody-a-role-in-the-organization). To take it away from somebody, remove it there.
 
 ## The first administrator
 

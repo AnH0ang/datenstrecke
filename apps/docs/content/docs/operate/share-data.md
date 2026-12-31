@@ -41,7 +41,7 @@ So the project that owns the data decides, and nobody else:
 
 :::warning[Flows can open files on their worker]
 
-These rules hold for the Studio, the API, and the names in flow files. Python and SQL in a flow can also open files that their worker can reach, and the snapshots of other projects are among them. Give projects that must not trust each other an installation of their own, each on its own server. [Pools](../self-hosting/pools.md) don't keep them apart.
+These rules hold for the Studio, the API, and the names in flow files. If the installation runs the code of projects in a [jail](../self-hosting/several-customers.md#run-project-code-in-a-jail), Python and SQL in a flow see only the files of their own project and the snapshots that are shared with it. Without the jail, they can open every file that their worker can reach, and the snapshots of other projects are among them.
 
 :::
 

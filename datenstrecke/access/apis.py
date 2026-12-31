@@ -53,7 +53,7 @@ class RoleListApi(BaseApi):
         )
 
     def get(self, request: Request) -> Response:
-        data = self.OutputSerializer({"roles": role_list(instance=True), "scopes": scope_list()}).data
+        data = self.OutputSerializer({"roles": role_list(level="instance"), "scopes": scope_list()}).data
         return Response(data)
 
 
@@ -305,7 +305,7 @@ class InstanceMemberListApi(BaseApi):
             "bindings": binding_list(project=None),
             "invitations": invitations_open(),
             "principals": principal_list(project=None, user=request.user, token=request.auth),
-            "roles": role_list(instance=True),
+            "roles": role_list(level="instance"),
         }
         data = self.OutputSerializer(values).data
         return Response(data)
@@ -365,7 +365,7 @@ class InstanceMemberInviteApi(BaseApi):
         stuck = serializers.BooleanField(help_text="Whether an administrator of the instance has to invite the person")
 
     def post(self, request: Request, binding: str) -> Response:
-        found = get_object(RoleBinding, id=binding, project=None)
+        found = get_object(RoleBinding, id=binding, project=None, organization=None)
         welcome = member_invite(binding=found, actor=request.user, token=request.auth)
         self.audit_target = welcome.summary
         data = self.OutputSerializer(welcome).data
@@ -381,7 +381,7 @@ class InstanceMemberDeleteApi(BaseApi):
         deleted = serializers.BooleanField()
 
     def post(self, request: Request, binding: str) -> Response:
-        binding_delete(binding=get_object(RoleBinding, id=binding, project=None))
+        binding_delete(binding=get_object(RoleBinding, id=binding, project=None, organization=None))
         data = self.OutputSerializer({"deleted": True}).data
         return Response(data)
 

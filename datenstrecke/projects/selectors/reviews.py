@@ -46,7 +46,7 @@ def author_is(*, user: User, authors: list[str]) -> bool:
 
 
 def branch_review_get(*, project: Project, branch: str, commit: str) -> BranchReview:
-    commits = repositories.commit_list_ahead(project.slug, commit)
+    commits = repositories.commit_list_ahead(project.folder, commit)
     authors = sorted({address.lower() for item in commits for address in (item.email, item.committer)})
     nameless = any(item.committer == repositories.NOBODY for item in commits)
     approvals = BranchApproval.objects.filter(project=project, branch=branch).select_related("reviewer")

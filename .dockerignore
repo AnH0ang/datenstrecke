@@ -19,3 +19,4 @@ packages/*/generated
 **/.tanstack
 static
 test-results
+backup

@@ -13,9 +13,11 @@ x-server: &server
     MLFLOW_DISABLE_AGENT_HINT: "1"
     DATENSTRECKE_HOST: localhost
     DATENSTRECKE_STUDIO_URL: http://localhost:${E2E_PORT:-8090}
+    DATENSTRECKE_NOTEBOOK_HOST: localhost:${E2E_PORT:-8090}
     DATENSTRECKE_RELEASE_CHECK: "false"           # tests ask nobody outside
     DATENSTRECKE_SECURE_COOKIES: "false"          # plain HTTP
     DATENSTRECKE_STORE: /var/lib/datenstrecke/store
+    DATENSTRECKE_SANDBOX: "on"                    # the tests also show that everything works in the jail
     DATENSTRECKE_PASSWORD_SIGN_IN: "true"
     DATENSTRECKE_ADMIN_EMAIL: admin@example.com   # as in e2e/api.py
     DATENSTRECKE_ADMIN_PASSWORD: only-for-e2e
@@ -29,11 +31,15 @@ services:
       - "127.0.0.1:${E2E_PORT:-8090}:80"
     environment:
       DATENSTRECKE_HOST: ":80"
+      DATENSTRECKE_NOTEBOOK_SITE: http://*.localhost
 
   api:
     image: ${COMPOSE_PROJECT_NAME}-server
     build: .
-    environment: *environment
+    environment:
+      <<: *environment
+      # e2e/studio/test_assistant.py connects a language model at an address where nobody answers.
+      DATENSTRECKE_REACHABLE_NETWORKS: 127.0.0.0/8,::1
 
   # Where e2e/api.py reads the mails that people get.
   mail:

@@ -39,7 +39,7 @@ def branch_publish(*, project: Project, branch: str, build: bool, actor: User, u
     `unreviewed` goes on without the approval that the project or a certified dataset asks for. The caller checks who
     may do that.
     """
-    current = next((item for item in repositories.branch_list(project.slug) if item.name == branch), None)
+    current = next((item for item in repositories.branch_list(project.folder) if item.name == branch), None)
     if current is None or branch == MAIN:
         raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
     if current.behind:

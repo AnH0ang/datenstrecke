@@ -6,6 +6,7 @@ from django.urls import reverse
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Snapshot
 from datenstrecke.runs.tests.utils import build, statuses
 from datenstrecke.users.tests.factories import UserFactory
@@ -30,7 +31,7 @@ def test_a_trained_model_answers_every_question(shop, owner, inline, client_of):
     rows.write_parquet(shop.data_folder / "files/people.parquet")
     file = FileWrite(path="flows/model.yaml", content=FLOW, base_hash=None)
     commit_create(project=shop, branch="work", message="Add a model", files=[file], actor=owner)
-    assert repositories.file_read("shop", "work", "flows/model.yaml")
+    assert repositories.file_read(folder_of("shop"), "work", "flows/model.yaml")
     assert statuses(build(shop, owner, inline, targets=["m"])) == {"people": "inlined", "fit": "built"}
 
     client = client_of(owner)

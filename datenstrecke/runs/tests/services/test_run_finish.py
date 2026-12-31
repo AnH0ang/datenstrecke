@@ -5,6 +5,7 @@ import pytest
 from datenstrecke.connections.services import channel_set
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import CheckResult, Run
 from datenstrecke.runs.services import notifications, runs
 from datenstrecke.runs.tests.factories import CheckResultFactory, RunFactory
@@ -22,7 +23,7 @@ def sent(shop, monkeypatch):
 
 @pytest.fixture
 def run(shop, sent):
-    commit = repositories.commit_get("shop", "main").id
+    commit = repositories.commit_get(folder_of("shop"), "main").id
     return RunFactory(project=shop, environment="prod", commit=commit, status=Run.Status.RUNNING)
 
 

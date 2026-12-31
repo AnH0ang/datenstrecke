@@ -6,8 +6,13 @@ import { BookOpenIcon, CircleStopIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
-import { errorText, notebookSessionGetOptions, notebookSessionStopMutation } from "@/shared/api";
-import { EmptyState, ErrorState, Page, StatusBadge } from "@/shared/kit";
+import {
+  errorText,
+  notebookSessionGetOptions,
+  notebookSessionOpenOptions,
+  notebookSessionStopMutation,
+} from "@/shared/api";
+import { EmptyState, ErrorState, Loaded, Page, StatusBadge } from "@/shared/kit";
 import { Button } from "@datenstrecke/ui/components/button";
 import { Spinner } from "@datenstrecke/ui/components/spinner";
 import { HeaderActions } from "@/widgets/app-shell";
@@ -23,6 +28,13 @@ export function NotebookDetailPage() {
     ...options,
     refetchInterval: ({ state }) =>
       state.data?.status === "starting" || stopping ? 1000 : state.data?.status === "running" ? 5000 : false,
+  });
+  // The address can hold a ticket for a minute, so it is asked for once, right before the frame opens it.
+  const place = useQuery({
+    ...notebookSessionOpenOptions({ path: { project, session }, query }),
+    enabled: data?.status === "running",
+    staleTime: Infinity,
+    gcTime: 0,
   });
   const back = (
     <Button asChild variant="outline">
@@ -80,12 +92,16 @@ export function NotebookDetailPage() {
           <CircleStopIcon /> <Trans>Stop session</Trans>
         </Button>
       </HeaderActions>
-      <iframe
-        src={data.url}
-        title={data.path}
-        className="block h-full w-full border-0 bg-background"
-        allow="clipboard-read; clipboard-write"
-      />
+      <Loaded query={place}>
+        {({ url }) => (
+          <iframe
+            src={url}
+            title={data.path}
+            className="block h-full w-full border-0 bg-background"
+            allow="clipboard-read; clipboard-write"
+          />
+        )}
+      </Loaded>
     </>
   );
 }

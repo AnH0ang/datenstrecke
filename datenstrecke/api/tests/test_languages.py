@@ -76,7 +76,7 @@ def test_an_error_is_stored_in_english_whoever_caused_it():
 
 
 def test_values_stand_in_a_translated_error(client_of, owner, shop):
-    branch_create(shop.slug, "twice", "main")
+    branch_create(shop.folder, "twice", "main")
     address = reverse("api:projects:branch-create", args=[shop.slug])
     answer = client_of(owner).post(address, {"name": "twice"}, format="json", headers={"accept-language": "de"})
     assert answer.json()["errors"][0]["detail"] == "Den Branch twice gibt es schon"

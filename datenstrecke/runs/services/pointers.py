@@ -31,7 +31,9 @@ def pointer_move(*, project: Project, environment: str, snapshot: Snapshot, acto
     if snapshot.kind == Snapshot.Kind.MODEL:
         version = snapshot.manifest["model"]["version"]
         transaction.on_commit(
-            lambda: model_alias_set(project=project.slug, node=snapshot.node, environment=environment, version=version)
+            lambda: model_alias_set(
+                workspace=project.folder, node=snapshot.node, environment=environment, version=version
+            )
         )
     return pointer
 

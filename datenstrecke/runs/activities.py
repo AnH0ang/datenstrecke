@@ -4,6 +4,7 @@ from datetime import datetime
 from temporalio import activity
 from temporalio.exceptions import CancelledError
 
+from datenstrecke.organizations.services import usage
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.services import approvals, lateness, nodes, runs, snapshots, triggers, watches
 from datenstrecke.runs.services.runs import Step
@@ -69,6 +70,7 @@ def lateness_check() -> None:
 
 @activity.defn
 def snapshots_collect() -> int:
+    usage.storage_measure()
     return sum(snapshots.snapshots_collect(project=project) for project in Project.objects.all())
 
 

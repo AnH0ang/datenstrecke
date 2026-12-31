@@ -69,9 +69,9 @@ class Entry:
 
 
 @lru_cache(maxsize=512)
-def catalog_get(slug: str, commit: str) -> tuple[Entry, ...]:
+def catalog_get(slug: str, folder: str, commit: str) -> tuple[Entry, ...]:
     """The entries of a commit. A commit never changes, so its files are parsed once."""
-    definition = project_load(repositories.files_read(slug, commit))
+    definition = project_load(repositories.files_read(folder, commit))
     entries = []
     for file, document in definition.documents.items():
         if file.startswith("flows/"):
@@ -108,7 +108,7 @@ def catalog_list(*, user: User, token: Token | None = None) -> list[Entry]:
     entries = [
         entry
         for project in projects
-        for entry in catalog_get(project.slug, repositories.commit_get(project.slug, MAIN).id)
+        for entry in catalog_get(project.slug, project.folder, repositories.commit_get(project.folder, MAIN).id)
     ]
     datasets = {(entry.project, entry.name): entry for entry in entries if entry.kind in ("table", "evaluation")}
     known = {(entry.project, entry.dataset, entry.name) for entry in entries if entry.kind == "column"}

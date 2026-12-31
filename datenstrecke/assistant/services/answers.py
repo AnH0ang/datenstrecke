@@ -15,6 +15,9 @@ from datenstrecke.assistant.selectors import provider_get
 from datenstrecke.assistant.services.conversations import title_of
 from datenstrecke.assistant.tools import TOOLS
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.organizations.models import UsageRecord
+from datenstrecke.organizations.services.limits import limit_tokens_check
+from datenstrecke.organizations.services.usage import usage_add
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
@@ -42,9 +45,10 @@ def answer_stream(
     answer that calls tools ends there. The Studio runs them and asks again with the results. `rules` are the ones of
     the project. They change what the model is told, and never which tools it gets.
     """
-    from pydantic_ai import UsageLimits
+    from pydantic_ai import RunUsage, UsageLimits
 
     from datenstrecke.assistant.adapter import StudioAdapter
+    from datenstrecke.assistant.meter import MeteredModel
     from datenstrecke.assistant.store import DatabaseStore
 
     provider = provider_get(type=language_model.type, config=language_model.config, secrets=language_model.secrets)
@@ -56,12 +60,19 @@ def answer_stream(
     if not language_model.sees_rows and held.exists():
         message = _("This chat can hold rows, which {name} may not see. Start a new chat")
         raise ApplicationError(message, code="rows_in_conversation", values={"name": language_model.name})
-    relay = Relay()
+    if language_model.provided:
+        limit_tokens_check(organization=project.organization)
+    relay, spent = Relay(), RunUsage()
 
     async def pieces() -> AsyncIterator[str]:
-        async with provider.connect() as model:
+        async with provider.connect(provided=language_model.provided) as model:
             adapter = StudioAdapter(
-                agent=agent_build(model=model, editing=editing, sees_rows=language_model.sees_rows, rules=rules),
+                agent=agent_build(
+                    model=MeteredModel(model, spent),
+                    editing=editing,
+                    sees_rows=language_model.sees_rows,
+                    rules=rules,
+                ),
                 run_input=run_input,
                 sdk_version=7,
                 # Nobody can attach files, so nobody can make the server fetch one either.
@@ -88,6 +99,15 @@ def answer_stream(
             yield from relay.read(pieces())
         finally:
             SEATS.release()
+            # Here, a reader that went away has paid for what it got as well.
+            if spent.total_tokens:
+                usage_add(
+                    project=project,
+                    kind=UsageRecord.Kind.TOKENS,
+                    detail=language_model.name,
+                    amount=spent.total_tokens,
+                    metered=language_model.provided,
+                )
 
     logger.info("assistant answers", project=project.slug, language_model=language_model.name, editing=editing)
     return seated()

@@ -4,6 +4,7 @@
   "pages": [
     "connections",
     "members",
+    "organizations",
     "account",
     "tokens",
     "audit-log",

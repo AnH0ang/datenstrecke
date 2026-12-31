@@ -1,4 +1,15 @@
-export { type Check, duration, email, every, identifier, key, required, url, wholeNumber } from "./checks";
+export {
+  type Check,
+  duration,
+  email,
+  every,
+  identifier,
+  key,
+  organizationKey,
+  required,
+  url,
+  wholeNumber,
+} from "./checks";
 export { Form } from "./Form";
 export { NameDialog } from "./NameDialog";
 export { useAppForm, withForm } from "./use-app-form";

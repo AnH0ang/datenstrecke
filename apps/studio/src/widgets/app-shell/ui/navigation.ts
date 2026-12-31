@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   BookOpenTextIcon,
   BoxesIcon,
+  Building2Icon,
   BrainCircuitIcon,
   CalendarClockIcon,
   CircleCheckBigIcon,
@@ -128,6 +129,13 @@ export const INSTANCE: Group[] = [
     entries: [
       { title: t`Projects`, to: "/", docs: "quickstart", icon: FolderKanbanIcon, exact: true },
       { title: t`Inbox`, to: "/inbox", docs: "operate/approvals", icon: InboxIcon },
+      {
+        title: t`Organizations`,
+        to: "/organizations",
+        docs: "manage/organizations",
+        icon: Building2Icon,
+        keywords: ["team", "company", "usage", "limits", "members"],
+      },
     ],
   },
   {

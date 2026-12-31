@@ -12,9 +12,9 @@ logger = structlog.get_logger(__name__)
 
 def branch_approve(*, project: Project, branch: str, commit: str, comment: str, actor: User) -> BranchApproval:
     """Say that a branch may be published as it is at a commit, which is the one that the reviewer has looked at."""
-    if branch == MAIN or not repositories.branch_exists(project.slug, branch):
+    if branch == MAIN or not repositories.branch_exists(project.folder, branch):
         raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
-    if commit != repositories.commit_get(project.slug, branch).id:
+    if commit != repositories.commit_get(project.folder, branch).id:
         raise ApplicationError(
             _("{branch} has a newer commit. Look at it first"), code="stale_branch", values={"branch": branch}
         )

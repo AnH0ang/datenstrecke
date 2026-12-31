@@ -55,7 +55,7 @@ def start(inline, shop, owner, client_of, settings, monkeypatch):
         async def start_workflow(self, input):
             return None
 
-    def workflow_start(name, *args, id, pool="default"):
+    def workflow_start(name, *args, id, pool="default", **_):
         outbound = telemetry.StartTracing().intercept_client(Nowhere())
         temporal.waited(outbound.start_workflow(SimpleNamespace(workflow=name, id=id)))
 

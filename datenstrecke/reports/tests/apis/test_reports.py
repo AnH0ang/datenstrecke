@@ -4,6 +4,7 @@ from django.urls import reverse
 from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.tests.utils import build
 from datenstrecke.users.tests.factories import UserFactory
 
@@ -36,7 +37,7 @@ items:
 
 
 def write(branch, text, file="reports/sales.yaml"):
-    repositories.commit_write("shop", branch, {file: text}, "Write a report", "Olga", "owner@example.com")
+    repositories.commit_write(folder_of("shop"), branch, {file: text}, "Write a report", "Olga", "owner@example.com")
 
 
 @pytest.fixture

@@ -38,7 +38,7 @@ Three places hold the data of projects:
 
 - **The git repositories.** Each project is a repository on the `repos` volume. Every save in the Studio and every `datenstrecke push` is a commit there.
 - **The snapshot store.** Each snapshot is a folder with Parquet files and a manifest, on a volume or in a bucket.
-- **The data folder.** Uploaded files and the folders of `local` connections, one folder per project.
+- **The data folder.** Uploaded files and the folders of `local` connections, one folder per project, named by its ID.
 
 ## The engine and the server
 
@@ -53,7 +53,7 @@ Because both use the same engine, a build on a laptop and a build on the server 
 1. The API records a run and starts a workflow in Temporal.
 1. A worker plans the run: it loads the project at the commit of the run, computes the fingerprint of each step, and compares it with the snapshots that exist. A step is a transform with the datasets that it writes, or the read of a dataset from its connection.
 1. For each step that must run, Temporal gives a task to a worker of the pool that the transform names. Steps that don't depend on each other run at the same time.
-1. The worker runs the step in a subprocess, in the Python environment that the lockfile of the project describes. It writes the snapshots to the store and runs the checks of the datasets.
+1. The worker runs the step in a process of its own, inside of a [jail](#the-jail) and in the Python environment that the lockfile of the project describes. It writes the snapshots to the store and runs the checks of the datasets.
 1. If the checks pass, the worker writes the datasets that live in a connection there, and the pointers of the environment move to the new snapshots.
 1. If a dataset waits for an approval, the workflow waits with it, for as long as it takes.
 
@@ -61,7 +61,7 @@ If a worker stops in the middle of a step, Temporal gives the task to another wo
 
 ## Python environments
 
-A worker installs the environment of a project from its `uv.lock` the first time that it needs it, and keeps it in a cache.
+A worker installs the environment of a project from its `uv.lock` the first time that it needs it, and keeps it in a cache. The projects of one organization share theirs. Building a package runs its code, so no organization gets what another one has built.
 The first task of a project after a change to the lockfile therefore takes longer.
 Once a day, it deletes the environments that no branch has any more and that nothing has used for a week. If one is needed again, it's installed again.
 Versions are never resolved for a build, so every worker and every laptop runs a transform with the same packages.
@@ -73,7 +73,12 @@ A worker resolves versions only when somebody [changes the packages of a project
 
 A pool is a named group of workers.
 Every installation has two: `default` for the steps of builds, and `interactive` for previews, checks, questions about a model, and notebook sessions, so that a long build doesn't block the Studio.
-To add capacity, add workers or pools. Pools don't isolate projects from each other. See [Pools](pools.md).
+To add capacity, add workers or pools. See [Pools](pools.md).
+Whoever waits for a worker comes up in turns, one for each [organization](../manage/organizations.md).
+
+## The jail
+
+A worker holds the secrets of the server, because it writes to the database and opens connections. The code of a project doesn't run as a part of it, but in a jail that nsjail makes for each step, preview, and notebook. The jail has a file system, a network, and processes of its own, and is gone when the code has ended. See [Host several customers](several-customers.md#run-project-code-in-a-jail).
 
 ## Related pages
 

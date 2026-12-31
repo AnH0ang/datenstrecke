@@ -8,7 +8,7 @@ from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.reviews import branch_approve
-from datenstrecke.projects.tests.utils import rules_set
+from datenstrecke.projects.tests.utils import folder_of, rules_set
 from datenstrecke.runs.models import Approval
 from datenstrecke.runs.selectors.approvals import approval_refusal
 from datenstrecke.runs.selectors.inbox import inbox_list
@@ -30,10 +30,10 @@ def test_a_publish_waits_for_somebody_else(shop, owner, inline):
     with pytest.raises(ApplicationError, match="work needs the approval of somebody") as refused:
         branch_publish(project=shop, branch="work", build=False, actor=owner)
     assert refused.value.code == "review_missing"
-    commit = repositories.commit_get("shop", "work").id
+    commit = repositories.commit_get(folder_of("shop"), "work").id
     branch_approve(project=shop, branch="work", commit=commit, comment="", actor=UserFactory())
     branch_publish(project=shop, branch="work", build=False, actor=owner)
-    assert "MAX(amount)" in repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    assert "MAX(amount)" in repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
 
 
 def test_nobody_is_a_second_person_with_a_token_of_their_own(shop, owner, inline, client_of):
@@ -45,7 +45,7 @@ def test_nobody_is_a_second_person_with_a_token_of_their_own(shop, owner, inline
     BindingFactory(user_id=account, project=shop, role_name="developer")
     address = reverse("api:authentication:service-token-create", args=[*names, account])
     made = session.post(address, {"name": "ci", "scopes": ["flow:write"]}, format="json").json()
-    text, base = repositories.file_read("shop", "work", "flows/main.yaml")
+    text, base = repositories.file_read(folder_of("shop"), "work", "flows/main.yaml")
     file = {"path": "flows/main.yaml", "content": text.replace("SUM(amount)", "MAX(amount)"), "base_hash": base}
     robot = APIClient(headers={"Authorization": f"Bearer {made['secret']}"})
     address = reverse("api:projects:commit-create", args=names)
@@ -53,7 +53,7 @@ def test_nobody_is_a_second_person_with_a_token_of_their_own(shop, owner, inline
     address = reverse("api:authentication:service-token-revoke", args=[*names, made["token"]["id"]])
     assert session.post(address).status_code == 200
 
-    body = {"branch": "work", "commit": repositories.commit_get("shop", "work").id}
+    body = {"branch": "work", "commit": repositories.commit_get(folder_of("shop"), "work").id}
     refused = session.post(reverse("api:projects:branch-approve", args=names), body, format="json")
     assert refused.json()["errors"][0]["code"] == "own_branch"
     refused = session.post(reverse("api:runs:branch-publish", args=names), {"branch": "work"}, format="json")
@@ -78,8 +78,8 @@ def test_a_commit_that_comes_during_the_checks_is_not_published(shop, owner, inl
 
     monkeypatch.setattr(publishing, "task_run", slow)
     branch_publish(project=shop, branch="work", build=False, actor=owner)
-    assert "MAX(amount)" in repositories.file_read("shop", "main", "flows/main.yaml")[0]
-    assert "MIN(amount)" in repositories.file_read("shop", "work", "flows/main.yaml")[0]
+    assert "MAX(amount)" in repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
+    assert "MIN(amount)" in repositories.file_read(folder_of("shop"), "work", "flows/main.yaml")[0]
 
 
 def test_only_an_administrator_of_the_instance_goes_on_without_a_review(shop, owner, inline, client_of):
@@ -103,7 +103,7 @@ def test_an_approval_of_a_branch_is_in_the_audit_log(shop, owner, client_of):
     edit(shop, owner, "SUM(amount)", "MAX(amount)")
     reviewer = UserFactory(first_name="Pat", last_name="")
     BindingFactory(user=reviewer, role_name="operator", project=shop)
-    client, commit = client_of(reviewer), repositories.commit_get("shop", "work").id
+    client, commit = client_of(reviewer), repositories.commit_get(folder_of("shop"), "work").id
     query = reverse("api:projects:change-get", args=["shop"], query={"branch": "work"})
     before = client.get(query).json()["review"]
     assert (before["required"], before["missing"], before["authors"]) == (True, True, ["owner@example.com"])
@@ -172,9 +172,9 @@ def test_a_branch_has_no_rule_of_its_own_for_approvals(shop, owner, inline):
 def test_a_run_that_an_event_started_belongs_to_nobody(shop, owner, inline):
     rules_set(shop, "approval: true")
     manifest_add("triggers:\n  upload: {webhook: true, build: [totals]}\n")
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     files = {"flows/main.yaml": flow.replace("- unique: [kind]", "- approval: prod")}
-    repositories.commit_write("shop", "main", files, "Ask", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", files, "Ask", "Olga", "")
     called = trigger_start(project=shop, name="upload")
     assert inline(str(called.id)) == "waiting"
     assert not approval_refusal(run=called, user=owner)

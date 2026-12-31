@@ -8,6 +8,7 @@ from datenstrecke.connections.services import channel_set
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.factories import ProjectFactory
+from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Alert, Approval, NodeExecution, Pointer, Run, TriggerState
 from datenstrecke.runs.services import notifications, runs
 from datenstrecke.runs.services.lateness import lateness_check
@@ -61,7 +62,7 @@ def check(shop, schedules, monkeypatch):
 
 def started(project, minutes, status=Run.Status.RUNNING, environment="prod", **values):
     """A run whose one step has taken this long at `NOW`."""
-    commit = repositories.commit_get("shop", "main").id
+    commit = repositories.commit_get(folder_of("shop"), "main").id
     begun = NOW - minutes * MINUTE
     done = {"finished_at": NOW} if status == Run.Status.SUCCEEDED else {}
     run = RunFactory(
@@ -191,9 +192,9 @@ notify:
 @pytest.fixture
 def watch(shop, monkeypatch):
     """`totals` may get 26 hours old. Looks at a time, and gives the messages that this caused."""
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     promised = flow.replace("  totals:\n", "  totals:\n    owner: Sales team\n    max_age: 26h\n")
-    repositories.commit_write("shop", "main", {"flows/main.yaml": promised}, "Promise", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", {"flows/main.yaml": promised}, "Promise", "Olga", "")
     manifest_add(FRESHNESS)
     channel_set(project=shop, name="team", kind="email", target="team@example.com", url="")
     sent = []
@@ -249,9 +250,9 @@ def test_the_age_of_a_branch_and_of_what_was_never_built_is_nobodys_business(sho
 def test_a_promise_that_is_gone_ends_quietly(shop, watch):
     built(shop, NOW)
     assert len(watch(NOW + timedelta(days=9))) == 1
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     without = {"flows/main.yaml": flow.replace("    max_age: 26h\n", "")}
-    repositories.commit_write("shop", "main", without, "Promise nothing", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", without, "Promise nothing", "Olga", "")
     assert watch(NOW + timedelta(days=9)) == []
     assert not Alert.objects.exists()
 
@@ -273,9 +274,9 @@ def test_the_message_says_why_nothing_newer_came(shop, watch, status, reason):
 
 
 def test_a_rule_from_before_hears_nothing_about_ages(shop, check):
-    flow = repositories.file_read("shop", "main", "flows/main.yaml")[0]
+    flow = repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     promised = {"flows/main.yaml": flow.replace("  totals:\n", "  totals:\n    max_age: 1h\n")}
-    repositories.commit_write("shop", "main", promised, "Promise", "Olga", "")
+    repositories.commit_write(folder_of("shop"), "main", promised, "Promise", "Olga", "")
     built(shop, NOW)
     assert check(NOW + 2 * 60 * MINUTE) == []
     assert not Alert.objects.exists()

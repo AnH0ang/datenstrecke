@@ -70,10 +70,17 @@ def test_a_token_gives_no_more_than_it_holds(shop, owner, scopes, role, error):
 
 
 def test_a_role_of_the_instance_stays_off_projects(shop, owner):
-    role = Role.objects.get(name="project-creator")
-    with pytest.raises(ApplicationError, match="is a role of the instance"):
-        binding_set(role=role, project=shop, environments="all", actor=owner, user=UserFactory())
+    role = Role.objects.get(name="instance-admin")
+    for place in ({"project": shop}, {"project": None, "organization": shop.organization}):
+        with pytest.raises(ApplicationError, match="is a role of the instance"):
+            binding_set(role=role, **place, environments="all", actor=owner, user=UserFactory())
     assert binding_set(role=role, project=None, environments="all", actor=owner, user=UserFactory()).project is None
+
+
+def test_a_role_of_an_organization_stays_off_projects(shop, owner):
+    role = Role.objects.get(name="organization-member")
+    with pytest.raises(ApplicationError, match="is a role of an organization"):
+        binding_set(role=role, project=shop, environments="all", actor=owner, user=UserFactory())
 
 
 def test_a_service_account_stays_in_its_project(shop, owner):

@@ -7,6 +7,7 @@ import pytest
 from datenstrecke.integrations import temporal
 from datenstrecke.packages.services import package_change_execute
 from datenstrecke.projects import repositories
+from datenstrecke.projects.tests.utils import folder_of
 
 MANIFEST = """\
 [project]
@@ -55,7 +56,7 @@ def packed(shop, index, settings, tmp_path):
     """The shop with the dependencies of a tiny index, not locked yet."""
     settings.ENVIRONMENTS_DIR = tmp_path / "environments"
     files = {"pyproject.toml": MANIFEST.format(index=index), "uv.lock": None}
-    repositories.commit_write("shop", "work", files, "Use the index", "Olga", "owner@example.com")
+    repositories.commit_write(folder_of("shop"), "work", files, "Use the index", "Olga", "owner@example.com")
     return shop
 
 

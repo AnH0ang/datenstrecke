@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:14+0000\n"
+"POT-Creation-Date: 2026-12-31 14:27+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -126,6 +126,14 @@ msgid "Create projects"
 msgstr "Projekte anlegen"
 
 #: datenstrecke/access/scopes.py
+msgid "See an organization, its members and what it uses"
+msgstr "Eine Organisation, ihre Mitglieder und ihren Verbrauch sehen"
+
+#: datenstrecke/access/scopes.py
+msgid "Rename an organization and change its members"
+msgstr "Eine Organisation umbenennen und ihre Mitglieder ändern"
+
+#: datenstrecke/access/scopes.py
 msgid "Create and change custom roles"
 msgstr "Eigene Rollen anlegen und ändern"
 
@@ -162,6 +170,14 @@ msgid "Creates projects"
 msgstr "Legt Projekte an"
 
 #: datenstrecke/access/scopes.py
+msgid "Sees an organization and creates projects in it"
+msgstr "Sieht eine Organisation und erstellt Projekte darin"
+
+#: datenstrecke/access/scopes.py
+msgid "Every scope in an organization and in all of its projects"
+msgstr "Jede Berechtigung in einer Organisation und in allen ihren Projekten"
+
+#: datenstrecke/access/scopes.py
 msgid "Every scope on the instance and in every project"
 msgstr "Jede Berechtigung auf der Instanz und in jedem Projekt"
 
@@ -178,6 +194,11 @@ msgstr "Sie haben {scope} nicht und können es deshalb nicht vergeben"
 #, python-brace-format
 msgid "{name} is a role of the instance"
 msgstr "{name} ist eine Rolle der Instanz"
+
+#: datenstrecke/access/services.py
+#, python-brace-format
+msgid "{name} is a role of an organization"
+msgstr "{name} ist eine Rolle für Organisationen"
 
 #: datenstrecke/access/services.py
 msgid "A service account belongs to one project"
@@ -273,6 +294,10 @@ msgstr "Keine Antwort innerhalb von {patience} Sekunden"
 msgid "The installation provides {name}, so no project can delete it"
 msgstr "Die Installation stellt {name} bereit, daher kann kein Projekt es löschen"
 
+#: datenstrecke/authentication/apis/accounts.py
+msgid "Repeat the e-mail address of your account"
+msgstr "Wiederholen Sie die E-Mail-Adresse Ihres Kontos"
+
 #: datenstrecke/authentication/apis/passwords.py
 msgid "A token cannot change the password"
 msgstr "Ein Token kann das Passwort nicht ändern"
@@ -285,8 +310,7 @@ msgstr "Ein Token kann nicht ändern, wie Sie sich anmelden"
 msgid "Turn your own one off on the Account page, with a code"
 msgstr "Schalten Sie Ihren eigenen auf der Seite Konto mit einem Code aus"
 
-#: datenstrecke/authentication/apis/session.py
-#: datenstrecke/authentication/services/passwords.py
+#: datenstrecke/authentication/apis/session.py datenstrecke/authentication/services/passwords.py
 msgid "Sign in through the identity provider"
 msgstr "Melden Sie sich über den Identitätsanbieter an"
 
@@ -309,6 +333,15 @@ msgstr "Zu viele Versuche. Versuchen Sie es später noch einmal."
 #: datenstrecke/authentication/forms.py
 msgid "This account has a second factor. Sign in to the Studio, then open this page again."
 msgstr "Dieses Konto hat einen zweiten Faktor. Melden Sie sich im Studio an und öffnen Sie dann diese Seite noch einmal."
+
+#: datenstrecke/authentication/services/deletions.py
+msgid "You are the last administrator of the installation. Give somebody else the role first"
+msgstr "Außer Ihnen gibt es niemanden, der die Installation verwaltet. Geben Sie zuerst jemand anderem die Rolle"
+
+#: datenstrecke/authentication/services/deletions.py
+#, python-brace-format
+msgid "You are the last administrator of {name}. Give somebody else the role or delete its projects first"
+msgstr "Außer Ihnen gibt es niemanden, der {name} verwaltet. Geben Sie zuerst jemand anderem die Rolle oder löschen Sie die Projekte"
 
 #: datenstrecke/authentication/services/invitations.py
 msgid "A token cannot invite anybody. Add this person in the Studio"
@@ -342,8 +375,7 @@ msgstr "Es ist kein Mailserver eingerichtet. Bitten Sie die Person, sich mit die
 msgid "This link does not work any more. Ask for a new invitation"
 msgstr "Dieser Link funktioniert nicht mehr. Bitten Sie um eine neue Einladung"
 
-#: datenstrecke/authentication/services/passwords.py
-#: datenstrecke/authentication/services/second_factors.py
+#: datenstrecke/authentication/services/passwords.py datenstrecke/authentication/services/second_factors.py
 msgid "You sign in without a password"
 msgstr "Sie melden sich ohne Passwort an"
 
@@ -562,6 +594,19 @@ msgstr "{node} hat Fehler. Beheben Sie sie, um den Code zu sehen"
 msgid "The interactive pool is offline, so previews and checks do not work"
 msgstr "Der Pool interactive ist offline, deshalb funktionieren Vorschauen und Prüfungen nicht"
 
+#: datenstrecke/integrations/captcha.py
+msgid "The check that you are a person does not answer. Try again in a moment"
+msgstr "Die Prüfung, ob Sie ein Mensch sind, antwortet nicht. Versuchen Sie es gleich noch einmal"
+
+#: datenstrecke/integrations/captcha.py
+msgid "Show once more that you are a person"
+msgstr "Zeigen Sie noch einmal, dass Sie ein Mensch sind"
+
+#: datenstrecke/integrations/outgoing.py
+#, python-brace-format
+msgid "{host} is in a network that is closed to projects"
+msgstr "{host} liegt in einem Netz, das für Projekte gesperrt ist"
+
 #: datenstrecke/integrations/runtime.py
 msgid "The project has no uv.lock. Lock its dependencies first"
 msgstr "Das Projekt hat keine uv.lock. Legen Sie zuerst seine Abhängigkeiten fest"
@@ -570,6 +615,20 @@ msgstr "Das Projekt hat keine uv.lock. Legen Sie zuerst seine Abhängigkeiten fe
 #, python-brace-format
 msgid "The Python environment cannot be installed: {reason}"
 msgstr "Die Python-Umgebung lässt sich nicht installieren: {reason}"
+
+#: datenstrecke/integrations/runtime.py
+#, python-brace-format
+msgid "This took longer than {minutes} minutes, which is the limit, and was stopped"
+msgstr "Das hat länger als die erlaubten {minutes} Minuten gedauert und wurde beendet"
+
+#: datenstrecke/integrations/runtime.py
+#, python-brace-format
+msgid "This needed more than {size} GB of memory, which is the limit, and was stopped"
+msgstr "Das hat mehr als die erlaubten {size} GB Arbeitsspeicher gebraucht und wurde beendet"
+
+#: datenstrecke/integrations/runtime.py
+msgid "The answer is too large"
+msgstr "Die Antwort ist zu groß"
 
 #: datenstrecke/integrations/templates/integrations/mail.html
 msgid "If the button does nothing, copy this address into your browser:"
@@ -588,8 +647,45 @@ msgid "The run has already ended"
 msgstr "Der Lauf ist schon beendet"
 
 #: datenstrecke/notebooks/services.py
+#, python-brace-format
+msgid "{name} may have {limit} notebook sessions at once. Stop one of them first"
+msgstr "{name} darf {limit} Notebook-Sitzungen gleichzeitig haben. Beenden Sie zuerst eine davon"
+
+#: datenstrecke/notebooks/services.py
 msgid "The session has already stopped"
 msgstr "Die Sitzung ist schon beendet"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} may have {limit} projects, and has them already"
+msgstr "{name} darf {limit} Projekte haben und hat sie schon"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} has used up its {limit} compute hours of this month"
+msgstr "{name} hat die {limit} Rechenstunden dieses Monats verbraucht"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} has used up its {limit} GB of storage. Delete a project or keep fewer snapshots"
+msgstr "{name} hat die {limit} GB Speicherplatz verbraucht. Löschen Sie ein Projekt oder behalten Sie weniger Snapshots"
+
+#: datenstrecke/organizations/services/limits.py
+#, python-brace-format
+msgid "{name} has used up its {limit} tokens of this month. A model with a key of your own still works"
+msgstr "{name} hat die {limit} Tokens dieses Monats verbraucht. Ein Modell mit eigenem Schlüssel funktioniert weiter"
+
+#: datenstrecke/organizations/services/organizations.py
+msgid "Delete or move the projects of the organization first"
+msgstr "Löschen oder verschieben Sie zuerst die Projekte der Organisation"
+
+#: datenstrecke/organizations/services/organizations.py
+msgid "This is the only organization"
+msgstr "Das ist die einzige Organisation"
+
+#: datenstrecke/organizations/services/organizations.py
+msgid "This is the last administrator of the organization"
+msgstr "Außer dieser Person verwaltet niemand die Organisation"
 
 #: datenstrecke/packages/requirements.py
 msgid "pyproject.toml: {text!r} is not a dependency"
@@ -642,6 +738,11 @@ msgstr "Auf {branch} läuft noch eine andere Änderung der Pakete. Warten Sie, b
 #: datenstrecke/packages/services.py
 msgid "The interactive pool is offline, so packages can't be changed"
 msgstr "Der Pool interactive ist offline, deshalb lassen sich Pakete nicht ändern"
+
+#: datenstrecke/packages/services.py
+#, python-brace-format
+msgid "{name} is gone"
+msgstr "{name} ist nicht mehr da"
 
 #: datenstrecke/projects/apis/projects.py
 #, python-brace-format
@@ -714,11 +815,7 @@ msgstr "Spätere Commits haben dieselben Zeilen geändert. Bearbeiten Sie stattd
 msgid "Nothing is left to revert"
 msgstr "Es gibt nichts mehr rückgängig zu machen"
 
-#: datenstrecke/projects/selectors/changes.py
-#: datenstrecke/projects/services/merge_requests.py
-#: datenstrecke/projects/services/reviews.py
-#: datenstrecke/runs/services/contracts.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/selectors/changes.py datenstrecke/projects/services/merge_requests.py datenstrecke/projects/services/reviews.py datenstrecke/runs/services/contracts.py datenstrecke/runs/services/publishing.py
 #, python-brace-format
 msgid "No branch {branch}"
 msgstr "Kein Branch {branch}"
@@ -784,6 +881,10 @@ msgstr "{manifest} von {slug} hat Fehler. Beheben Sie sie zuerst"
 msgid "Many people are opening a demo right now. Try again in a moment"
 msgstr "Gerade öffnen viele eine Demo. Versuchen Sie es gleich noch einmal"
 
+#: datenstrecke/projects/services/exports.py
+msgid "Other projects are being exported. Try again in a few minutes"
+msgstr "Gerade werden andere Projekte exportiert. Versuchen Sie es in ein paar Minuten noch einmal"
+
 #: datenstrecke/projects/services/projects.py
 msgid "The address has changed, so the token has to be given again"
 msgstr "Die Adresse hat sich geändert, deshalb muss das Token noch einmal eingegeben werden"
@@ -802,8 +903,7 @@ msgstr "Geben Sie eine https-Adresse ohne Benutzernamen und Passwort an"
 msgid "{branch} has a newer commit. Look at it first"
 msgstr "{branch} hat einen neueren Commit. Sehen Sie ihn sich zuerst an"
 
-#: datenstrecke/projects/services/reviews.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/services/reviews.py datenstrecke/runs/services/publishing.py
 msgid "The branch changes nothing"
 msgstr "Der Branch ändert nichts"
 
@@ -811,8 +911,7 @@ msgstr "Der Branch ändert nichts"
 msgid "Only a person can approve a branch"
 msgstr "Nur eine Person kann einen Branch freigeben"
 
-#: datenstrecke/projects/services/reviews.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/services/reviews.py datenstrecke/runs/services/publishing.py
 #, python-brace-format
 msgid "Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
 msgstr "Niemand kann {branch} freigeben, weil ein Commit darauf nicht sagt, welche Person dahintersteht"
@@ -903,8 +1002,7 @@ msgstr "Diese Adresse ist unbekannt oder wurde zurückgezogen"
 msgid "{node} does not wait for an approval"
 msgstr "{node} wartet nicht auf eine Freigabe"
 
-#: datenstrecke/runs/services/contracts.py
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/runs/services/contracts.py datenstrecke/runs/services/publishing.py
 msgid "main has newer commits. Update the branch first"
 msgstr "main hat neuere Commits. Aktualisieren Sie zuerst den Branch"
 

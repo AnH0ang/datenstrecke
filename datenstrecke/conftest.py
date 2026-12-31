@@ -120,7 +120,9 @@ def shop(server: Path, owner: "User") -> "Project":
     )
     bindings = {"prod": {"type": "local", "root": "files"}, "dev": {"type": "local", "root": "files"}}
     connection_set(project=project, name="files", description="", bindings=bindings)
-    repositories.commit_write("shop", "main", {"flows/main.yaml": FLOW}, "Add a flow", "Olga", "owner@example.com")
+    repositories.commit_write(
+        project.folder, "main", {"flows/main.yaml": FLOW}, "Add a flow", "Olga", "owner@example.com"
+    )
     branch_create(project=project, name="work")
     return project
 
@@ -166,7 +168,12 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> None:
     from datenstrecke.runs.runtime import main
 
     def process_wait(
-        command: list[str], folder: Path, environment: dict[str, str], beat: object, output: Callable[[str], None]
+        command: list[str],
+        folder: Path,
+        environment: dict[str, str],
+        beat: object,
+        output: Callable[[str], None],
+        **_: Any,
     ) -> tuple[int, str]:
         printed = io.StringIO()
         with patch.dict(os.environ, environment, clear=True), chdir(folder), redirect_stdout(printed):
@@ -185,7 +192,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Calla
     from datenstrecke.runs.services import nodes, runs
 
     schedules: dict[str, dict[str, Any]] = {}
-    monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None: Path(sys.executable))
+    monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None, **_: Path(sys.executable))
     # The process gets nothing of this environment, so coverage has to be told to measure it as well.
     environment = runtime.process_environment
     coverage = {name: value for name, value in os.environ.items() if name == "COVERAGE_PROCESS_CONFIG"}

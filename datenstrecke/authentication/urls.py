@@ -1,6 +1,7 @@
 from django.urls import path
 
 from datenstrecke.authentication.apis import (
+    accounts,
     invitations,
     passwords,
     second_factors,
@@ -18,6 +19,7 @@ urlpatterns = [
     path("session/delete", session.SessionDeleteApi.as_view(), name="session-delete"),
     path("account/sign-up", sign_ups.SignUpGetApi.as_view(), name="sign-up-get"),
     path("account/sign-up/begin", sign_ups.SignUpBeginApi.as_view(), name="sign-up-begin"),
+    path("account/delete", accounts.AccountDeleteApi.as_view(), name="account-delete"),
     path("account/create", sign_ups.AccountCreateApi.as_view(), name="account-create"),
     path("account/password/change", passwords.PasswordChangeApi.as_view(), name="password-change"),
     path("account/password/forget", passwords.PasswordForgetApi.as_view(), name="password-forget"),

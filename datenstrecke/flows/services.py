@@ -17,10 +17,13 @@ from datenstrecke.flows.selectors import overrides_check
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.runtime import InfrastructureError, runtime_run
 from datenstrecke.integrations.store import preview_path, store_open
+from datenstrecke.organizations.models import UsageRecord
+from datenstrecke.organizations.services.limits import limit_compute_check
+from datenstrecke.organizations.services.usage import usage_timed
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import environment_commit
-from datenstrecke.runs.selectors.payloads import payload_get
+from datenstrecke.runs.selectors.payloads import payload_get, tenancy_get
 from datenstrecke.runs.selectors.runs import durations_usual
 from datenstrecke.runs.selectors.snapshots import snapshots_find
 
@@ -41,8 +44,11 @@ def task_run(*, project: Project, environment: str, task: str, commit: str = "",
         "task": task,
         **values,
     }
+    limit_compute_check(organization=project.organization)
     # The first task of a project may install its environment, so the patience is long.
-    answer = temporal.workflow_run("task", request, id=f"task:{uuid.uuid4()}", pool=temporal.INTERACTIVE, timeout=120)
+    answer = temporal.workflow_run(
+        "task", request, id=f"task:{uuid.uuid4()}", pool=temporal.INTERACTIVE, timeout=120, fair=project.space
+    )
     if answer["error"]:
         raise ApplicationError(answer["error"], code=answer["code"])
     return answer["value"]
@@ -55,8 +61,10 @@ def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[s
     try:
         project = get_object(Project, slug=slug)
         payload, secrets = payload_get(project=project, **values)
-        checkout = repositories.checkout(slug, request["commit"])
-        value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat)
+        checkout = repositories.checkout(project.folder, request["commit"])
+        tenancy = tenancy_get(project=project)
+        with usage_timed(project=project, kind=UsageRecord.Kind.TASK, detail=request["task"]):
+            value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, tenancy=tenancy, beat=beat)
     except ApplicationError as error:
         return {"value": None, "error": error.message, "code": error.code}
     except InfrastructureError as error:
@@ -77,7 +85,7 @@ def flow_tests_run(
 
     `overrides` are flows, tests and fixtures that are not saved yet, to try a test before it is.
     """
-    commit = repositories.commit_get(project.slug, ref).id if ref else ""
+    commit = repositories.commit_get(project.folder, ref).id if ref else ""
     unsaved = overrides_check(overrides or {}, tests=True)
     return task_run(project=project, environment=environment, commit=commit, task="test", overrides=unsaved)
 
@@ -146,7 +154,7 @@ def preview_start(
 
 def rows_run(*, project: Project, environment: str, task: str, **values: Any) -> tuple[dict[str, Any], bytes]:
     """Run a task that answers with rows. They come through the store, because they are too large for Temporal."""
-    store = store_open(project.slug)
+    store = store_open(project.folder)
     path = preview_path(store, uuid.uuid4().hex)
     try:
         answer = task_run(project=project, environment=environment, task=task, frame=path, **values)

@@ -31,7 +31,7 @@ from temporalio.client import (
     ScheduleUpdate,
     WorkflowFailureError,
 )
-from temporalio.common import WorkflowIDConflictPolicy
+from temporalio.common import Priority, WorkflowIDConflictPolicy
 from temporalio.exceptions import TimeoutError as TemporalTimeout
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.worker import ActivityInboundInterceptor, ExecuteActivityInput, Interceptor, Worker
@@ -43,6 +43,9 @@ logger = structlog.get_logger(__name__)
 
 DEFAULT = "default"
 INTERACTIVE = "interactive"
+NOTEBOOKS = "notebooks"
+"""A queue that the workers of the interactive pool serve as well. A session lasts for hours, so it must not take a
+place away from the previews."""
 
 
 @cache
@@ -81,23 +84,34 @@ async def connected() -> Client:
     return CLIENTS[0]
 
 
-def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT) -> None:
-    """Start a workflow. One with the same id that still goes on is left alone."""
+def turn(fair: str) -> Priority:
+    """Whoever waits for a worker comes up in turns, one for each organisation. So a hundred steps of one don't hold up
+    the first step of another."""
+    return Priority(fairness_key=fair or None)
+
+
+def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT, fair: str = "") -> None:
+    """Start a workflow. One with the same id that still goes on is left alone. `fair` is the organisation, and what
+    the workflow starts belongs to the same one."""
     going = WorkflowIDConflictPolicy.USE_EXISTING
 
     async def start() -> None:
-        await (await connected()).start_workflow(name, args=args, id=id, task_queue=pool, id_conflict_policy=going)
+        await (await connected()).start_workflow(
+            name, args=args, id=id, task_queue=pool, id_conflict_policy=going, priority=turn(fair)
+        )
 
     waited(start())
 
 
-def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float) -> Any:
+def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float, fair: str = "") -> Any:
     """Start a workflow and wait for its result."""
 
     async def run() -> Any:
         limit = timedelta(seconds=timeout)
         client = await connected()
-        return await client.execute_workflow(name, args=args, id=id, task_queue=pool, execution_timeout=limit)
+        return await client.execute_workflow(
+            name, args=args, id=id, task_queue=pool, execution_timeout=limit, priority=turn(fair)
+        )
 
     try:
         return waited(run(), timeout + 10)
@@ -179,11 +193,12 @@ def schedule_set(
     timezone: str = "UTC",
     paused: bool = False,
     pool: str = DEFAULT,
+    fair: str = "",
 ) -> None:
     """Create a schedule, or change it. It has a cron expression or an interval. A run that is still going skips the
     next one."""
     schedule = Schedule(
-        action=ScheduleActionStartWorkflow(workflow, args=args, id=id, task_queue=pool),
+        action=ScheduleActionStartWorkflow(workflow, args=args, id=id, task_queue=pool, priority=turn(fair)),
         spec=ScheduleSpec(
             cron_expressions=[cron] if cron else [],
             intervals=[ScheduleIntervalSpec(every=every)] if every else [],
@@ -265,18 +280,25 @@ async def worker_run(*, pool: str) -> None:
     # that would load the plugins again, and with them libraries that cannot be imported twice. Sentry reports the error
     # of a workflow from inside of the sandbox.
     restrictions = SandboxRestrictions.default.with_passthrough_modules("datenstrecke.flows", "sentry_sdk")
-    with ThreadPoolExecutor(settings.WORKER_THREADS) as executor:
+    queues = {pool: settings.WORKER_THREADS}
+    if pool == INTERACTIVE:
+        queues[NOTEBOOKS] = settings.NOTEBOOK_SESSIONS
+
+    async def serve(queue: str, places: int, executor: ThreadPoolExecutor) -> None:
         await Worker(
             client,
-            task_queue=pool,
+            task_queue=queue,
             workflows=collected("workflows", "WORKFLOWS"),
             activities=collected("activities", "ACTIVITIES"),
             workflow_runner=SandboxedWorkflowRunner(restrictions=restrictions),
             activity_executor=executor,
-            max_concurrent_activities=settings.WORKER_THREADS,
+            max_concurrent_activities=places,
             # The outer one comes first. What the tracing reads needs the database connection as well.
             interceptors=[*tracing, DatabaseConnections()],
             graceful_shutdown_timeout=timedelta(seconds=30),
             # A cancel reaches an activity with the answer to a heartbeat, so heartbeats must not be held back.
             max_heartbeat_throttle_interval=timedelta(seconds=2),
         ).run()
+
+    with ThreadPoolExecutor(sum(queues.values())) as executor:
+        await asyncio.gather(*(serve(queue, places, executor) for queue, places in queues.items()))

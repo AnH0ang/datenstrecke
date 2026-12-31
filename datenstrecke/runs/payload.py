@@ -54,6 +54,8 @@ class Payload(BaseModel):
         "draft",
     ]
     project: str
+    folder: str = ""
+    """Where the project is in the store. Without it, that is its name."""
     checkout: str
     store: str
     environment: str
@@ -92,7 +94,7 @@ class Payload(BaseModel):
     """Where a preview or an exploration writes its rows as an Arrow stream."""
 
     def store_open(self) -> Store:
-        return Store(self.store, self.project)
+        return Store(self.store, self.folder or self.project)
 
     def tracker(self) -> Tracker:
         return Tracker(uri=self.tracking_uri, workspace=self.workspace or None)

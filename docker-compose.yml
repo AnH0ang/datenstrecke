@@ -12,13 +12,9 @@ x-server: &server
     DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
     DATENSTRECKE_PROXY_HOPS: ${DATENSTRECKE_PROXY_HOPS:-2}
     DATENSTRECKE_STUDIO_URL: ${DATENSTRECKE_STUDIO_URL:-}
+    DATENSTRECKE_NOTEBOOK_HOST: ${DATENSTRECKE_NOTEBOOK_HOST:-}
     DATENSTRECKE_STORE: ${DATENSTRECKE_STORE:-/var/lib/datenstrecke/store}
     DATENSTRECKE_ENCRYPTION_KEYS: ${DATENSTRECKE_ENCRYPTION_KEYS:-datenstrecke}
-    DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
-    DATENSTRECKE_SIGN_UP: ${DATENSTRECKE_SIGN_UP:-true}
-    DATENSTRECKE_SIGN_UP_PROJECTS: ${DATENSTRECKE_SIGN_UP_PROJECTS:-true}
-    DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
-    DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
     DATENSTRECKE_LANGUAGE_MODEL_HOSTS: ${DATENSTRECKE_LANGUAGE_MODEL_HOSTS:-}
     DATENSTRECKE_ASSISTANT_ANSWERS: ${DATENSTRECKE_ASSISTANT_ANSWERS:-6}
     DATENSTRECKE_RELEASE_CHECK: ${DATENSTRECKE_RELEASE_CHECK:-true}
@@ -26,21 +22,13 @@ x-server: &server
     DATENSTRECKE_PRIVACY_URL: ${DATENSTRECKE_PRIVACY_URL:-}
     DATENSTRECKE_POSTHOG_TOKEN: ${DATENSTRECKE_POSTHOG_TOKEN:-}
     DATENSTRECKE_POSTHOG_HOST: ${DATENSTRECKE_POSTHOG_HOST:-}
+    DATENSTRECKE_SANDBOX: ${DATENSTRECKE_SANDBOX:-auto}
+    DATENSTRECKE_ALLOW_PRIVATE_NETWORKS: ${DATENSTRECKE_ALLOW_PRIVATE_NETWORKS:-true}
+    DATENSTRECKE_REACHABLE_NETWORKS: ${DATENSTRECKE_REACHABLE_NETWORKS:-}
     TEMPORAL_ADDRESS: temporal:7233
     MLFLOW_TRACKING_URI: http://mlflow:5000/mlflow
     MLFLOW_DISABLE_AGENT_HINT: "1"
     MLFLOW_DISABLE_TELEMETRY: ${MLFLOW_DISABLE_TELEMETRY:-true}
-    OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
-    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
-    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-    OIDC_NAME: ${OIDC_NAME:-Single sign-on}
-    OIDC_EMAIL_VERIFIED: ${OIDC_EMAIL_VERIFIED:-false}
-    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-    GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-    GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-    GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
-    GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
     # Without a value, these are not set at all. OpenTelemetry has no use for an empty one.
     OTEL_EXPORTER_OTLP_ENDPOINT:
     OTEL_EXPORTER_OTLP_HEADERS:
@@ -67,6 +55,27 @@ x-server: &server
     - data:/var/lib/datenstrecke/data
     - uv-cache:/var/cache/uv
 
+# How people sign in. Only the API has to know, so the workers get none of these secrets.
+x-sign-in: &sign-in
+  DATENSTRECKE_PASSWORD_SIGN_IN: ${DATENSTRECKE_PASSWORD_SIGN_IN:-false}
+  DATENSTRECKE_SIGN_UP: ${DATENSTRECKE_SIGN_UP:-true}
+  DATENSTRECKE_SIGN_UP_PROJECTS: ${DATENSTRECKE_SIGN_UP_PROJECTS:-true}
+  DATENSTRECKE_ADMIN_EMAIL: ${DATENSTRECKE_ADMIN_EMAIL:-}
+  DATENSTRECKE_ADMIN_PASSWORD: ${DATENSTRECKE_ADMIN_PASSWORD:-}
+  OIDC_SERVER_URL: ${OIDC_SERVER_URL:-}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+  OIDC_NAME: ${OIDC_NAME:-Single sign-on}
+  OIDC_EMAIL_VERIFIED: ${OIDC_EMAIL_VERIFIED:-false}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+  GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
+  GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+
 x-after-migrate: &after-migrate
   migrate:
     condition: service_completed_successfully
@@ -80,6 +89,7 @@ services:
       - "443:443"
     environment:
       DATENSTRECKE_HOST: ${DATENSTRECKE_HOST:-localhost}
+      DATENSTRECKE_NOTEBOOK_SITE: "*.${DATENSTRECKE_NOTEBOOK_HOST:-notebooks.invalid}"
       DATENSTRECKE_TRUSTED_PROXIES: ${DATENSTRECKE_TRUSTED_PROXIES:-127.0.0.1/32}
     # Compose does not notice a changed config, but it does notice a label. So each version gets a new proxy.
     labels:
@@ -97,7 +107,7 @@ services:
     <<: *server
     # The key of the assistant goes to nobody else. The workers run the code of projects.
     environment:
-      <<: *environment
+      <<: [*environment, *sign-in]
       ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
       ASSISTANT_OPTIONS: ${ASSISTANT_OPTIONS:-}
       ASSISTANT_MODELS: ${ASSISTANT_MODELS:-}
@@ -112,21 +122,29 @@ services:
       start_period: 60s
       start_interval: 500ms
 
-  worker:
+  worker: &worker
     <<: *server
     command: ["python", "manage.py", "worker", "--pool", "default"]
     depends_on: *after-migrate
     stop_grace_period: 40s
+    # The workers put the code of projects into a jail of its own, which has far fewer rights than this container. What
+    # Docker forbids by default would stop them from building that jail.
+    security_opt:
+      - apparmor=unconfined
+      - seccomp=unconfined
+      - systempaths=unconfined
+    devices:
+      - /dev/net/tun
 
   # Previews, checks and notebook sessions.
   worker-interactive:
-    <<: *server
+    <<: *worker
     command: ["python", "manage.py", "worker", "--pool", "interactive"]
-    depends_on: *after-migrate
-    stop_grace_period: 40s
 
   migrate:
     <<: *server
+    environment:
+      <<: [*environment, *sign-in]
     restart: "no"
     command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py setup"]
     # Creates the namespace of Temporal, which the workers need.
@@ -176,7 +194,7 @@ services:
       POSTGRES_PWD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       BIND_ON_IP: 0.0.0.0
       NUM_HISTORY_SHARDS: "512"              # cannot change after the first start
-      DYNAMIC_CONFIG_FILE_PATH: /dev/null    # the server insists on a file, and the defaults are right
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamic.yaml
     # Creates or updates the tables, each time that Compose creates the container, so also for a new version.
     pre_start:
       - image: temporalio/admin-tools:1.32.4   # the version of the server
@@ -194,6 +212,9 @@ services:
             temporal-sql-tool --db temporal update-schema --schema-name postgresql/v12/temporal
             temporal-sql-tool --db temporal_visibility setup-schema -v 0.0
             temporal-sql-tool --db temporal_visibility update-schema --schema-name postgresql/v12/visibility
+    configs:
+      - source: temporal
+        target: /etc/temporal/dynamic.yaml
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "7233"]
       interval: 2s
@@ -239,9 +260,102 @@ services:
       postgres:
         condition: service_healthy
 
+  # `docker compose run --rm backup` copies everything to a repository of restic, encrypted, and keeps older states.
+  # The databases come first. So every file that they name is in the backup as well, and a few newer ones do no harm.
+  backup:
+    image: restic/restic:0.20.0
+    profiles: [backup]
+    environment: &restic
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-/repository}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:-}
+      RESTIC_CACHE_DIR: /tmp/restic
+      AWS_ACCESS_KEY_ID: ${BACKUP_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_KEY_SECRET:-}
+    depends_on:
+      dump:
+        condition: service_completed_successfully
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        restic cat config >/dev/null 2>&1 || restic init
+        restic backup --host datenstrecke --tag datenstrecke /backup
+        restic forget --host datenstrecke --keep-hourly 24 --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
+        restic check
+    volumes:
+      - ${BACKUP_FOLDER:-./backup}:/repository
+      - dumps:/backup/databases:ro
+      - repos:/backup/repos:ro
+      - store:/backup/store:ro
+      - data:/backup/data:ro
+      - mlartifacts:/backup/mlartifacts:ro
+
+  dump:
+    image: postgres:18
+    profiles: [backup]
+    environment: &superuser
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command:
+      - sh
+      - -ec
+      - |
+        for name in datenstrecke mlflow temporal temporal_visibility; do
+          pg_dump --format=custom --compress=0 --file="/dumps/$$name.part" "$$name"
+          mv "/dumps/$$name.part" "/dumps/$$name.dump"
+        done
+    volumes:
+      - dumps:/dumps
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # `docker compose run --rm restore` brings the newest backup into an installation that nothing runs in.
+  # RESTORE_SNAPSHOT names an older one.
+  restore:
+    image: postgres:18
+    profiles: [restore]
+    environment: *superuser
+    command:
+      - sh
+      - -ec
+      - |
+        for name in datenstrecke mlflow temporal temporal_visibility; do
+          pg_restore --clean --create --if-exists --exit-on-error --dbname=postgres "/dumps/$$name.dump"
+        done
+    volumes:
+      - dumps:/dumps:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      restore-files:
+        condition: service_completed_successfully
+
+  restore-files:
+    image: restic/restic:0.20.0
+    profiles: [restore]
+    environment: *restic
+    # The files that are there but not in the backup go away, or they would count as a part of it.
+    command:
+      - restore
+      - ${RESTORE_SNAPSHOT:-latest}
+      - --host=datenstrecke
+      - --target=/
+      - --include=/backup
+      - --delete
+      - --no-lock   # nothing is written to the backup
+    volumes:
+      - ${BACKUP_FOLDER:-./backup}:/repository:ro
+      - dumps:/backup/databases
+      - repos:/backup/repos
+      - store:/backup/store
+      - data:/backup/data
+      - mlartifacts:/backup/mlartifacts
+
 volumes:
   caddy:
   data:
+  dumps:
   mlartifacts:
   pgdata:
   repos:
@@ -258,12 +372,54 @@ configs:
       CREATE DATABASE temporal_visibility;
       CREATE DATABASE mlflow;
 
+  # Whoever waits for a worker comes up in turns, one for each organization. That works inside of one partition of a
+  # queue, and the four that Temporal makes by default are for thousands of tasks in a second.
+  temporal:
+    content: |
+      matching.enableFairness:
+        - value: true
+      matching.numTaskqueueReadPartitions:
+        - value: 1
+      matching.numTaskqueueWritePartitions:
+        - value: 1
+
   # Compose reads $$ as a plain $. A change needs a new container: `docker compose up -d --force-recreate proxy`.
   caddyfile:
     content: |
       {
         servers {
           trusted_proxies static {$$DATENSTRECKE_TRUSTED_PROXIES:127.0.0.1/32}
+        }
+        on_demand_tls {
+          ask http://api:8000/api/v1/gates/notebook-domain
+        }
+      }
+
+      # Only the owner of a session reaches it, and only the Studio may show it in a frame.
+      (notebooks) {
+        forward_auth api:8000 {
+          uri /api/v1/gates/notebook
+          copy_headers X-Upstream X-Studio
+        }
+        reverse_proxy {http.request.header.X-Upstream} {
+          header_up -X-Upstream
+          header_up -X-Studio
+          header_down Content-Security-Policy "frame-ancestors {http.request.header.X-Studio}"
+          header_down -X-Frame-Options
+        }
+      }
+
+      # Each person has a name of their own here. Its certificate comes with the first request, if DNS leads all names
+      # below the domain to this server.
+      {$$DATENSTRECKE_NOTEBOOK_SITE:*.notebooks.invalid} {
+        tls {
+          on_demand
+        }
+        handle /notebooks/* {
+          import notebooks
+        }
+        handle {
+          respond 404
         }
       }
 
@@ -284,17 +440,9 @@ configs:
           reverse_proxy temporal-ui:8080
         }
 
-        # Notebooks run on the Studio's origin, and only the Studio may show them in a frame.
+        # Without a domain of their own, notebooks run at the address of the Studio.
         handle /notebooks/* {
-          forward_auth api:8000 {
-            uri /api/v1/gates/notebook
-            copy_headers X-Upstream
-          }
-          reverse_proxy {http.request.header.X-Upstream} {
-            header_up -X-Upstream
-            header_down Content-Security-Policy "frame-ancestors 'self'"
-            header_down -X-Frame-Options
-          }
+          import notebooks
         }
 
         # The numbers for Prometheus have no sign-in. It reads them inside the network, at http://api:8000/metrics.

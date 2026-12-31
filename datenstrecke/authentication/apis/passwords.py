@@ -8,6 +8,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.throttling import AddressThrottle, ClientThrottle
 from datenstrecke.authentication.services.passwords import password_change, password_forget, password_reset
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.captcha import captcha_check
 
 
 class PasswordChangeApi(BaseApi):
@@ -42,6 +43,12 @@ class PasswordForgetApi(BaseApi):
 
     class InputSerializer(serializers.Serializer):
         email = serializers.EmailField()
+        captcha = serializers.CharField(
+            max_length=2048,
+            allow_blank=True,
+            default="",
+            help_text="The answer of Turnstile, if the session names a key",
+        )
 
     class OutputSerializer(serializers.Serializer):
         asked = serializers.BooleanField()
@@ -50,7 +57,9 @@ class PasswordForgetApi(BaseApi):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        password_forget(**serializer.validated_data)
+        values = serializer.validated_data
+        captcha_check(answer=values.pop("captcha"))
+        password_forget(**values)
         data = self.OutputSerializer({"asked": True}).data
         return Response(data)
 

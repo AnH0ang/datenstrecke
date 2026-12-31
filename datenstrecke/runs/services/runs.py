@@ -16,13 +16,16 @@ from datenstrecke.core.exceptions import ApplicationError, DefinitionError
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.posthog import usage_record
 from datenstrecke.integrations.runtime import runtime_run
+from datenstrecke.organizations.models import UsageRecord
+from datenstrecke.organizations.services.limits import limit_compute_check, limit_storage_check
+from datenstrecke.organizations.services.usage import usage_timed
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.selectors.projects import definition_get, environment_commit
 from datenstrecke.reports.services.sending import reports_dispatch
 from datenstrecke.runs.models import Approval, NodeExecution, Run
 from datenstrecke.runs.plan import Plan, targets_resolve
-from datenstrecke.runs.selectors.payloads import payload_get
+from datenstrecke.runs.selectors.payloads import payload_get, tenancy_get
 from datenstrecke.runs.services.notifications import run_end_notify, run_recover
 from datenstrecke.users.models import User
 
@@ -54,6 +57,8 @@ def run_create(
     trigger: str = "",
 ) -> Run:
     """Ask for a build. `include` names what is otherwise run only on request."""
+    limit_compute_check(organization=project.organization)
+    limit_storage_check(organization=project.organization)
     commit = environment_commit(project=project, environment=environment)
     definition = definition_get(project=project, ref=commit)
     if definition.errors:
@@ -91,9 +96,10 @@ def run_start(*, run: Run) -> None:
     """The run of a trigger starts inside a workflow of the trigger, which knows what comes after it."""
     try:
         if run.trigger:
-            temporal.workflow_start("trigger", run.project.slug, run.trigger, str(run.id), id=f"trigger:{run.id}")
+            asked = ("trigger", run.project.slug, run.trigger, str(run.id))
+            temporal.workflow_start(*asked, id=f"trigger:{run.id}", fair=run.project.space)
         else:
-            temporal.workflow_start("build", str(run.id), id=str(run.id))
+            temporal.workflow_start("build", str(run.id), id=str(run.id), fair=run.project.space)
     except ApplicationError as error:
         Run.objects.filter(id=run.id).update(status=Run.Status.FAILED, error=error.message, finished_at=timezone.now())
         logger.error("run could not be started", run=str(run.id), project=run.project.slug, error=error.message)
@@ -123,8 +129,17 @@ def run_task(
         task=task,
         **values,
     )
-    checkout = repositories.checkout(run.project.slug, run.commit)
-    return runtime_run(checkout=checkout, payload=payload, secrets=secrets, beat=beat, output=output)
+    checkout = repositories.checkout(run.project.folder, run.commit)
+    kind = UsageRecord.Kind.STEP if task == "node" else UsageRecord.Kind.TASK
+    with usage_timed(project=run.project, kind=kind, detail=values.get("node", task)):
+        return runtime_run(
+            checkout=checkout,
+            payload=payload,
+            secrets=secrets,
+            tenancy=tenancy_get(project=run.project),
+            beat=beat,
+            output=output,
+        )
 
 
 def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
@@ -158,6 +173,12 @@ def run_plan(*, run_id: str, beat: Callable[[], None]) -> list[Step]:
             execution.full_clean()
             execution.save()
     working = {step.node for step in plan.work}
+    pools = run.project.organization.pools
+    if closed := sorted({step.pool for step in plan.work} - {temporal.DEFAULT, *pools}) if pools else []:
+        reason = f"The organization may not use the pool {closed[0]}. It has {', '.join([temporal.DEFAULT, *pools])}"
+        model_update(instance=run, fields=["error"], data={"error": reason})
+        log.warning("run names a pool that is closed to it", pool=closed[0])
+        return []
     log.info("run planned", steps=len(plan.steps), work=len(working))
     return [
         Step(

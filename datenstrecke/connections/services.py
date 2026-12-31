@@ -34,6 +34,7 @@ from datenstrecke.connections.types import BaseConnection
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.plugins import broken_shown
 from datenstrecke.flows.services import task_run
+from datenstrecke.integrations.outgoing import address_check
 from datenstrecke.projects.models import PROD, Project
 
 logger = structlog.get_logger(__name__)
@@ -280,6 +281,7 @@ def channel_set(*, project: Project, name: str, kind: str, target: str, url: str
         parts = urlsplit(address)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise ApplicationError(_("Give the address of the webhook"), code="invalid_channel")
+        address_check(address)
         # The address of a webhook is its password, so only the host is shown.
         channel.target, channel.secrets = parts.hostname, {"url": address}
     channel.kind = kind
@@ -301,7 +303,7 @@ def channel_send(
     try:
         kind = BaseChannelKind.registry[channel.kind]
         kind.send(target=channel.target, url=channel.secrets.get("url", ""), message=message)
-    except (AnymailError, OSError, ValueError, httpx.HTTPError, httpx.InvalidURL) as error:
+    except (AnymailError, ApplicationError, OSError, ValueError, httpx.HTTPError, httpx.InvalidURL) as error:
         # The errors of `smtplib` are an `OSError` too, and an address that no mail can go to is a `ValueError`.
         failure = str(error)
     channel_record(channel=channel, failure=failure)
