@@ -190,7 +190,7 @@ services:
       POSTGRES_PWD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       BIND_ON_IP: 0.0.0.0
       NUM_HISTORY_SHARDS: "512"              # cannot change after the first start
-      DYNAMIC_CONFIG_FILE_PATH: /dev/null    # the server insists on a file, and the defaults are right
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamic.yaml
     # Creates or updates the tables, each time that Compose creates the container, so also for a new version.
     pre_start:
       - image: temporalio/admin-tools:1.32.4   # the version of the server
@@ -208,6 +208,9 @@ services:
             temporal-sql-tool --db temporal update-schema --schema-name postgresql/v12/temporal
             temporal-sql-tool --db temporal_visibility setup-schema -v 0.0
             temporal-sql-tool --db temporal_visibility update-schema --schema-name postgresql/v12/visibility
+    configs:
+      - source: temporal
+        target: /etc/temporal/dynamic.yaml
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "7233"]
       interval: 2s
@@ -271,6 +274,17 @@ configs:
       CREATE DATABASE temporal;
       CREATE DATABASE temporal_visibility;
       CREATE DATABASE mlflow;
+
+  # Whoever waits for a worker comes up in turns, one for each organization. That works inside of one partition of a
+  # queue, and the four that Temporal makes by default are for thousands of tasks in a second.
+  temporal:
+    content: |
+      matching.enableFairness:
+        - value: true
+      matching.numTaskqueueReadPartitions:
+        - value: 1
+      matching.numTaskqueueWritePartitions:
+        - value: 1
 
   # Compose reads $$ as a plain $. A change needs a new container: `docker compose up -d --force-recreate proxy`.
   caddyfile:

@@ -30,6 +30,7 @@ class HasScope(BasePermission):
                 project=view.kwargs.get("project", ""),
                 environment=request.query_params.get("env", ""),
                 token=token,
+                organization=view.kwargs.get("organization", ""),
             ):
                 return False
         return True

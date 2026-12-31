@@ -4,6 +4,7 @@ from threading import BoundedSemaphore
 from typing import TYPE_CHECKING, Any
 
 import structlog
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.utils.translation import gettext_noop as _
 from pydantic import ValidationError
@@ -15,6 +16,9 @@ from datenstrecke.assistant.selectors import provider_get
 from datenstrecke.assistant.services.conversations import title_of
 from datenstrecke.assistant.tools import TOOLS
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.organizations.models import UsageRecord
+from datenstrecke.organizations.services.limits import limit_tokens_check
+from datenstrecke.organizations.services.usage import usage_add
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 
@@ -56,7 +60,21 @@ def answer_stream(
     if not language_model.sees_rows and held.exists():
         message = _("This chat can hold rows, which {name} may not see. Start a new chat")
         raise ApplicationError(message, code="rows_in_conversation", values={"name": language_model.name})
+    # A provided model is stored nowhere, and the installation pays for it.
+    provided = language_model._state.adding
+    if provided:
+        limit_tokens_check(organization=project.organization)
     relay = Relay()
+
+    async def spent_record(result: Any) -> None:
+        spent = result.usage
+        await sync_to_async(usage_add)(
+            project=project,
+            kind=UsageRecord.Kind.TOKENS,
+            detail=language_model.name,
+            amount=spent.input_tokens + spent.output_tokens,
+            metered=provided,
+        )
 
     async def pieces() -> AsyncIterator[str]:
         async with provider.connect() as model:
@@ -75,7 +93,9 @@ def answer_stream(
                 ),
             )
             # The Studio counts the steps of one message. This limit would count those of the whole conversation.
-            steps = adapter.run_stream(usage_limits=UsageLimits(request_limit=None))
+            steps = adapter.run_stream(
+                usage_limits=UsageLimits(request_limit=None), on_complete=spent_record, on_cancel=spent_record
+            )
             async for piece in adapter.encode_stream(steps):
                 yield piece
 

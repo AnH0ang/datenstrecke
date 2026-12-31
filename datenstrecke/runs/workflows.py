@@ -104,6 +104,15 @@ class BuildWorkflow:
         return outcome == "good"
 
     async def node_execute(self, run_id: str, step: Step) -> str:
+        """Run a step, once its organisation has a place for it. No worker is held until then."""
+        pause = 2
+        while (outcome := await self.node_try(run_id, step)) == "busy":
+            await workflow.sleep(timedelta(seconds=pause))
+            # A long wait should not fill the history of the workflow.
+            pause = min(pause * 2, 60)
+        return outcome
+
+    async def node_try(self, run_id: str, step: Step) -> str:
         try:
             return await self.activity_run(
                 activities.node_execute,

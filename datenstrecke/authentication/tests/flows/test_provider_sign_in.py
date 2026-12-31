@@ -17,7 +17,7 @@ from requests.adapters import BaseAdapter
 from rest_framework.test import APIClient
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.access.selectors import scopes_effective
+from datenstrecke.access.selectors import scopes_effective, scopes_outside
 from datenstrecke.access.services import instance_admin_setup
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.models import SecondFactor
@@ -196,7 +196,7 @@ def test_a_newcomer_creates_projects_and_somebody_who_was_added_does_not(come, p
     user_create(email="added@example.com")
     for email in ("pat@example.com", "added@example.com"):
         assert come(provider, email, verified=True)[1] == "/inbox"
-    scopes = {user.email: scopes_effective(user=user, project="", environment="") for user in User.objects.all()}
+    scopes = {user.email: scopes_outside(user=user) for user in User.objects.all()}
     assert scopes == {"pat@example.com": ["project:create"], "added@example.com": []}
 
 
@@ -365,7 +365,7 @@ def test_a_letter_that_becomes_another_one_as_a_small_one_opens_nothing(come):
 def test_nobody_becomes_the_administrator_with_a_new_address_that_looks_like_theirs(come):
     come("google", "stranger@example.com", verified=True)
     assert come("google", "bo\u017fs@example.com", verified=True)[1] == "/sign-in?refused=true"
-    assert scopes_effective(user=User.objects.get(), project="", environment="") == ["project:create"]
+    assert scopes_outside(user=User.objects.get()) == ["project:create"]
 
 
 class TestSecondFactor:

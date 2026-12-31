@@ -12,10 +12,12 @@ from datenstrecke.core.documents import DocumentError, document_dump, document_l
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.core.formatting import document_format
 from datenstrecke.flows.flow import MANIFEST
+from datenstrecke.organizations.models import Organization
+from datenstrecke.organizations.services.limits import limit_projects_check
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.selectors.projects import definition_get
-from datenstrecke.projects.services.projects import key_check, project_describe, project_members_create
+from datenstrecke.projects.services.projects import key_check, project_describe, project_members_create, slug_free
 from datenstrecke.runs.services.triggers import triggers_hold
 from datenstrecke.users.models import User
 
@@ -36,7 +38,15 @@ class Copied:
 
 
 @transaction.atomic
-def project_copy(*, source: Project, slug: str, description: str, data: bool, actor: User) -> Copied:
+def project_copy(
+    *,
+    source: Project,
+    slug: str,
+    description: str,
+    data: bool,
+    actor: User,
+    organization: Organization | None = None,
+) -> Copied:
     """A new project with the files on `main` of another one, their history, and its connections without secrets.
 
     Snapshots, models and runs stay behind, because a build makes them again. So do the members, the notification
@@ -44,7 +54,15 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
     triggers are paused, or the copy would soon write to the same places as the original, and those that are called have
     no address yet.
     """
-    project = Project(slug=slug, keep_snapshots=source.keep_snapshots, keep_days=source.keep_days, created_by=actor)
+    owner = organization or source.organization
+    limit_projects_check(organization=owner)
+    project = Project(
+        slug=slug_free(slug=slug, organization=owner),
+        organization=owner,
+        keep_snapshots=source.keep_snapshots,
+        keep_days=source.keep_days,
+        created_by=actor,
+    )
     project.full_clean()
     key_check(project=project, actor=actor)
     project.save()
@@ -68,7 +86,7 @@ def project_copy(*, source: Project, slug: str, description: str, data: bool, ac
                 values={"slug": source.slug, "error": error},
             ) from error
         raise
-    logger.info("project copied", project=slug, source=source.slug, data=data)
+    logger.info("project copied", project=project.slug, source=source.slug, data=data)
     # Who may read a dataset is named by its project, so nobody gets at one by copying a project that may.
     read = {*sharing_get(source.slug).reads.values()}
     lost = {*offers_find(project=source, paths=read)} - {*offers_find(project=project, paths=read)}

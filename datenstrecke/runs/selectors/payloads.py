@@ -7,6 +7,8 @@ from datenstrecke.catalog.selectors.offers import shared_paths
 from datenstrecke.catalog.selectors.sharing import shared_resolve
 from datenstrecke.connections.selectors import connection_resolve, shared_binding_resolve
 from datenstrecke.integrations.runtime import Tenancy
+from datenstrecke.integrations.sandbox import Limits
+from datenstrecke.organizations.limits import limits_get
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.selectors.snapshots import pointers_get
 
@@ -44,4 +46,12 @@ def payload_get(
 
 def tenancy_get(*, project: Project) -> Tenancy:
     """Whose packages the code of a project may share, and how much it may take."""
-    return Tenancy(space="main")
+    limits = limits_get(organization=project.organization)
+    return Tenancy(
+        space=project.space,
+        limits=Limits(
+            memory=int((limits.memory_gb or 0) * 1024**3),
+            cpus=limits.cpus or 0,
+            seconds=(limits.step_minutes or 0) * 60,
+        ),
+    )

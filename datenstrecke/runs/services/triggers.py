@@ -39,6 +39,7 @@ def trigger_sync(*, project: Project) -> None:
             schedule_id(slug=project.slug, name=name),
             workflow="watch" if trigger.watch else "trigger",
             args=[project.slug, name],
+            fair=project.space,
             cron=trigger.cron,
             every=duration_parse(trigger.watch.every) if trigger.watch else None,
             timezone=trigger.timezone,

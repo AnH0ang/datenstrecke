@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "datenstrecke.users",
     "datenstrecke.authentication",
     "datenstrecke.access",
+    "datenstrecke.organizations",
     "datenstrecke.projects",
     "datenstrecke.connections",
     "datenstrecke.flows",
@@ -124,6 +125,7 @@ from config.settings.logging import *  # noqa: E402, F403
 from config.settings.mail import *  # noqa: E402, F403
 from config.settings.mlflow import *  # noqa: E402, F403
 from config.settings.oidc import *  # noqa: E402, F403
+from config.settings.organizations import *  # noqa: E402, F403
 from config.settings.posthog import *  # noqa: E402, F403
 from config.settings.releases import *  # noqa: E402, F403
 from config.settings.rest import *  # noqa: E402, F403

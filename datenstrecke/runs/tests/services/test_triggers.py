@@ -42,7 +42,7 @@ def started(shop, inline, monkeypatch, django_capture_on_commit_callbacks):
     """The workflows that something starts."""
     manifest_add(TRIGGERS)
     found = []
-    monkeypatch.setattr(temporal, "workflow_start", lambda name, *args, id: found.append((name, *args, id)))
+    monkeypatch.setattr(temporal, "workflow_start", lambda name, *args, id, **_: found.append((name, *args, id)))
 
     def collect(call):
         found.clear()

@@ -31,7 +31,7 @@ from temporalio.client import (
     ScheduleUpdate,
     WorkflowFailureError,
 )
-from temporalio.common import WorkflowIDConflictPolicy
+from temporalio.common import Priority, WorkflowIDConflictPolicy
 from temporalio.exceptions import TimeoutError as TemporalTimeout
 from temporalio.service import RPCError, RPCStatusCode
 from temporalio.worker import ActivityInboundInterceptor, ExecuteActivityInput, Interceptor, Worker
@@ -84,23 +84,34 @@ async def connected() -> Client:
     return CLIENTS[0]
 
 
-def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT) -> None:
-    """Start a workflow. One with the same id that still goes on is left alone."""
+def turn(fair: str) -> Priority:
+    """Whoever waits for a worker comes up in turns, one for each organisation. So a hundred steps of one don't hold up
+    the first step of another."""
+    return Priority(fairness_key=fair or None)
+
+
+def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT, fair: str = "") -> None:
+    """Start a workflow. One with the same id that still goes on is left alone. `fair` is the organisation, and what
+    the workflow starts belongs to the same one."""
     going = WorkflowIDConflictPolicy.USE_EXISTING
 
     async def start() -> None:
-        await (await connected()).start_workflow(name, args=args, id=id, task_queue=pool, id_conflict_policy=going)
+        await (await connected()).start_workflow(
+            name, args=args, id=id, task_queue=pool, id_conflict_policy=going, priority=turn(fair)
+        )
 
     waited(start())
 
 
-def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float) -> Any:
+def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float, fair: str = "") -> Any:
     """Start a workflow and wait for its result."""
 
     async def run() -> Any:
         limit = timedelta(seconds=timeout)
         client = await connected()
-        return await client.execute_workflow(name, args=args, id=id, task_queue=pool, execution_timeout=limit)
+        return await client.execute_workflow(
+            name, args=args, id=id, task_queue=pool, execution_timeout=limit, priority=turn(fair)
+        )
 
     try:
         return waited(run(), timeout + 10)
@@ -182,11 +193,12 @@ def schedule_set(
     timezone: str = "UTC",
     paused: bool = False,
     pool: str = DEFAULT,
+    fair: str = "",
 ) -> None:
     """Create a schedule, or change it. It has a cron expression or an interval. A run that is still going skips the
     next one."""
     schedule = Schedule(
-        action=ScheduleActionStartWorkflow(workflow, args=args, id=id, task_queue=pool),
+        action=ScheduleActionStartWorkflow(workflow, args=args, id=id, task_queue=pool, priority=turn(fair)),
         spec=ScheduleSpec(
             cron_expressions=[cron] if cron else [],
             intervals=[ScheduleIntervalSpec(every=every)] if every else [],

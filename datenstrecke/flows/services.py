@@ -17,6 +17,9 @@ from datenstrecke.flows.selectors import overrides_check
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.runtime import InfrastructureError, runtime_run
 from datenstrecke.integrations.store import preview_path, store_open
+from datenstrecke.organizations.models import UsageRecord
+from datenstrecke.organizations.services.limits import limit_compute_check
+from datenstrecke.organizations.services.usage import usage_timed
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import environment_commit
@@ -41,8 +44,11 @@ def task_run(*, project: Project, environment: str, task: str, commit: str = "",
         "task": task,
         **values,
     }
+    limit_compute_check(organization=project.organization)
     # The first task of a project may install its environment, so the patience is long.
-    answer = temporal.workflow_run("task", request, id=f"task:{uuid.uuid4()}", pool=temporal.INTERACTIVE, timeout=120)
+    answer = temporal.workflow_run(
+        "task", request, id=f"task:{uuid.uuid4()}", pool=temporal.INTERACTIVE, timeout=120, fair=project.space
+    )
     if answer["error"]:
         raise ApplicationError(answer["error"], code=answer["code"])
     return answer["value"]
@@ -56,9 +62,9 @@ def task_execute(*, request: dict[str, Any], beat: Callable[[], None]) -> dict[s
         project = get_object(Project, slug=slug)
         payload, secrets = payload_get(project=project, **values)
         checkout = repositories.checkout(project.folder, request["commit"])
-        value = runtime_run(
-            checkout=checkout, payload=payload, secrets=secrets, tenancy=tenancy_get(project=project), beat=beat
-        )
+        tenancy = tenancy_get(project=project)
+        with usage_timed(project=project, kind=UsageRecord.Kind.TASK, detail=request["task"]):
+            value = runtime_run(checkout=checkout, payload=payload, secrets=secrets, tenancy=tenancy, beat=beat)
     except ApplicationError as error:
         return {"value": None, "error": error.message, "code": error.code}
     except InfrastructureError as error:

@@ -98,7 +98,9 @@ def package_change_start(
 
 def package_change_launch(*, change: PackageChange) -> None:
     try:
-        temporal.workflow_start("packages", str(change.id), id=f"packages:{change.id}", pool=temporal.INTERACTIVE)
+        temporal.workflow_start(
+            "packages", str(change.id), id=f"packages:{change.id}", pool=temporal.INTERACTIVE, fair=change.project.space
+        )
     except ApplicationError as error:
         # Without this the change counts as active for ever, and nobody can start another one.
         package_change_end(change=change, error=error.message)

@@ -36,7 +36,7 @@ def test_everybody_has_one_of_their_own(server, inline, newcomer):
 def test_a_key_that_means_something_to_somebody_is_left_alone(server, owner, newcomer, inline, monkeypatch):
     project_create(slug="demo", actor=owner)
     # Another project already shares its data with whoever is called like this.
-    monkeypatch.setattr(demos, "key_awaited", lambda name: name == "demo-2")
+    monkeypatch.setattr(demos, "key_awaited", lambda name, **_: name == "demo-2")
     assert demo_open(actor=newcomer).slug == "demo-3"
 
 
@@ -44,7 +44,7 @@ def test_somebody_else_can_take_the_key_at_the_same_moment(server, newcomer, inl
     other = demo_open(actor=UserFactory())
     # The first look was a moment before the other project was saved, so only the database notices.
     keys = iter(["demo", "demo-2"])
-    monkeypatch.setattr(demos, "demo_key", lambda: next(keys))
+    monkeypatch.setattr(demos, "demo_key", lambda **_: next(keys))
     monkeypatch.setattr(Project, "full_clean", lambda project: None)
     assert demo_open(actor=newcomer).slug == "demo-2"
     assert repositories.files_read(other.folder, "main")

@@ -11,7 +11,7 @@ from typing import Any
 from django.db.models import Q
 
 from datenstrecke.catalog.selectors.meant import snapshot_meant
-from datenstrecke.catalog.selectors.offers import offers_find, sharing_get
+from datenstrecke.catalog.selectors.offers import colleagues, offers_find, sharing_get
 from datenstrecke.connections.types.shared import SharedSnapshot
 from datenstrecke.flows.dataset import Dataset
 from datenstrecke.integrations.store import store_open
@@ -130,7 +130,7 @@ class SharedDataset:
 def shared_list(*, project: Project) -> list[SharedDataset]:
     """Everything that other projects share with this one."""
     offers = {}
-    for slug in Project.objects.exclude(id=project.id).order_by("slug").values_list("slug", flat=True):
+    for slug in colleagues(project).values_list("slug", flat=True):
         for name, offer in sharing_get(slug).offers.items():
             if offer.spec.shared_with(project.slug):
                 offers[f"{slug}/{name}"] = offer
@@ -157,7 +157,7 @@ def reader_list(*, project: Project) -> list[Reader]:
     if not offers:
         return []
     found = []
-    for slug in Project.objects.exclude(id=project.id).order_by("slug").values_list("slug", flat=True):
+    for slug in colleagues(project).values_list("slug", flat=True):
         for name, path in sharing_get(slug).reads.items():
             owner, _, dataset = path.partition("/")
             if owner == project.slug and dataset in offers and offers[dataset].spec.shared_with(slug):

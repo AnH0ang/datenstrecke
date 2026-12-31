@@ -1,3 +1,4 @@
+import uuid
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -7,6 +8,7 @@ from django.db import models
 from encrypted_fields.fields import EncryptedCharField
 
 from datenstrecke.common.models import BaseModel
+from datenstrecke.organizations.models import Organization
 
 if TYPE_CHECKING:
     from django.db.models.fields.related_descriptors import RelatedManager
@@ -35,12 +37,14 @@ class Project(BaseModel):
     snapshots: "RelatedManager[Snapshot]"
     trigger_states: "RelatedManager[TriggerState]"
     trigger_webhooks: "RelatedManager[TriggerWebhook]"
+    organization_id: uuid.UUID
 
     slug = models.CharField(
         max_length=64,
         unique=True,
         validators=[RegexValidator(r"^[a-z][a-z0-9_-]*$", "Use lower-case letters, digits, - and _")],
     )
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="projects")
     description = models.CharField(max_length=500, blank=True)
     """Copied from the manifest on `main`, so that a list of projects reads no repository."""
     remote_url = models.CharField(max_length=500, blank=True)
@@ -67,6 +71,11 @@ class Project(BaseModel):
         It is the id, because nobody chooses that. A name that is free again would lead to what the last one left.
         """
         return self.named_folder or self.id.hex
+
+    @property
+    def space(self) -> str:
+        """Where its Python packages are, which it shares with the other projects of its organisation."""
+        return self.organization_id.hex
 
     @property
     def data_folder(self) -> Path:

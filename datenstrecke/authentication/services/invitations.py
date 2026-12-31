@@ -20,6 +20,7 @@ from datenstrecke.authentication.services.tokens import token_digest
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.mail import mail_allowed, mail_ready, mail_send
+from datenstrecke.organizations.models import Organization
 from datenstrecke.projects.models import Project
 from datenstrecke.users.models import User
 from datenstrecke.users.services import user_lock, user_name_set, user_password_choose
@@ -60,6 +61,7 @@ def member_add(
     environments: str,
     actor: User,
     token: Token | None = None,
+    organization: Organization | None = None,
 ) -> Welcome:
     """Give a role to somebody and tell them. The mail follows the commit, so a failed one takes nothing back."""
     with transaction.atomic():
@@ -71,6 +73,7 @@ def member_add(
             environments=environments,
             actor=actor,
             token=token,
+            organization=organization,
         )
         if token and binding.pending and strangers_welcome():
             # The account would outlive the token, and could do more than it.
@@ -117,11 +120,13 @@ def member_tell(*, binding: RoleBinding, actor: User) -> Welcome:
         link = f"{settings.STUDIO_URL}/invitation#{secret}"
     mail = "none"
     if mail_ready():
-        place = f"the project {binding.project.slug}" if binding.project else "the whole installation"
+        place = binding.project or binding.organization
+        name = place.slug if place else "datenstrecke"
+        where = f"{binding.place}{WHERE[binding.environments]}"
         sent = mail_allowed(to=person.email) and mail_send(
             to=person.email,
-            subject=f"You have a role in {binding.project.slug if binding.project else 'datenstrecke'}",
-            text=f"{giver_name(actor)} gave you the role {binding.role.name} in {place}{WHERE[binding.environments]}.",
+            subject=f"You have a role in {name}",
+            text=f"{giver_name(actor)} gave you the role {binding.role.name} in {where}.",
             button="Choose a password to make your account" if invitation else "Open it here",
             link=link,
             note=f"The link works once, for {DAYS} days." if invitation else "",
@@ -164,7 +169,9 @@ def invitation_create(*, binding: RoleBinding, actor: User) -> tuple[Invitation,
 
 def invitation_open(*, secret: str) -> Invitation:
     """The invitation behind a link that works. For all others there is one answer, so that nobody can guess."""
-    known = Invitation.objects.select_related("binding__user", "binding__role", "binding__project", "created_by")
+    known = Invitation.objects.select_related(
+        "binding__user", "binding__role", "binding__project", "binding__organization", "created_by"
+    )
     found = known.filter(digest=token_digest(secret), expires_at__gt=timezone.now()).first()
     if found and settings.DATENSTRECKE_PASSWORD_SIGN_IN and found.binding.pending:
         person, giver = found.binding.user, found.created_by

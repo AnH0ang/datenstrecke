@@ -1,3 +1,4 @@
+import secrets
 import shutil
 from collections.abc import Mapping
 from typing import Any
@@ -22,6 +23,9 @@ from datenstrecke.flows.flow import MANIFEST
 from datenstrecke.flows.loading import project_load
 from datenstrecke.integrations.mlflow import models_delete
 from datenstrecke.integrations.store import store_open
+from datenstrecke.organizations.models import Organization
+from datenstrecke.organizations.selectors.organizations import organization_default
+from datenstrecke.organizations.services.limits import limit_projects_check
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.projects.services.remotes import remote_check
@@ -43,9 +47,13 @@ def project_create(
     remote_url: str = "",
     remote_token: str = "",
     demo: bool = False,
+    organization: Organization | None = None,
 ) -> Project:
+    owner = organization or organization_default()
+    limit_projects_check(organization=owner)
     project = Project(
-        slug=slug,
+        slug=slug_free(slug=slug, organization=owner),
+        organization=owner,
         description=description,
         remote_url=remote_url,
         remote_token=remote_token,
@@ -65,8 +73,21 @@ def project_create(
         raise
     project_describe(project=project)
     project_members_create(project=project, actor=actor)
-    logger.info("project created", project=slug, template=template, cloned=bool(remote_url))
+    logger.info(
+        "project created", project=project.slug, organization=owner.slug, template=template, cloned=bool(remote_url)
+    )
     return project
+
+
+def slug_free(*, slug: str, organization: Organization) -> str:
+    """The name of a new project. It stands in addresses, so it is unique in the whole installation.
+
+    When another organisation has it already, the new one gets a few letters more. An error would say that it exists.
+    """
+    elsewhere = Project.objects.exclude(organization=organization)
+    if not elsewhere.filter(slug=slug).exists():
+        return slug
+    return f"{slug[:59]}-{secrets.token_hex(2)}"
 
 
 def key_check(*, project: Project, actor: User) -> None:
@@ -75,7 +96,7 @@ def key_check(*, project: Project, actor: User) -> None:
     Only an administrator of the instance can take it. Everybody else hears what they hear about a key that is in use,
     or they could find out who shares with whom.
     """
-    if key_awaited(project.slug) and not instance_admin(user=actor):
+    if key_awaited(project.slug, organization=project.organization) and not instance_admin(user=actor):
         raise ValidationError({"slug": project.unique_error_message(Project, ("slug",))})
 
 

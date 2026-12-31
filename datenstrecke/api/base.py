@@ -16,6 +16,10 @@ ROLES = ["dataset", "transform"]
 """The two classes of nodes in a flow."""
 
 
+PLACES = ("project", "organization")
+"""Parts of an address that the audit log has a column for."""
+
+
 class BaseApi(APIView):
     """One operation: who may call it, and that the call is in the audit log."""
 
@@ -70,10 +74,11 @@ class BaseApi(APIView):
                 operation=self.operation,
                 scope=self.scope or "",
                 project=self.kwargs.get("project", ""),
+                organization=self.kwargs.get("organization", ""),
                 environment=request.query_params.get("env", ""),
                 # What it was about: the rest of its address, or what the handler says.
                 target=self.audit_target
-                or "/".join(str(value) for key, value in self.kwargs.items() if key != "project"),
+                or "/".join(str(value) for key, value in self.kwargs.items() if key not in PLACES),
                 outcome=outcome,
                 request_id=request.headers.get("X-Request-Id", ""),
             )

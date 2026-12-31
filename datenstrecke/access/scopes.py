@@ -37,12 +37,17 @@ class Scope(models.TextChoices):
     TOKEN_WRITE = "token:write", _("Create and revoke tokens and service accounts")
     AUDIT_READ = "audit:read", _("Read the audit log")
     PROJECT_CREATE = "project:create", _("Create projects")
+    ORGANIZATION_READ = "organization:read", _("See an organization, its members and what it uses")
+    ORGANIZATION_UPDATE = "organization:update", _("Rename an organization and change its members")
     ROLE_WRITE = "role:write", _("Create and change custom roles")
     POOL_WRITE = "pool:write", _("Name and describe pools")
     INSTANCE_ADMIN = "instance:admin", _("Administer the instance")
 
 
-INSTANCE_SCOPES = {Scope.PROJECT_CREATE, Scope.ROLE_WRITE, Scope.POOL_WRITE, Scope.INSTANCE_ADMIN}
+INSTANCE_SCOPES = {Scope.ROLE_WRITE, Scope.POOL_WRITE, Scope.INSTANCE_ADMIN}
+
+ORGANIZATION_SCOPES = {Scope.PROJECT_CREATE, Scope.ORGANIZATION_READ, Scope.ORGANIZATION_UPDATE}
+"""They mean nothing in a single project."""
 
 ENVIRONMENT_SCOPES = {
     Scope.FLOW_RUN,
@@ -102,8 +107,19 @@ PRESET_ROLES: dict[str, tuple[str, list[str]]] = {
             Scope.ASSISTANT_USE,
         ],
     ),
-    "admin": (gettext_noop("Every scope of a project"), [scope for scope in Scope if scope not in INSTANCE_SCOPES]),
+    "admin": (
+        gettext_noop("Every scope of a project"),
+        [scope for scope in Scope if scope not in INSTANCE_SCOPES | ORGANIZATION_SCOPES],
+    ),
     "project-creator": (gettext_noop("Creates projects"), [Scope.PROJECT_CREATE]),
+    "organization-member": (
+        gettext_noop("Sees an organization and creates projects in it"),
+        [Scope.ORGANIZATION_READ, Scope.PROJECT_CREATE],
+    ),
+    "organization-admin": (
+        gettext_noop("Every scope in an organization and in all of its projects"),
+        [scope for scope in Scope if scope not in INSTANCE_SCOPES],
+    ),
     "instance-admin": (gettext_noop("Every scope on the instance and in every project"), ["*"]),
     "trigger": (gettext_noop("What the built-in trigger account needs"), [Scope.FLOW_RUN, Scope.CONNECTION_USE]),
 }

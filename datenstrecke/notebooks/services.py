@@ -33,6 +33,10 @@ from datenstrecke.integrations.runtime import (
 )
 from datenstrecke.integrations.sandbox import Limits, sandbox_active
 from datenstrecke.notebooks.models import NotebookSession
+from datenstrecke.organizations.limits import limits_get
+from datenstrecke.organizations.models import Organization, UsageRecord
+from datenstrecke.organizations.services.limits import limit_compute_check
+from datenstrecke.organizations.services.usage import usage_timed
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project, branch_of
 from datenstrecke.projects.selectors.projects import environment_commit
@@ -78,6 +82,18 @@ def notebook_create(*, project: Project, branch: str, name: str, dataset: str, a
     return path
 
 
+def session_limits_check(*, organization: Organization) -> None:
+    limit_compute_check(organization=organization)
+    limit = limits_get(organization=organization).notebooks
+    active = NotebookSession.objects.filter(project__organization=organization, status__in=NotebookSession.ACTIVE)
+    if limit is not None and active.count() >= limit:
+        raise ApplicationError(
+            _("{name} may have {limit} notebook sessions at once. Stop one of them first"),
+            code="limit_notebooks",
+            values={"name": organization.name, "limit": limit},
+        )
+
+
 @transaction.atomic
 def notebook_session_start(*, project: Project, environment: str, path: str, actor: User) -> NotebookSession:
     repositories.file_read(project.folder, branch_of(environment), path)
@@ -92,6 +108,7 @@ def notebook_session_start(*, project: Project, environment: str, path: str, act
     ).first()
     if running:
         return running
+    session_limits_check(organization=project.organization)
     session = NotebookSession(project=project, environment=environment, path=path, owner=actor, token_maker=maker)
     session.full_clean()
     session.save()
@@ -101,7 +118,13 @@ def notebook_session_start(*, project: Project, environment: str, path: str, act
 
 def notebook_session_launch(*, session: NotebookSession) -> None:
     try:
-        temporal.workflow_start("notebook", str(session.id), id=f"notebook:{session.id}", pool=temporal.NOTEBOOKS)
+        temporal.workflow_start(
+            "notebook",
+            str(session.id),
+            id=f"notebook:{session.id}",
+            pool=temporal.NOTEBOOKS,
+            fair=session.project.space,
+        )
     except ApplicationError as error:
         # Without this the session counts as active for ever, and nobody can start another one.
         notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
@@ -148,7 +171,10 @@ def notebook_serve(*, session_id: str, beat: Callable[[], None]) -> str:
         except ApplicationError as error:
             notebook_session_end(session=session, status=NotebookSession.Status.FAILED, error=error.message)
             return "failed"
-        return notebook_run(session=session, python=python, folder=folder, commit=commit, tenancy=tenancy, beat=beat)
+        with usage_timed(project=project, kind=UsageRecord.Kind.NOTEBOOK, detail=session.path):
+            return notebook_run(
+                session=session, python=python, folder=folder, commit=commit, tenancy=tenancy, beat=beat
+            )
 
 
 def notebook_run(

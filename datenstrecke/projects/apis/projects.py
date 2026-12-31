@@ -4,7 +4,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import scope_granted
+from datenstrecke.access.selectors import organization_creatable, scope_granted
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
@@ -27,6 +27,7 @@ class ProjectListApi(BaseApi):
             fields={
                 "id": serializers.UUIDField(source="project.id"),
                 "slug": serializers.CharField(source="project.slug"),
+                "organization": serializers.CharField(source="project.organization.slug"),
                 "description": serializers.CharField(source="project.description"),
                 "remote_url": serializers.CharField(source="project.remote_url"),
                 "remote_synced_at": serializers.DateTimeField(source="project.remote_synced_at", allow_null=True),
@@ -71,6 +72,11 @@ class ProjectCreateApi(BaseApi):
         template = serializers.ChoiceField(choices=list(TEMPLATES), default="empty")
         remote_url = serializers.CharField(max_length=500, allow_blank=True, default="")
         remote_token = serializers.CharField(max_length=1000, allow_blank=True, default="", write_only=True)
+        organization = serializers.CharField(
+            max_length=48,
+            default="",
+            help_text="Where it belongs. By default, the first one that lets the caller create it",
+        )
 
     class OutputSerializer(serializers.Serializer):
         id = serializers.UUIDField()
@@ -83,11 +89,19 @@ class ProjectCreateApi(BaseApi):
         keep_days = serializers.IntegerField()
         created_at = serializers.DateTimeField()
 
+    def scopes_needed(self, request: Request) -> list[Scope]:
+        """The scope counts in the organization, which only the body names."""
+        return []
+
     def post(self, request: Request) -> Response:
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        project = project_create(actor=request.user, **serializer.validated_data)
+        values = serializer.validated_data
+        place = organization_creatable(user=request.user, token=request.auth, slug=values.pop("organization"))
+        if place is None:
+            self.permission_denied(request, message=f"Missing scope {self.scope}")
+        project = project_create(actor=request.user, organization=place, **values)
         data = self.OutputSerializer(project).data
         return Response(data)
 
@@ -100,8 +114,15 @@ class DemoOpenApi(BaseApi):
     class OutputSerializer(serializers.Serializer):
         slug = serializers.CharField()
 
+    def scopes_needed(self, request: Request) -> list[Scope]:
+        """The scope counts in the organization, and any will do."""
+        return []
+
     def post(self, request: Request) -> Response:
-        project = demo_open(actor=request.user)
+        place = organization_creatable(user=request.user, token=request.auth)
+        if place is None:
+            self.permission_denied(request, message=f"Missing scope {self.scope}")
+        project = demo_open(actor=request.user, organization=place)
         data = self.OutputSerializer(project).data
         return Response(data)
 
@@ -227,14 +248,15 @@ class ProjectCopyApi(BaseApi):
 
         values = serializer.validated_data
         # A role in the project that is copied says nothing about creating one.
-        needed = [(Scope.PROJECT_CREATE, "", "")]
-        needed += [(Scope.DATASET_EXPORT, project, PROD)] if values["data"] else []
-        for scope, where, environment in needed:
-            if not scope_granted(
-                user=request.user, scope=scope, project=where, environment=environment, token=request.auth
-            ):
-                self.permission_denied(request, message=f"Missing scope {scope}")
-        copied = project_copy(source=project_get(slug=project), actor=request.user, **values)
+        source, caller = project_get(slug=project), {"user": request.user, "token": request.auth}
+        # Next to the original, or else wherever the caller may.
+        place = organization_creatable(**caller, slug=source.organization.slug) or organization_creatable(**caller)
+        if place is None:
+            self.permission_denied(request, message=f"Missing scope {self.scope}")
+        export = Scope.DATASET_EXPORT
+        if values["data"] and not scope_granted(**caller, scope=export, project=project, environment=PROD):
+            self.permission_denied(request, message=f"Missing scope {export}")
+        copied = project_copy(source=source, actor=request.user, organization=place, **values)
         data = self.OutputSerializer(copied).data
         return Response(data)
 
