@@ -84,3 +84,27 @@
   height: 100%;
   background: var(--wire);
 }
+
+/* The rail with its sleepers, on which the dog of the footer stands. It wags when the pointer is on it. */
+@utility rails {
+  height: --spacing(2);
+  border-top: var(--line) solid var(--wire);
+  background: repeating-linear-gradient(to right, var(--wire) 0 --spacing(2), transparent 0 --spacing(6));
+  @variant md {
+    height: --spacing(3.5);
+    border-top-width: 4px;
+    background: repeating-linear-gradient(to right, var(--wire) 0 --spacing(4), transparent 0 --spacing(12));
+  }
+}
+.tail {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    svg:hover > g & {
+      animation: wag 0.28s ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes wag {
+  to {
+    rotate: 28deg;
+  }
+}
