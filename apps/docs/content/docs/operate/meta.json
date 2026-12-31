@@ -1,0 +1,15 @@
+{
+  "title": "Run and publish",
+  "pages": [
+    "builds",
+    "datasets",
+    "explore-data",
+    "compare-data",
+    "share-data",
+    "reports",
+    "publish",
+    "triggers",
+    "approvals",
+    "notifications"
+  ]
+}

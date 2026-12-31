@@ -1,0 +1,91 @@
+# Website and documentation
+
+The site <https://anh0ang.github.io/datenstrecke/>, built with [Fumadocs](https://www.fumadocs.dev) on [TanStack Start](https://tanstack.com/start). It holds the user documentation below `/docs`. The start page leads there until there is a page that shows the product.
+
+| Path                                         | What it holds                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `content/docs/**/*.md`                       | The pages. The path of a file is its address below `/docs`                                                  |
+| `content/docs/**/meta.json`                  | The order and the sections of the navigation                                                                |
+| `content/docs/images`                        | The pictures                                                                                                |
+| `src`                                        | The site around the pages, in Feature-Sliced Design. The components and the colours come from `packages/ui` |
+| `scripts/check-links.ts`                     | The check for broken links, which is a part of the build                                                    |
+| `CHANGELOG.md`, at the top of the repository | The changelog. The page `reference/changelog.md` includes it                                                |
+
+## Preview
+
+```bash
+just docs
+```
+
+The preview opens at `http://localhost:5174/datenstrecke/docs/` and reloads when a file changes. The search works in the built site as well as here. Before you commit, build the site. The build fails on a link to a page, a heading or a picture that doesn't exist:
+
+```bash
+just docs-build
+```
+
+## Write a page
+
+Create a Markdown file with a `title` and a `description` at the top, and add its name to `pages` in the `meta.json` of its folder.
+
+- Link to the file of the other page, such as `../build/checks.md#check-types`. The link also works on GitHub, and the site turns it into the address of the page.
+- Indent what belongs to a list item by four spaces, such as a code block under a step.
+- Write a note between `:::note` and `:::`, and a warning between `:::warning` and `:::`, with an empty line after the first and before the second. A title goes in brackets: `:::tip[In a hurry?]`.
+- Put the name of a file after the language of a code block: `title="flows/model.yaml"`.
+- Code blocks that stand right below each other and have a `tab="Kubernetes"` become tabs.
+- Draw a diagram in a code block with the language `mermaid`.
+- To explain a line of a long example, end it with `# (1)` and write a numbered list right below the code block. Keep it for what the text of the page doesn't say.
+
+A page that needs more than Markdown ends in `.mdx`: tabs with text in them (`<Tabs>`), cards (`<Cards>`), or keys (`<kbd>`). In such a file, `{` and `<` outside of code start an expression or a component, so keep to `.md` where it's enough.
+
+[Markdown in Fumadocs](https://www.fumadocs.dev/docs/markdown) lists the rest.
+
+## Publish
+
+`.github/workflows/docs.yaml` builds the site for every pull request that changes it. On `main`, it then publishes the site to GitHub Pages. For the first deployment, open **Settings** > **Pages** of the repository and set **Source** to **GitHub Actions**.
+
+Every page becomes a file while the site is built, so there is no server. That includes the texts for AI tools (`llms.txt`, and a copy of each page that ends in `.md`), the index of the search, and the picture that a chat shows beside a link.
+
+Until version 0.6, the pages had no `/docs` in their address. The site still has a small page at each of these addresses that leads on, because the Studio, the command line, and the page on PyPI of these versions link there.
+
+If the repository gets another name, or the site a domain of its own, change `base` in `vite.config.ts`, `src/shared/config/site.ts`, and `scripts/check-links.ts`.
+
+## Screenshots
+
+The pictures in `content/docs/images` come from a script, not from a person. Take them again:
+
+```bash
+just screenshots
+```
+
+This starts the stack of the end-to-end tests, which `CONTRIBUTING.md` describes. The first run takes some minutes, because it also creates the sample projects `churn`, `bikeshare`, and `playground`. Later runs use them again. After a change to a sample or to an example, remove the stack first:
+
+```bash
+just e2e-down
+```
+
+To take the pictures of one page only, name its file:
+
+```bash
+just screenshots -k datasets
+```
+
+The code is in `e2e/screenshots/`:
+
+- `test_<page>.py` takes the pictures of one page of the Studio. `shot(page, "name", ready)` waits until `ready` shows and writes `name.png`, unless it looks the same as the picture that is there.
+- `pictures.py` has `shot` and what else the pictures share.
+
+The projects come from `e2e/samples.py`, and the end-to-end tests use them too. A test names the project that it shows, such as `def test_triggers(page, bikeshare)`. A picture that needs other data gets it in `samples.py`, because the pages run side by side and change nothing.
+
+What the projects don't have is played in the browser instead: the answers of a language model and of a web service, the leaderboard of a `train_auto` transform, and the weeks between two builds of a forecast.
+
+## Style
+
+Pages follow the [Google developer documentation style guide](https://developers.google.com/style):
+
+- Address the reader as "you", in the present tense and the active voice.
+- Write titles and headings in sentence case. A heading for a task starts with a verb, such as "Create a branch".
+- Put the condition before the instruction: "To build one dataset, select it and click **Build**".
+- Use numbered steps for a procedure, with one action per step.
+- Put names from the screen in bold, and code, file names and values in code font.
+- Give every image alt text that says what the picture shows.
+- Quote the Studio as it is written on the screen, even where its spelling differs from the page around it.

@@ -1,0 +1,50 @@
+{
+  "name": "@datenstrecke/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && node scripts/check-links.ts",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "layers": "steiger src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@datenstrecke/ui": "workspace:*",
+    "@fontsource-variable/dm-sans": "catalog:",
+    "@fontsource-variable/geist-mono": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-start": "^1.170.3",
+    "fumadocs-core": "^17.0.8",
+    "fumadocs-mdx": "^16.1.7",
+    "fumadocs-ui": "^17.0.8",
+    "lucide-react": "catalog:",
+    "mermaid": "^13.0.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "remark-directive": "^4.0.0",
+    "takumi-js": "^2.24.2"
+  },
+  "devDependencies": {
+    "@datenstrecke/config": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@types/mdast": "^4.0.4",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "nitro": "^3.0.26122300",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "steiger": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "unist-util-visit": "^5.2.0",
+    "vfile": "^6.0.3",
+    "vite": "catalog:"
+  }
+}

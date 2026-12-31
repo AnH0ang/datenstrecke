@@ -16,7 +16,5 @@ dist/
 /test-results/
 /packages/*/generated/
 .turbo/
-
-# Documentation
-/site/
-/.cache/
+.output/
+.tanstack/

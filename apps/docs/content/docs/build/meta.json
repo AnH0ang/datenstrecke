@@ -1,0 +1,14 @@
+{
+  "title": "Build flows",
+  "pages": [
+    "edit-flows",
+    "assistant",
+    "transform-data",
+    "python-steps",
+    "checks",
+    "parameters",
+    "flow-tests",
+    "notebooks",
+    "plugins"
+  ]
+}

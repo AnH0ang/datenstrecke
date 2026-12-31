@@ -1,0 +1,11 @@
+{
+  "title": "Manage a project",
+  "pages": [
+    "connections",
+    "members",
+    "account",
+    "tokens",
+    "audit-log",
+    "appearance"
+  ]
+}

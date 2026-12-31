@@ -1,0 +1,9 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    // The tests read the examples, and look for the pages of the documentation that the Studio links to.
+    "test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/examples/**", "$TURBO_ROOT$/apps/docs/content/**/*.{md,mdx}"]
+    }
+  }
+}

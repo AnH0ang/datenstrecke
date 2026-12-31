@@ -1,0 +1,24 @@
+{
+  "title": "Reference",
+  "pages": [
+    "---Project files---",
+    "manifest",
+    "datasets",
+    "transforms",
+    "ops",
+    "checks",
+    "reports",
+    "expressions",
+    "connections",
+    "file-formats",
+    "---Tools---",
+    "cli",
+    "python-api",
+    "http-api",
+    "mcp",
+    "---Access---",
+    "scopes",
+    "---Releases---",
+    "changelog"
+  ]
+}

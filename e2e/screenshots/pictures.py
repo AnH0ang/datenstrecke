@@ -7,7 +7,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from e2e.api import PROJECT
 
-IMAGES = Path(__file__).parents[2] / "docs" / "images"
+IMAGES = Path(__file__).parents[2] / "apps/docs/content/docs/images"
 # The branch that a new project opens on.
 BRANCH = "first-steps"
 
@@ -24,7 +24,7 @@ def open_page(page: Page, path: str, env: str = BRANCH, project: str = PROJECT) 
 
 
 def shot(page: Page, name: str, ready: Locator) -> None:
-    """Writes docs/images/<name>.png once `ready` shows and nothing loads or moves any more."""
+    """Writes <name>.png for the documentation once `ready` shows and nothing loads or moves any more."""
     expect(ready).to_be_visible()
     # Nothing is pointed at.
     page.mouse.move(0, 0)

@@ -1,0 +1,17 @@
+{
+  "title": "Self-hosting",
+  "pages": [
+    "---Deploy---",
+    "docker-compose",
+    "kubernetes",
+    "configuration",
+    "sign-in",
+    "architecture",
+    "---Administer---",
+    "access",
+    "shared-connections",
+    "pools",
+    "metrics",
+    "usage-data"
+  ]
+}

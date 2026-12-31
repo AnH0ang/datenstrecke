@@ -1,6 +1,6 @@
 # The stack on your own computer, without a .env file: plain HTTP on one port that only this computer reaches. Its
 # passwords stand here for everybody to read, so never run it on a server.
-# Each release offers it merged with docker-compose.yml, as one file that starts with one command. See docs/quickstart.md.
+# Each release offers it merged with docker-compose.yml, as one file that starts with one command. See apps/docs/content/docs/quickstart.md.
 name: datenstrecke-local
 
 x-server: &server

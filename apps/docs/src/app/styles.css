@@ -1,0 +1,17 @@
+@import "@datenstrecke/ui/styles.css";
+@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/preset.css";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/geist-mono";
+
+:root {
+  --sans: "DM Sans Variable";
+  --mono: "Geist Mono Variable";
+}
+
+/* The blue of the Studio is a fill. Text in it, such as the page that is open, needs the darker one to be readable. */
+:root,
+.dark {
+  --color-fd-primary: var(--info-ink);
+  --color-fd-primary-foreground: var(--background);
+}

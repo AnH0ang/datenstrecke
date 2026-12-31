@@ -1,0 +1,20 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "---Get started---",
+    "index",
+    "quickstart",
+    "quickstart-cli",
+    "examples",
+    "guides",
+    "---Use datenstrecke---",
+    "concepts",
+    "build",
+    "models",
+    "operate",
+    "manage",
+    "---Run and look up---",
+    "self-hosting",
+    "reference"
+  ]
+}

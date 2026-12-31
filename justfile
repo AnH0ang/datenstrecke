@@ -192,17 +192,15 @@ e2e-down:
 
 # --- docs ---------------------------------------------------------------
 
-zensical := "uv run --locked --only-group docs zensical"
-
 # Preview the documentation with live reload
 [group('docs')]
 docs *args:
-    {{ zensical }} serve "$@"
+    pnpm --dir apps/docs dev "$@"
 
-# Build the documentation to site, and fail on a broken link
+# Build the documentation to apps/docs/.output/public, and fail on a broken link
 [group('docs')]
 docs-build:
-    {{ zensical }} build --clean --strict
+    pnpm build --filter @datenstrecke/docs
 
 # Take the screenshots of the documentation again, from the e2e stack
 [group('docs')]

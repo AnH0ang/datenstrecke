@@ -1,0 +1,16 @@
+{
+  "title": "Train models",
+  "pages": [
+    "train",
+    "features",
+    "train-auto",
+    "train-python",
+    "clusters",
+    "anomalies",
+    "forecast",
+    "evaluate-and-score",
+    "explain",
+    "versions",
+    "monitor"
+  ]
+}

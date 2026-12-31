@@ -15,5 +15,7 @@ e2e
 examples/*/data
 packages/*/generated
 **/.turbo
+**/.output
+**/.tanstack
 static
 test-results
