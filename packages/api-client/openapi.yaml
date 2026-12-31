@@ -11059,6 +11059,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NodeGetOutputCheckHistory'
+        files:
+          allOf:
+          - $ref: '#/components/schemas/NodeGetOutputFiles'
+          nullable: true
+          description: What the build of the snapshot did with the files, for a dataset
+            that reads only changed ones
         upstream:
           type: array
           items:
@@ -11090,6 +11096,7 @@ components:
       - columns
       - described
       - downstream
+      - files
       - history
       - place
       - readers
@@ -11251,6 +11258,21 @@ components:
       required:
       - count
       - label
+    NodeGetOutputFiles:
+      type: object
+      properties:
+        read:
+          type: integer
+        kept:
+          type: integer
+          description: Their rows come from the snapshot before
+        gone:
+          type: integer
+          description: Files that were there before
+      required:
+      - gone
+      - kept
+      - read
     NodeGetOutputHistory:
       type: object
       properties:

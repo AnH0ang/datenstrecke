@@ -774,6 +774,12 @@ msgstr "{0} mỗi {1} và {2}"
 msgid "{0} processors for a step"
 msgstr "{0} bộ xử lý cho một bước"
 
+#. placeholder {0}: count(files.read)
+#. placeholder {1}: count(files.kept)
+#: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
+msgid "{0} read, {1} kept"
+msgstr "{0} đã đọc, {1} giữ lại"
+
 #. placeholder {0}: number("reuse")
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} reused"
@@ -1620,6 +1626,10 @@ msgstr "Lượt dựng chỉ làm những gì còn thiếu"
 #: src/features/guide/ui/GuideCard.tsx
 msgid "A build is running. You don't have to wait for it."
 msgstr "Một lượt dựng đang chạy. Bạn không cần chờ nó."
+
+#: src/widgets/node-form/ui/NodeForm.tsx
+msgid "A build reads the files that are new or have changed, and keeps the rows of the others"
+msgstr "Một lượt dựng đọc các tệp mới hoặc đã thay đổi và giữ lại hàng của các tệp khác"
 
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "A build sends it again after an error"
@@ -6525,6 +6535,7 @@ msgstr "Tệp"
 msgid "File to score"
 msgstr "Tệp cần chấm điểm"
 
+#: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 #: src/widgets/connection-form/model/connection-types.ts
@@ -12235,6 +12246,10 @@ msgstr "đọc tại chỗ"
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Read in place"
 msgstr "Đọc tại chỗ"
+
+#: src/widgets/node-form/ui/NodeForm.tsx
+msgid "Read only what has changed"
+msgstr "Chỉ đọc những gì đã thay đổi"
 
 #: src/widgets/assistant/model/tools.ts
 msgid "Read the flow"

@@ -16,6 +16,7 @@ from datenstrecke.checks import CheckResult
 from datenstrecke.core.exceptions import DefinitionError, StepError
 from datenstrecke.runs.fingerprint import fingerprint_of
 from datenstrecke.runs.plan import Plan, Step
+from datenstrecke.runs.rereading import files_read
 from datenstrecke.runs.verify import checks_run
 from datenstrecke.runs.workspace import Workspace
 from datenstrecke.snapshots.store import Manifest
@@ -42,6 +43,9 @@ class StepResult(BaseModel):
 def step_compute(workspace: Workspace, step: Step, commit: str) -> dict[str, Outcome]:
     """What a step leaves in each of its datasets."""
     project, transform = workspace.project, workspace.project.transforms.get(step.node)
+    if transform is None and project.datasets[step.node].incremental:
+        frame, reading = files_read(workspace, step.node, whole=step.forced)
+        return {step.node: Outcome(frame, reading=reading)}
     if transform is None:
         return {step.node: Outcome(workspace.read(step.node))}
     learned = project.learned(step.node)
@@ -76,6 +80,8 @@ def step_build(workspace: Workspace, step: Step, commit: str) -> dict[str, Manif
     for dataset, outcome in outcomes.items():
         if outcome.sample is not None:
             store.sample_put(dataset, step.fingerprint, outcome.sample)
+        if outcome.reading is not None:
+            store.reading_put(dataset, step.fingerprint, outcome.reading)
     # macOS reports bytes and Linux kilobytes.
     memory = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
     manifests = {
@@ -95,6 +101,7 @@ def step_build(workspace: Workspace, step: Step, commit: str) -> dict[str, Manif
             model=outcome.model,
             metrics=outcome.metrics,
             report=outcome.report,
+            files=outcome.reading.count if outcome.reading else None,
         )
         for dataset, outcome in outcomes.items()
     }

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { formatOption, isSeveral, paramParse, placeKind, placeKindOf, placeMove } from "./place";
+import { formatOption, incrementalSet, isSeveral, paramParse, placeKind, placeKindOf, placeMove } from "./place";
 
 const FILE = "flows/main.yaml";
 const flow = (body: string) => ({ [FILE]: `datasets:\n  orders:\n    connection: api\n${body}` });
@@ -29,6 +29,16 @@ test("a dataset that moves to a web service leaves the settings of files behind"
     'datasets:\n  orders:\n    connection: api\n    stored: true\n    request:\n      path: ""\n',
   );
   expect(placeMove(moved, "orders", "request", "table")[FILE]).toContain('    table: ""\n');
+});
+
+test("reading only what has changed names a column for the file and keeps a snapshot", () => {
+  const files = flow("    path: a/*.csv\n    stored: false\n");
+  const on = incrementalSet(files, "orders", { path: "a/*.csv", stored: false }, true, ["id", "source_file"]);
+  expect(on[FILE]).toBe(flow("    path: a/*.csv\n    file_column: source_file_2\n    incremental: true\n")[FILE]);
+  const named = flow("    path: a/*.csv\n    file_column: file\n");
+  const kept = incrementalSet(named, "orders", { path: "a/*.csv", file_column: "file" }, true, ["id", "file"]);
+  expect(kept[FILE]).toContain("file_column: file\n    incremental: true");
+  expect(incrementalSet(kept, "orders", {}, false, [])[FILE]).toBe(named[FILE]);
 });
 
 test("a pattern and a folder lead to several files", () => {

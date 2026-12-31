@@ -30,7 +30,7 @@ export const placeKind = (value: Value): PlaceKind =>
 
 /** The fields that belong to one kind of place. They go when the dataset moves to another kind. */
 const OWN: Record<PlaceKind, string[]> = {
-  path: ["path", "format", "file_column", "options"],
+  path: ["path", "format", "file_column", "incremental", "options"],
   table: ["table", "query", "refresh", "options"],
   request: ["request", "format", "refresh", "options"],
 };
@@ -38,6 +38,18 @@ const OWN: Record<PlaceKind, string[]> = {
 export function placeMove(files: Files, name: string, from: PlaceKind, to: PlaceKind): Files {
   const cleared = OWN[from].reduce((result, field) => nodeSet(result, name, [field], undefined), files);
   return nodeSet(cleared, name, [to], to === "request" ? { path: "" } : "");
+}
+
+/**
+ * Whether a build reads only the files that are new or have changed. It needs a snapshot to keep the rows of the
+ * others, and a column that says which rows belong to a file.
+ */
+export function incrementalSet(files: Files, name: string, value: Value, on: boolean, columns: string[]): Files {
+  if (!on) return nodeSet(files, name, ["incremental"], undefined);
+  const free = ["source_file", "source_file_2", "source_file_3"].find((column) => !columns.includes(column));
+  const named = value.file_column === undefined ? nodeSet(files, name, ["file_column"], free ?? "source_path") : files;
+  const stored = value.stored === undefined ? named : nodeSet(named, name, ["stored"], undefined);
+  return nodeSet(stored, name, ["incremental"], true);
 }
 
 const suffixOf = (path: string) =>

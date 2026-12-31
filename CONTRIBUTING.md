@@ -307,5 +307,5 @@ PyPI needs no token. It trusts the workflow, once the owner of the project on Py
 
 ## Not built yet
 
-- Partitions and backfills
+- Partitions and backfills. A dataset of files can read only what has changed (`runs/rereading.py`), but the transforms after it work on all rows
 - Online serving, a picture of the lineage across projects, and OpenLineage events

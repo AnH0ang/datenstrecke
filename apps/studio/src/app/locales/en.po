@@ -774,6 +774,12 @@ msgstr "{0} per {1} and {2}"
 msgid "{0} processors for a step"
 msgstr "{0} processors for a step"
 
+#. placeholder {0}: count(files.read)
+#. placeholder {1}: count(files.kept)
+#: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
+msgid "{0} read, {1} kept"
+msgstr "{0} read, {1} kept"
+
 #. placeholder {0}: number("reuse")
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} reused"
@@ -1620,6 +1626,10 @@ msgstr "A build does only what is missing"
 #: src/features/guide/ui/GuideCard.tsx
 msgid "A build is running. You don't have to wait for it."
 msgstr "A build is running. You don't have to wait for it."
+
+#: src/widgets/node-form/ui/NodeForm.tsx
+msgid "A build reads the files that are new or have changed, and keeps the rows of the others"
+msgstr "A build reads the files that are new or have changed, and keeps the rows of the others"
 
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "A build sends it again after an error"
@@ -6525,6 +6535,7 @@ msgstr "File"
 msgid "File to score"
 msgstr "File to score"
 
+#: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 #: src/widgets/connection-form/model/connection-types.ts
@@ -12235,6 +12246,10 @@ msgstr "read in place"
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Read in place"
 msgstr "Read in place"
+
+#: src/widgets/node-form/ui/NodeForm.tsx
+msgid "Read only what has changed"
+msgstr "Read only what has changed"
 
 #: src/widgets/assistant/model/tools.ts
 msgid "Read the flow"

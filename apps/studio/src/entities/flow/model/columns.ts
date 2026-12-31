@@ -71,7 +71,7 @@ const RULES: Record<string, Rule> = {
       "horizon gap holidays missing season lags windows blend backtests history " +
       "with how suffix keep value strategy tolerance on_columns aggregate limit " +
       "severity approval row_count against measure max_psi max_age dataset owner tags trust instead " +
-      "connection path table request format options refresh mode stored " +
+      "connection path table request format options refresh mode stored incremental " +
       "name rest unmatched unmatched_with method factor action edges equal quantiles labels decimals min max " +
       "find match ignore_case trim single_spaces accents case empty pattern salt first last character formats " +
       "parts prefix unit within threshold fields fraction"

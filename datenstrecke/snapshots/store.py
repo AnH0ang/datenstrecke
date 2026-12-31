@@ -11,6 +11,7 @@ import polars as pl
 from pydantic import BaseModel, BeforeValidator, Field
 
 from datenstrecke.checks import CheckResult
+from datenstrecke.connections.types.reading import FileCount, Reading
 from datenstrecke.core.exceptions import StepError
 from datenstrecke.core.family import unset
 from datenstrecke.core.kinds import Kind
@@ -68,6 +69,8 @@ class Manifest(BaseModel):
     model: ModelManifest | None = None
     metrics: dict[str, float] = {}
     report: Report | None = None
+    files: FileCount | None = Field(default=None, exclude_if=unset)
+    """What was read and what was kept. Only a dataset that reads the changed files has it."""
 
     @property
     def rows(self) -> int | None:
@@ -119,6 +122,14 @@ class Store:
         content = io.BytesIO()
         sample.write_parquet(content)
         self.write(f"{self.folder(node, fingerprint)}/sample.parquet", content.getvalue())
+
+    def reading_get(self, manifest: Manifest) -> Reading | None:
+        """The files behind a snapshot. They are not in the manifest, because there can be very many."""
+        found = self.read(f"{self.folder(manifest.node, manifest.fingerprint)}/files.json")
+        return Reading.model_validate_json(found) if found else None
+
+    def reading_put(self, node: str, fingerprint: str, reading: Reading) -> None:
+        self.write(f"{self.folder(node, fingerprint)}/files.json", reading.model_dump_json().encode())
 
     def checks_get(self, node: str, fingerprint: str) -> dict[str, CheckResult]:
         found = json.loads(self.read(f"{self.folder(node, fingerprint)}/checks.json") or "[]")

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from datenstrecke.catalog.selectors.sharing import Reader, reader_list
+from datenstrecke.connections.types.reading import FileCount
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.flows.project import Project as Definition
 from datenstrecke.flows.selectors import lineage_get
@@ -37,6 +38,8 @@ class DatasetDetail:
     target: str
     """The label column of a model that is trained on it, directly or further down."""
     report: dict[str, Any] | None
+    files: FileCount | None
+    """What the build of the snapshot read, for a dataset that reads only the changed files."""
 
 
 def dataset_get(*, project: Project, environment: str, node: str) -> DatasetDetail:
@@ -69,6 +72,7 @@ def dataset_get(*, project: Project, environment: str, node: str) -> DatasetDeta
         readers=[item for item in reader_list(project=project) if item.dataset == node] if dataset.shared else [],
         target=target_find(definition=definition, datasets=[node, *lineage["downstream"]]),
         report=manifest.report.model_dump() if manifest and manifest.report else None,
+        files=manifest.files if manifest else None,
     )
 
 

@@ -1511,6 +1511,9 @@ msgstr "Esos valores. Vacío los busca en los datos, así que las columnas se co
 msgid "Three algorithms as they are. A first answer in seconds"
 msgstr "Tres algoritmos tal cual. Una primera respuesta en segundos"
 
+msgid "To read files: a build reads only the ones that are new or have changed. It needs file_column"
+msgstr "Para leer archivos: una construcción lee solo los que son nuevos o han cambiado. Necesita file_column"
+
 msgid "To read from a database or a service: always, never or an interval such as 1h"
 msgstr "Para leer de una base de datos o de un servicio: always, never o un intervalo como 1h"
 

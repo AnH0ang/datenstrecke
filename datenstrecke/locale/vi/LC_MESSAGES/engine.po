@@ -1511,6 +1511,9 @@ msgstr "Các giá trị đó. Để trống thì tìm chúng trong dữ liệu, 
 msgid "Three algorithms as they are. A first answer in seconds"
 msgstr "Ba thuật toán ở dạng mặc định. Câu trả lời đầu tiên trong vài giây"
 
+msgid "To read files: a build reads only the ones that are new or have changed. It needs file_column"
+msgstr "Khi đọc tệp: một lượt dựng chỉ đọc những tệp mới hoặc đã thay đổi. Cần có file_column"
+
 msgid "To read from a database or a service: always, never or an interval such as 1h"
 msgstr "Khi đọc từ cơ sở dữ liệu hoặc dịch vụ: always, never hoặc một khoảng thời gian như 1h"
 

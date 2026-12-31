@@ -47,6 +47,18 @@ def test_files_are_found_and_read(cloud, root):
     assert missing.value.code == "missing_source"
 
 
+def test_only_the_files_that_are_named_are_copied(cloud, monkeypatch):
+    files, place = connection(cloud, root="exports"), Place(path="*.csv", file_column="file")
+    assert [*files.versions(place)] == ["1.csv", "2.csv", "3.csv"]
+    copied, fetch = [], type(files.filesystem()[0]).get_file
+    monkeypatch.setattr(
+        type(files.filesystem()[0]), "get_file", lambda *given, **more: copied.append(given[1]) or fetch(*given, **more)
+    )
+    found = files.scan_each(place, ["1.csv", "3.csv"], {}).collect()
+    assert found["file"].to_list() == ["1.csv"] * 3 + ["3.csv"] * 3
+    assert [name.rsplit("/", 1)[1] for name in copied] == ["1.csv", "3.csv"]
+
+
 def test_a_folder_is_read_with_what_is_deeper_in_it(cloud):
     ORDERS.with_columns(day=pl.lit(4)).sink_csv(cloud.root / "exports/old/4.csv")
     for path in ("exports", "exports/**/*.csv"):

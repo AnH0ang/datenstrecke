@@ -33,6 +33,8 @@ class Step(BaseModel):
     timeout: str | None = None
     retries: int = 2
     parts: Parts = Parts()
+    forced: bool = False
+    """Somebody asked for it, so nothing of the last snapshot is used again."""
     settled: bool = False
     """Nothing is left to do: the pointers are there and every check has passed."""
 
@@ -207,6 +209,7 @@ def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced
         name,
         action=action,
         reason=reason,
+        forced=forced,
         settled=settled,
         fingerprint=fingerprint,
         parts=parts,

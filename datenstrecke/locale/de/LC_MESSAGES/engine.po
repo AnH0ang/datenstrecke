@@ -1511,6 +1511,9 @@ msgstr "Diese Werte. Leer findet sie in den Daten, die Spalten sind also nach ei
 msgid "Three algorithms as they are. A first answer in seconds"
 msgstr "Drei Algorithmen, wie sie sind. Eine erste Antwort in Sekunden"
 
+msgid "To read files: a build reads only the ones that are new or have changed. It needs file_column"
+msgstr "Zum Lesen von Dateien: Ein Build liest nur die neuen und die geänderten. Dafür braucht es file_column"
+
 msgid "To read from a database or a service: always, never or an interval such as 1h"
 msgstr "Zum Lesen aus einer Datenbank oder einem Dienst: always, never oder ein Abstand wie 1h"
 
