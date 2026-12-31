@@ -1,6 +1,5 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 
-import { DEMO } from "@/shared/config";
 import { layout } from "@/shared/ui";
 
 import { Builds } from "./Builds";
@@ -14,7 +13,6 @@ import { Start } from "./Start";
 const LINKS = [
   { text: "Documentation", url: "/docs" },
   { text: "Quickstart", url: "/docs/quickstart" },
-  { text: "Demo", url: DEMO, external: true },
 ];
 
 /** The start page of the site. */
