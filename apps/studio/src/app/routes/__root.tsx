@@ -5,20 +5,14 @@ import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router
 import { CompassIcon } from "lucide-react";
 
 import { EmptyState, ErrorState, Page } from "@/shared/kit";
-import { useDark } from "@/shared/lib/appearance";
 import { Button } from "@datenstrecke/ui/components/button";
 import { Toaster } from "@datenstrecke/ui/components/sonner";
 
 function Root() {
-  const dark = useDark();
   return (
     <>
       <Outlet />
-      <Toaster
-        theme={dark ? "dark" : "light"}
-        position="bottom-right"
-        toastOptions={{ closeButtonAriaLabel: t`Close the message`, classNames: { closeButton: "size-6!" } }}
-      />
+      <Toaster position="bottom-right" toastOptions={{ closeButtonAriaLabel: t`Close the message` }} />
     </>
   );
 }
