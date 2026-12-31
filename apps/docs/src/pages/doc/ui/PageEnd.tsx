@@ -6,6 +6,7 @@ import { useFooterItems } from "fumadocs-ui/utils/use-footer-items";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 
 import { REPOSITORY } from "@/shared/config";
+import { LegalLinks } from "@/shared/ui";
 
 const day = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" });
 
@@ -40,7 +41,7 @@ function Neighbour({ page, next = false }: { page: Item; next?: boolean }) {
 const plain = (address: string) => address.replace(/\/$/, "");
 
 /** The pages before and after this one, in the order of the navigation. */
-export function Neighbours() {
+function Neighbours() {
   const pages = useFooterItems();
   const here = plain(usePathname());
   const index = pages.findIndex((page) => plain(page.url) === here);
@@ -53,3 +54,11 @@ export function Neighbours() {
     </nav>
   );
 }
+
+/** The same below a page with text and one of the API. */
+export const PageFooter = () => (
+  <>
+    <Neighbours />
+    <LegalLinks className="mt-10 text-muted-foreground" />
+  </>
+);

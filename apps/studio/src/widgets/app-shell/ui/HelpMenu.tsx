@@ -9,9 +9,11 @@ import {
   KeyboardIcon,
   ListChecksIcon,
   MegaphoneIcon,
+  ScaleIcon,
+  ShieldCheckIcon,
 } from "lucide-react";
 
-import { useInstanceAllowed } from "@/entities/session";
+import { useInstanceAllowed, useSession } from "@/entities/session";
 import { guideOffer, useDemoOpen } from "@/features/guide";
 import { shortcutKeys, useCommandRegistry, useCommands } from "@/shared/lib/commands";
 import { docsAddress } from "@/shared/config";
@@ -58,9 +60,25 @@ function useGuideStart(project: string): { title: string; run: () => void } | un
   return { title: t`Guide through this project`, run };
 }
 
+/** The pages of whoever runs the installation. Only the ones that they have named. */
+function useLegalLinks() {
+  const { data: session } = useSession();
+  return [
+    { id: "imprint", title: t`Imprint`, to: session?.imprint, icon: ScaleIcon, keywords: ["legal", "impressum"] },
+    {
+      id: "privacy",
+      title: t`Privacy policy`,
+      to: session?.privacy_policy,
+      icon: ShieldCheckIcon,
+      keywords: ["legal", "gdpr", "data protection"],
+    },
+  ].flatMap(({ to, ...link }) => (to ? [{ ...link, to }] : []));
+}
+
 /** The ways to the guide and to the documentation, first the page about what is open. */
 export function HelpMenu({ page, project }: { page: Entry | undefined; project: string }) {
   const guide = useGuideStart(project);
+  const legal = useLegalLinks();
   const here = page?.docs ? { title: t`Help for ${page.title}`, to: docsAddress(page.docs) } : undefined;
   const open = (address: string) => window.open(address, "_blank", "noreferrer");
   useCommands([
@@ -75,7 +93,7 @@ export function HelpMenu({ page, project }: { page: Entry | undefined; project: 
         ]
       : []),
     ...(here ? [{ id: "help:page", title: here.title, group: t`Help`, run: () => open(here.to) }] : []),
-    ...LINKS.map(({ id, title, to, keywords }) => ({
+    ...[...LINKS, ...legal].map(({ id, title, to, keywords }) => ({
       id: `help:${id}`,
       title,
       group: t`Help`,
@@ -114,6 +132,14 @@ export function HelpMenu({ page, project }: { page: Entry | undefined; project: 
             </>
           )}
           {LINKS.map(({ id, title, to, icon: Icon }) => (
+            <DropdownMenuItem key={id} asChild>
+              <a href={to} target="_blank" rel="noreferrer">
+                <Icon /> {title}
+              </a>
+            </DropdownMenuItem>
+          ))}
+          {legal.length > 0 && <DropdownMenuSeparator />}
+          {legal.map(({ id, title, to, icon: Icon }) => (
             <DropdownMenuItem key={id} asChild>
               <a href={to} target="_blank" rel="noreferrer">
                 <Icon /> {title}

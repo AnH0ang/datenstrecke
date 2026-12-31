@@ -84,3 +84,13 @@ def test_a_service_account_has_no_session():
     account.username = "ci@example.com"
     account.save()
     assert sign_in(APIClient(), email="ci@example.com").json()["errors"][0]["code"] == "wrong_credentials"
+
+
+def test_the_legal_pages_of_the_operator_show_without_a_sign_in(settings):
+    session = reverse("api:authentication:session-get")
+    found = APIClient().get(session).json()
+    assert (found["imprint"], found["privacy_policy"]) == ("", "")
+    settings.DATENSTRECKE_IMPRINT_URL = "https://example.com/imprint"
+    settings.DATENSTRECKE_PRIVACY_URL = "https://example.com/privacy"
+    found = APIClient().get(session).json()
+    assert (found["imprint"], found["privacy_policy"]) == ("https://example.com/imprint", "https://example.com/privacy")

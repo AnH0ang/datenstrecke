@@ -32,6 +32,8 @@ export default defineConfig({
       prerender: { enabled: true, crawlLinks: false },
       pages: [
         { path: "/404", prerender: { autoSubfolderIndex: false } },
+        { path: "/imprint" },
+        { path: "/privacy" },
         // Where the pages were before they moved to /docs.
         ...texts.map(({ slugs }) => ({ path: `/${slugs.join("/")}` })),
         ...pages.map(({ url }) => ({ path: url })),

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { DEMO, REPOSITORY } from "@/shared/config";
+import { LegalLinks } from "@/shared/ui";
 
 import { Dachshund } from "./Dachshund";
 
@@ -75,7 +76,10 @@ export function Footer() {
       </div>
       <div className="rails" />
       <div className="wrap flex flex-wrap justify-between gap-x-10 gap-y-3 py-7 text-sm">
-        <p>Copyright 2026 An Hoang</p>
+        <div className="flex flex-wrap gap-x-7 gap-y-3">
+          <p>Copyright 2026 An Hoang</p>
+          <LegalLinks />
+        </div>
         <ul className="flex flex-wrap gap-x-7 gap-y-3">
           <li>
             <Link to="/docs/$/" params={{ _splat: "reference/changelog" }} className={LINK}>

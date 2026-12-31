@@ -14602,6 +14602,12 @@ components:
           nullable: true
           description: Where usage data goes of people who agree. Null when the installation
             collects none
+        imprint:
+          type: string
+          description: Where the imprint of the operator is. Empty when none is set
+        privacy_policy:
+          type: string
+          description: The same for their privacy policy
         instance_scopes:
           type: array
           items:
@@ -14623,10 +14629,12 @@ components:
           items:
             $ref: '#/components/schemas/SessionGetOutputProviders'
       required:
+      - imprint
       - instance_scopes
       - password_reset
       - password_sign_in
       - posthog
+      - privacy_policy
       - providers
       - sign_up
       - sign_up_projects

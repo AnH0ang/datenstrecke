@@ -7570,6 +7570,11 @@ msgstr "Độ quan trọng"
 msgid "Importance inside the estimator"
 msgstr "Độ quan trọng bên trong bộ ước lượng"
 
+#: src/pages/sign-in/ui/Entrance.tsx
+#: src/widgets/app-shell/ui/HelpMenu.tsx
+msgid "Imprint"
+msgstr "Thông tin nhà cung cấp"
+
 #: src/widgets/node-form/ui/CheckForm.tsx
 msgid "in"
 msgstr "trong"
@@ -11733,6 +11738,11 @@ msgstr "bản chụp trước"
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Print"
 msgstr "In"
+
+#: src/pages/sign-in/ui/Entrance.tsx
+#: src/widgets/app-shell/ui/HelpMenu.tsx
+msgid "Privacy policy"
+msgstr "Chính sách quyền riêng tư"
 
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Probabilities"

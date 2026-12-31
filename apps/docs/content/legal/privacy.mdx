@@ -1,0 +1,161 @@
+This policy says which personal data I process on `datenstrecke.com` and in the demo at `demo.datenstrecke.com`, what for, and what you can ask of me. It's as of 31 December 2026.
+
+If you use datenstrecke anywhere else, such as at your company, whoever runs that installation is responsible for it. This policy doesn't apply there.
+
+## In short
+
+- **The website** has no cookies, no analytics, and nothing from advertising networks.
+- **The demo** needs an email address for an account. It's for trying things out with sample data.
+- **Usage data** of the demo goes to PostHog only if you allow it. You can change your answer at any time.
+- **I don't sell data.** Some companies process it for me, and the [table](#companies-that-process-data-for-me) names them.
+
+## Who is responsible
+
+<Operator />
+
+Email: <Contact />
+
+## The website
+
+GitHub Pages delivers `datenstrecke.com`. When you open a page, your browser sends GitHub your IP address, the address of the page, and the name of your browser. [GitHub stores the IP address](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security. I don't get to see it, and GitHub doesn't say how long it keeps it.
+
+The legal basis is my legitimate interest in a website that is available and safe (Art. 6(1)(f) GDPR).
+
+The search runs in your browser, so nobody learns what you search for. If you switch between light and dark, your browser remembers that, and until you close the tab, it remembers how far you scrolled. Fonts and pictures come from the website itself.
+
+## The demo
+
+:::warning[Use sample data only]
+
+The demo is for trying datenstrecke. All projects share one server, so don't upload personal data of other people, or anything confidential.
+
+:::
+
+### When you open a page
+
+Each request goes through the network of Cloudflare, which keeps attacks away, and then to my server at netcup in Germany. Both process your IP address, the time, the address of the page, and the name of your browser. Everything that you send to the demo, and everything that you get from it, passes through Cloudflare.
+
+The app remembers your IP address for up to an hour when you sign in or sign up, so that nobody can guess passwords without end. If a request fails, the log of the server can hold its IP address and its page.
+
+The legal basis is my legitimate interest in a demo that is available and safe (Art. 6(1)(f) GDPR).
+
+### Your account
+
+| Data | When |
+| --- | --- |
+| Email address and name | Always |
+| Password, stored as a hash that can't be turned back | If you choose one |
+| ID, name, email address, and public profile of your account at Google or GitHub | If you sign in that way |
+| Key of your authenticator app, encrypted | If you turn on the second factor |
+| Time of your last sign-in, your roles, and your tokens | Always |
+
+I need this data to give you the account that you asked for (Art. 6(1)(b) GDPR). You don't have to give it to me, but without an email address there's no account. If you sign up with an email address and don't open the link in the message, no account is made.
+
+If you sign in with Google or GitHub, that company learns that you use the demo. It's responsible for that itself: see the policy of [Google](https://policies.google.com/privacy) or [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+### What you do in the demo
+
+- **Your projects:** the demo stores the files, data, results, and connections that you add. Commits carry your name and your email address.
+- **The audit log:** it records changes, such as a new project or a new member, with your email address and the time. It shows who did what if something goes wrong.
+- **Other members:** whoever is in a project with you sees your name, your email address, and what you changed there. So do the administrators of the demo.
+
+The legal basis is the use of the demo that you asked for (Art. 6(1)(b) GDPR), and for the audit log my legitimate interest in finding out about misuse and mistakes (Art. 6(1)(f) GDPR).
+
+### Email
+
+The demo sends messages through Resend: the link to sign up, the link for a new password, invitations, and notifications that somebody set up in a project. Resend gets your email address and the message, stores them in the USA, and [deletes them after 30 days](https://resend.com/security/gdpr).
+
+The legal basis is the use of the demo that you asked for (Art. 6(1)(b) GDPR). If somebody else invites you, it's their and my legitimate interest that you hear about it (Art. 6(1)(f) GDPR). They gave me your address.
+
+### The assistant
+
+The assistant answers with the language models of Anthropic. Only if you use it, Anthropic gets your questions, the chat so far, and the parts of the project that an answer needs, such as flows, code, the names of columns, and errors. Rows of your data aren't sent.
+
+Anthropic [deletes this within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), and keeps it for up to 2 years if its checks find that a chat breaks its rules. It [may not train models](https://www.anthropic.com/legal/commercial-terms) with it.
+
+The demo keeps your chats until you delete them. Nobody else can read them in the demo. If you connect a model of your own, your questions go to the provider that you chose, and not to Anthropic.
+
+The legal basis is the use of the assistant that you asked for (Art. 6(1)(b) GDPR). The answers come from an AI and can be wrong.
+
+### Errors
+
+If something breaks, the server or your browser reports the error to Sentry. A report holds the error, the page, the requests before it, and the name of your browser. It holds neither your name nor your email address, unless the text of the error quotes one. When your browser sends the report, Sentry's server sees your IP address, as any server does. Sentry stores errors in Germany for up to 90 days.
+
+The legal basis is my legitimate interest in finding and fixing errors (Art. 6(1)(f) GDPR).
+
+### Usage data
+
+After you sign in, the demo asks whether PostHog may get data on how you use it. **Before you answer, and if you say no, nothing is sent.** If you allow it, PostHog gets:
+
+- your name, your email address, and the ID of your account
+- the kinds of pages that you open, what you click, and errors
+- recordings of the screen, in which every text and every input is masked
+- the city and the country that your IP address stands for
+
+[Usage data](../docs/self-hosting/usage-data.md#what-is-sent) lists it in full. PostHog stores it in Germany: events for up to 2 years, and recordings for up to 90 days.
+
+The legal basis is your consent (Art. 6(1)(a) GDPR and § 25(1) TDDDG). You can take it back at any time on the **Account** page of the demo, under **Usage data**. That stops it from then on. To have me delete what PostHog already has, write to me.
+
+### Cookies and browser storage
+
+| Name | What for | How long |
+| --- | --- | --- |
+| `sessionid` | Keeps you signed in | 2 weeks |
+| `csrftoken` | Protects forms from other websites | 1 year |
+| `django_language` | Your language, if you choose one | 1 year |
+| `sidebar_state` | Whether the sidebar is open | 1 week |
+| `__cf_bm`, `cf_clearance` | Cloudflare tells people from bots, if it has to check | 30 minutes for the first. The second depends on the check |
+| Browser storage | Your settings, such as colors, and what you haven't saved yet | Until you delete it in your browser |
+| Browser storage of PostHog | Recognizes your browser, only if you [allowed usage data](#usage-data) | Until you take your consent back |
+
+Except for the last one, the demo needs them to work the way that you asked for, so there's no banner (§ 25(2) no. 2 TDDDG).
+
+## If you write to me
+
+If you send me an email, I process your address and your message to answer you. The legal basis is my legitimate interest in answering (Art. 6(1)(f) GDPR). I delete messages when they're settled, unless a law makes me keep them.
+
+## Companies that process data for me
+
+| Company | What for | Where |
+| --- | --- | --- |
+| [netcup GmbH](https://www.netcup.com/de/kontakt/datenschutzerklaerung), Karlsruhe, Germany | Server of the demo | Germany |
+| [Cloudflare, Inc.](https://www.cloudflare.com/privacypolicy/), San Francisco, USA | Protection of the demo | Worldwide |
+| [Plus Five Five, Inc.](https://resend.com/legal/privacy-policy) (Resend), San Francisco, USA | Email of the demo | USA |
+| [Anthropic Ireland, Limited](https://www.anthropic.com/legal/data-processing-addendum), Dublin, Ireland | Assistant of the demo | USA |
+| [Functional Software, Inc.](https://sentry.io/privacy/) (Sentry), San Francisco, USA | Errors of the demo | Germany |
+| [PostHog, Inc.](https://posthog.com/privacy), San Francisco, USA | Usage data of the demo | Germany |
+| [GitHub, Inc.](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), San Francisco, USA | The website | USA |
+
+Data can reach the USA through all of them except netcup. Cloudflare, Resend, Sentry, PostHog, and GitHub are certified under the [EU-U.S. Data Privacy Framework](https://www.dataprivacyframework.gov/), for which the European Commission has decided that the protection is adequate (Art. 45 GDPR). For Anthropic, the standard contractual clauses of the European Commission apply (Art. 46(2)(c) GDPR). They're part of the agreement that the table links to.
+
+## How long I keep data
+
+I keep your account and your projects until you delete them or ask me to. You can delete projects and chats yourself. To have your account deleted, write to me, and I do it within a month. That includes your entries in the audit log, unless I still need them to deal with misuse. A backup can hold deleted data until the backup itself is deleted.
+
+I can also end the demo, or delete accounts and projects that nobody uses any more.
+
+## Your rights
+
+You can ask me at any time, free of charge, to:
+
+- tell you which data I have about you, and give you a copy (Art. 15 GDPR)
+- correct it (Art. 16 GDPR)
+- delete it (Art. 17 GDPR)
+- restrict what I do with it (Art. 18 GDPR)
+- hand it to you or to somebody else in a common format (Art. 20 GDPR)
+
+You can take back a consent at any time. What happened before stays lawful.
+
+:::note[Your right to object]
+
+Where I rely on a legitimate interest, you can object at any time, for reasons that arise from your particular situation (Art. 21 GDPR). I then stop, unless I have compelling reasons that outweigh yours, or need the data for a legal claim.
+
+:::
+
+An email is enough for all of this. You can also complain to a data protection authority, such as the one where you live. In Germany, each state has [its own](https://www.bfdi.bund.de/DE/Service/Anschriften/Laender/Laender-node.html).
+
+No decision about you is made by a computer alone.
+
+## Changes
+
+If the website or the demo changes, I change this policy too. The [history of this page](https://github.com/AnH0ang/datenstrecke/commits/main/apps/docs/content/legal/privacy.mdx) shows every version.

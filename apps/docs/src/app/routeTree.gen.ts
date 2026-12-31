@@ -13,9 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as DocsRouteRouteImport } from './routes/docs/route'
+import { Route as ImprintRouteImport } from './routes/imprint'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as OpenapiDotjsonRouteImport } from './routes/openapi[.]json'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SearchDotjsonRouteImport } from './routes/search[.]json'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as Char123Char125DotjsonRouteImport } from './routes/{$}[.]json'
@@ -46,6 +48,11 @@ const DocsRouteRoute = DocsRouteRouteImport.update({
   path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImprintRoute = ImprintRouteImport.update({
+  id: '/imprint',
+  path: '/imprint',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
   id: '/llms-full.txt',
   path: '/llms-full.txt',
@@ -59,6 +66,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 const OpenapiDotjsonRoute = OpenapiDotjsonRouteImport.update({
   id: '/openapi.json',
   path: '/openapi.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchDotjsonRoute = SearchDotjsonRouteImport.update({
@@ -114,9 +126,11 @@ export interface FileRoutesByFullPath {
   '/docs': typeof DocsRouteRouteWithChildren
   '/$': typeof SplatRoute
   '/404': typeof R404Route
+  '/imprint': typeof ImprintRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
+  '/privacy': typeof PrivacyRoute
   '/search.json': typeof SearchDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/{$}.json': typeof Char123Char125DotjsonRoute
@@ -132,9 +146,11 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsRouteRouteWithChildren
   '/$': typeof SplatRoute
   '/404': typeof R404Route
+  '/imprint': typeof ImprintRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
+  '/privacy': typeof PrivacyRoute
   '/search.json': typeof SearchDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/{$}.json': typeof Char123Char125DotjsonRoute
@@ -151,9 +167,11 @@ export interface FileRoutesById {
   '/docs': typeof DocsRouteRouteWithChildren
   '/$': typeof SplatRoute
   '/404': typeof R404Route
+  '/imprint': typeof ImprintRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
+  '/privacy': typeof PrivacyRoute
   '/search.json': typeof SearchDotjsonRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/{$}.json': typeof Char123Char125DotjsonRoute
@@ -171,9 +189,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/$'
     | '/404'
+    | '/imprint'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/openapi.json'
+    | '/privacy'
     | '/search.json'
     | '/sitemap.xml'
     | '/{$}.json'
@@ -189,9 +209,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/$'
     | '/404'
+    | '/imprint'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/openapi.json'
+    | '/privacy'
     | '/search.json'
     | '/sitemap.xml'
     | '/{$}.json'
@@ -207,9 +229,11 @@ export interface FileRouteTypes {
     | '/docs'
     | '/$'
     | '/404'
+    | '/imprint'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/openapi.json'
+    | '/privacy'
     | '/search.json'
     | '/sitemap.xml'
     | '/{$}.json'
@@ -226,9 +250,11 @@ export interface RootRouteChildren {
   DocsRouteRoute: typeof DocsRouteRouteWithChildren
   SplatRoute: typeof SplatRoute
   R404Route: typeof R404Route
+  ImprintRoute: typeof ImprintRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   OpenapiDotjsonRoute: typeof OpenapiDotjsonRoute
+  PrivacyRoute: typeof PrivacyRoute
   SearchDotjsonRoute: typeof SearchDotjsonRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   Char123Char125DotjsonRoute: typeof Char123Char125DotjsonRoute
@@ -266,6 +292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/imprint': {
+      id: '/imprint'
+      path: '/imprint'
+      fullPath: '/imprint'
+      preLoaderRoute: typeof ImprintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/llms-full.txt': {
       id: '/llms-full.txt'
       path: '/llms-full.txt'
@@ -285,6 +318,13 @@ declare module '@tanstack/react-router' {
       path: '/openapi.json'
       fullPath: '/openapi.json'
       preLoaderRoute: typeof OpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search.json': {
@@ -376,9 +416,11 @@ const rootRouteChildren: RootRouteChildren = {
   DocsRouteRoute: DocsRouteRouteWithChildren,
   SplatRoute: SplatRoute,
   R404Route: R404Route,
+  ImprintRoute: ImprintRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   OpenapiDotjsonRoute: OpenapiDotjsonRoute,
+  PrivacyRoute: PrivacyRoute,
   SearchDotjsonRoute: SearchDotjsonRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   Char123Char125DotjsonRoute: Char123Char125DotjsonRoute,

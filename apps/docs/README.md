@@ -7,6 +7,7 @@ The site <https://datenstrecke.com/>, built with [Fumadocs](https://www.fumadocs
 | `content/docs/**/*.md`                       | The pages. The path of a file is its address below `/docs`                                                  |
 | `content/docs/**/meta.json`                  | The order and the sections of the navigation                                                                |
 | `content/docs/images`                        | The pictures                                                                                                |
+| `content/legal/*.mdx`                        | The imprint and the privacy policy, at `/imprint` and `/privacy`                                            |
 | `src`                                        | The site around the pages, in Feature-Sliced Design. The components and the colours come from `packages/ui` |
 | `src/pages/home`                             | The start page. `model/stops.ts` and `model/features.ts` hold its texts and pictures                        |
 | `scripts/check-links.ts`                     | The check for broken links, which is a part of the build                                                    |
@@ -54,6 +55,21 @@ Buttons, tabs, cards, notes, menus, and keys are the components of `packages/ui`
 The start page takes its pictures from `content/docs/images`, so `just screenshots` takes them again for both. What stands behind the name of a picture, such as `flow-canvas.png?w=2400&format=webp`, makes a smaller copy of it while the site is built. A `crop` says which part of a picture shows: where it begins and how wide it is, as shares of the whole.
 
 Say only what is true, and link each claim to the page of the documentation that explains it. The lists of what fits and what doesn't are also in the `README.md` at the top of the repository, so change both.
+
+## Imprint and privacy policy
+
+Both cover this site and the demo, and nothing else. Whoever runs an installation needs texts of their own.
+
+- **The name and the postal address** are not in the repository, because its history would keep them for good. The build reads them from `VITE_OPERATOR`, one line for each line of the address. The workflow takes them from the secret `OPERATOR`, and doesn't publish without it. To set it, run this, type the lines, and press Ctrl+D:
+
+  ```bash
+  cat | gh secret set OPERATOR
+  ```
+
+  Then run the workflow **Docs** again. A pull request from a fork doesn't get the secret, so its build says that the address is missing.
+
+- **The email address** is `CONTACT` in `src/shared/config/site.ts`.
+- **The privacy policy** has to say what is really done. Change it together with whatever changes that: another provider for the demo, a cookie, a font or a script from another server, or a new table that holds something about a person.
 
 ## Publish
 

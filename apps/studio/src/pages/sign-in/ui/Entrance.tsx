@@ -1,8 +1,32 @@
+import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 
+import { useSession } from "@/entities/session";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@datenstrecke/ui/components/card";
 
 type Props = { title: string; description?: ReactNode; children: ReactNode };
+
+const LINK = "underline-offset-4 hover:underline";
+
+/** Nobody has to sign in to read them. */
+function LegalLinks() {
+  const { data: session } = useSession();
+  if (!session?.imprint && !session?.privacy_policy) return null;
+  return (
+    <nav className="flex gap-6 text-sm text-muted-foreground">
+      {session.imprint && (
+        <a href={session.imprint} target="_blank" rel="noreferrer" className={LINK}>
+          <Trans>Imprint</Trans>
+        </a>
+      )}
+      {session.privacy_policy && (
+        <a href={session.privacy_policy} target="_blank" rel="noreferrer" className={LINK}>
+          <Trans>Privacy policy</Trans>
+        </a>
+      )}
+    </nav>
+  );
+}
 
 /** The frame of every page that somebody can open without a session. */
 export const Entrance = ({ title, description, children }: Props) => (
@@ -19,5 +43,6 @@ export const Entrance = ({ title, description, children }: Props) => (
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
+    <LegalLinks />
   </main>
 );
