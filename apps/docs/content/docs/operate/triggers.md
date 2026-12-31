@@ -87,7 +87,7 @@ watch:
 | A [dataset of another project](share-data.md) | It has a new snapshot in `prod` of that project. |
 | A file with an address, from a `rest` connection | The server says so in the header `ETag` or `Last-Modified`. The dataset needs `refresh: always`, which is the default. |
 
-Other data of a web service can't be watched, because nobody knows whether it has changed without asking for all of it. Start such a trigger on a schedule.
+Other data of a web service, Google Sheets, and HubSpot can't be watched, because nobody knows whether it has changed without asking for all of it. Start such a trigger on a schedule.
 
 A database doesn't tell when a table has changed. Give a connection and a query instead, and the trigger compares the result:
 

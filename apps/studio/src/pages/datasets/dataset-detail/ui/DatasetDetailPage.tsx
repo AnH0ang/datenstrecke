@@ -87,7 +87,7 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
   const { project, env, branch, isMain, path, query, allowed } = useEnvironment();
   const navigate = useNavigate();
   const check = useCheck();
-  const { state, place } = data;
+  const { state, place, files } = data;
   // What brings it up to date: the transform that writes it, or its own read from a connection.
   const step = check.data?.steps[state.transform || state.node];
   const [broken, setBroken] = useState<CheckResult | null>(null);
@@ -407,6 +407,9 @@ function Detail({ data, older }: { data: NodeGetOutput; older?: SnapshotGetOutpu
                       [t`Size`]: bytes(snapshot.size),
                       [t`Built`]: <Ago at={snapshot.built_at} />,
                       [t`Took`]: duration(snapshot.duration),
+                      ...(files && !older
+                        ? { [t`Files`]: t`${count(files.read)} read, ${count(files.kept)} kept` }
+                        : {}),
                       [t`Built in`]: <span className="font-mono text-[0.8125rem]">{snapshot.environment}</span>,
                       [t`Fingerprint`]: <span className="font-mono text-[0.8125rem]">{snapshot.fingerprint}</span>,
                       ...(snapshot.run

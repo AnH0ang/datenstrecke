@@ -20,7 +20,10 @@ class Place(BaseSpec):
         description="To read: a dataset that another project shares, as PROJECT/DATASET. It needs no connection",
     )
     path: str | None = Field(default=None, description="A file, or to read a pattern such as events/*.parquet")
-    table: str | None = Field(default=None, description="A table of a database, or of an Iceberg catalog")
+    table: str | None = Field(
+        default=None,
+        description="A table of a database or an Iceberg catalog, a tab of a spreadsheet, or an object of HubSpot",
+    )
     query: str | None = Field(default=None, description="To read: a query that runs in the database")
     request: Request | None = Field(
         default=None, exclude_if=unset, description="To read: what to ask a web service, or the address of a file there"

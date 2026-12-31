@@ -43,7 +43,7 @@ If the run is cancelled first, the request expires.
 
 ## Decide in the inbox
 
-The **Inbox** shows the approvals that wait for you and the failed runs of `prod`, across all projects that you can see. A badge in the sidebar counts the open items.
+The **Inbox** shows the approvals and the [reviews](publish.md#ask-for-a-review) that wait for you, and the failed runs of `prod`, across all projects that you can see. A badge in the sidebar counts the open items. It leaves out a failure that [somebody else looks after](builds.mdx#say-who-looks-after-it).
 
 1. Click **Inbox** in the sidebar.
 1. Optional: To look at the run and the new snapshot first, click **Open the run**.

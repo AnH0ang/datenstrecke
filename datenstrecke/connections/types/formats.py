@@ -1,5 +1,7 @@
 """The file formats: how Polars reads and writes each of them."""
 
+import inspect
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import PurePosixPath
@@ -52,6 +54,20 @@ class Format:
         options = {**self.defaults, **options, **named}
         return getattr(pl, f"scan_{self.name}")(path, storage_options=storage.polars, **options)
 
+    def scan_each(
+        self, paths: list[str], options: Options, storage: Storage, file_column: str, types: Mapping[str, Any]
+    ) -> pl.LazyFrame:
+        """The rows of the files that are named, one after the other. `types` are the ones that their columns have,
+        for a format that has to guess them."""
+        scan = getattr(pl, f"scan_{self.name}")
+        known = inspect.signature(scan).parameters
+        # A sign in the name of a file is no pattern here.
+        given: Options = {"glob": False} if "glob" in known else {}
+        if types and "schema_overrides" in known and "schema" not in options:
+            given["schema_overrides"] = {**types, **options.get("schema_overrides", {})}
+        options = {**self.defaults, **options, **given, "include_file_paths": file_column}
+        return scan(paths, storage_options=storage.polars, **options)
+
     def sink(self, frame: pl.LazyFrame, path: str, options: Options, storage: Storage) -> None:
         getattr(frame, f"sink_{self.name}")(path, storage_options=storage.polars, **{**self.defaults, **options})
 
@@ -69,11 +85,24 @@ class WholeFormat(Format):
     def scan(self, path: str, options: Options, storage: Storage, file_column: str | None = None) -> pl.LazyFrame:
         """File by file. A column has the type that holds the values of all of them."""
         files, location = fsspec.core.url_to_fs(path, **storage.fsspec)
-        frames = [
-            (self.read(files.cat_file(name), options), [pl.lit(name).alias(file_column)] if file_column else [])
-            for name, info in files_at(files, location).items()
-        ]
-        return pl.concat([frame.with_columns(column) for frame, column in frames], how="diagonal_relaxed")
+        return self.joined(files, [*files_at(files, location)], options, file_column)
+
+    def scan_each(
+        self, paths: list[str], options: Options, storage: Storage, file_column: str, types: Mapping[str, Any]
+    ) -> pl.LazyFrame:
+        places = [fsspec.core.url_to_fs(path, **storage.fsspec) for path in paths]
+        found = self.joined(places[0][0], [location for _, location in places], options, file_column)
+        return found.cast({name: kind for name, kind in types.items() if name != file_column}) if types else found
+
+    def joined(
+        self, files: fsspec.AbstractFileSystem, names: list[str], options: Options, file_column: str | None
+    ) -> pl.LazyFrame:
+        frames = []
+        for name in names:
+            content: Any = files.cat_file(name)
+            column = [pl.lit(name).alias(file_column)] if file_column else []
+            frames.append(self.read(content, options).with_columns(column))
+        return pl.concat(frames, how="diagonal_relaxed")
 
     def sink(self, frame: pl.LazyFrame, path: str, options: Options, storage: Storage) -> None:
         with fsspec.core.url_to_fs(path, **storage.fsspec)[0].open(path, "wb") as file:

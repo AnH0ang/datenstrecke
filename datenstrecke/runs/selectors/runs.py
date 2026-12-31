@@ -12,6 +12,7 @@ from datenstrecke.integrations.store import log_read, store_open
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.filters import RunFilter
 from datenstrecke.runs.models import Approval, NodeExecution, Run
+from datenstrecke.runs.selectors.alerts import problem_get
 from datenstrecke.runs.selectors.approvals import approval_refusal
 from datenstrecke.users.models import User
 
@@ -56,6 +57,7 @@ def run_get_detail(*, project: Project, environment: str, run: str, user: User) 
     waiting = any(approval.status == Approval.Status.WAITING for approval in found.approvals.all())
     refusal = approval_refusal(run=found, user=user) if waiting else ""
     found.refusal = gettext(refusal) if refusal else ""
+    found.problem = problem_get(run=found)
     return found
 
 

@@ -49,6 +49,11 @@ class Dataset(Place):
         exclude_if=unset,
         description="How old its snapshot in prod may get, such as 26h. The server tells when it is older",
     )
+    incremental: bool = Field(
+        default=False,
+        exclude_if=lambda incremental: not incremental,
+        description="To read files: a build reads only the ones that are new or have changed. It needs file_column",
+    )
     group: str | None = Field(
         default=None, description="Draws a frame around the nodes that share it. sales/cleaning is one in another"
     )
@@ -73,6 +78,10 @@ class Dataset(Place):
             raise ValueError("Give either a connection or values")
         if self.file_column and self.path is None:
             raise ValueError("file_column needs a path, because it names the files behind it")
+        if self.incremental and self.file_column is None:
+            raise ValueError("incremental needs file_column, because it tells which rows belong to a file")
+        if self.incremental and self.stored is False:
+            raise ValueError("incremental keeps the rows of the last snapshot, so there has to be one. Remove stored")
         if self.mode == "merge" and not self.keys:
             raise ValueError("merge needs keys")
         if self.request and self.request.method == "POST" and self.stored is False:

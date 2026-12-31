@@ -12,6 +12,7 @@ const review = (values: Partial<ChangeGetOutput["review"]>) => ({
   authors: [],
   nameless: false,
   approvals: [],
+  requests: [],
   ...values,
 });
 const KEPT = { certified: true, readers: [], unshared: false };

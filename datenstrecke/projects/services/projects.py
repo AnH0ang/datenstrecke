@@ -28,7 +28,7 @@ from datenstrecke.organizations.selectors.organizations import organization_defa
 from datenstrecke.organizations.services.limits import limit_projects_check
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
-from datenstrecke.projects.services.remotes import remote_check
+from datenstrecke.projects.services.remotes import remote_check, remote_forget, remote_sync_start
 from datenstrecke.projects.templates import template_get
 from datenstrecke.runs.services.triggers import triggers_hold
 from datenstrecke.users.models import User
@@ -146,8 +146,12 @@ def project_update(*, project: Project, data: Mapping[str, Any]) -> Project:
                 _("The address has changed, so the token has to be given again"), code="secrets_needed"
             )
         data = {**data, "remote_token": ""}
-    fields = ["remote_url", "remote_token", "keep_snapshots", "keep_days"]
-    return model_update(instance=project, fields=fields, data=data)[0]
+    if moved or data.get("remote_pull", project.remote_pull) != project.remote_pull:
+        remote_forget(project=project)
+    fields = ["remote_url", "remote_token", "remote_kind", "remote_pull", "keep_snapshots", "keep_days"]
+    updated, _changed = model_update(instance=project, fields=fields, data=data)
+    remote_sync_start(project=updated)
+    return updated
 
 
 @transaction.atomic

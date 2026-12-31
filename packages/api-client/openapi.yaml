@@ -405,7 +405,8 @@ paths:
   /inbox:
     get:
       operationId: inbox_list
-      description: Approvals that wait for the caller, and what is broken in `prod`.
+      description: Approvals and reviews that wait for the caller, and what is broken
+        in `prod`.
       tags:
       - runs
       security:
@@ -1342,8 +1343,8 @@ paths:
   /projects/{project}/branches/update:
     post:
       operationId: branch_update
-      description: Merge `main` into a branch, with the text of the files that had
-        conflicts.
+      description: Merge `main` into a branch, or what the git host has, with the
+        text of the files that had conflicts.
       parameters:
       - in: path
         name: project
@@ -4446,6 +4447,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/PackageSetOutput'
           description: ''
+  /projects/{project}/people:
+    get:
+      operationId: colleague_list
+      description: The people of a project, also the ones with a role through a group,
+        to ask one of them for something.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - access
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ColleagueListOutput'
+          description: ''
   /projects/{project}/plan:
     post:
       operationId: plan_create
@@ -4692,6 +4716,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ReaderListOutput'
           description: ''
+  /projects/{project}/remote:
+    get:
+      operationId: remote_get
+      description: What keeps the branches here and on the git host from being the
+        same.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemoteGetOutput'
+          description: ''
   /projects/{project}/report-draft:
     post:
       operationId: report_draft
@@ -4802,6 +4849,92 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReportGetOutput'
+          description: ''
+  /projects/{project}/reviews/ask:
+    post:
+      operationId: review_ask
+      description: Ask people to look at a branch. They find it in their inbox, and
+        get a mail if the installation can send one.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewAskInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewAskOutput'
+          description: ''
+  /projects/{project}/reviews/refuse:
+    post:
+      operationId: review_refuse
+      description: Say what has to change on a branch before it can be published.
+        Only somebody who was asked can do that.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRefuseInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewRefuseOutput'
+          description: ''
+  /projects/{project}/reviews/withdraw:
+    post:
+      operationId: review_withdraw
+      description: Take back that somebody should look at a branch.
+      parameters:
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewWithdrawInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewWithdrawOutput'
           description: ''
   /projects/{project}/runs:
     get:
@@ -4951,6 +5084,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApprovalDecideOutput'
           description: ''
+  /projects/{project}/runs/{run}/assign:
+    post:
+      operationId: run_assign
+      description: Say who looks after a build that goes on failing in `prod`. It
+        stays theirs until the build succeeds.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunAssignInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunAssignOutput'
+          description: ''
   /projects/{project}/runs/{run}/cancel:
     post:
       operationId: run_cancel
@@ -5031,6 +5205,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LogListOutput'
+          description: ''
+  /projects/{project}/runs/{run}/settle:
+    post:
+      operationId: run_settle
+      description: Say that a failure in `prod` is done with, although the same build
+        has not succeeded since.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: run
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunSettleOutput'
           description: ''
   /projects/{project}/scopes:
     get:
@@ -5253,7 +5462,8 @@ paths:
   /projects/{project}/sync:
     post:
       operationId: project_sync
-      description: Push every branch to the connected git host.
+      description: Bring the branches here and on the connected git host together,
+        and try again what did not work before.
       parameters:
       - in: path
         name: project
@@ -6110,6 +6320,11 @@ components:
       - editing
       - language_model
       - messages
+    AnswerEnum:
+      enum:
+      - approved
+      - changes
+      type: string
     ApprovalDecideInputRequest:
       type: object
       properties:
@@ -6357,8 +6572,20 @@ components:
           additionalProperties:
             type: string
             minLength: 1
+        source:
+          allOf:
+          - $ref: '#/components/schemas/BranchUpdateInputSourceEnum'
+          default: main
+          description: '`remote` is the same branch on the git host, and `remote-main`
+            is `main` there'
       required:
       - branch
+    BranchUpdateInputSourceEnum:
+      enum:
+      - main
+      - remote
+      - remote-main
+      type: string
     BranchUpdateOutput:
       type: object
       properties:
@@ -6514,6 +6741,11 @@ components:
           nullable: true
         review:
           $ref: '#/components/schemas/ChangeGetOutputReview'
+        remote:
+          allOf:
+          - $ref: '#/components/schemas/ChangeGetOutputRemote'
+          nullable: true
+          description: The same branch on the git host, if commits come from there
       required:
       - ahead
       - base
@@ -6523,6 +6755,7 @@ components:
       - files
       - head
       - nodes
+      - remote
       - request
       - review
     ChangeGetOutputFiles:
@@ -6563,6 +6796,48 @@ components:
       - role
       - status
       - type
+    ChangeGetOutputRemote:
+      type: object
+      properties:
+        pull_request_url:
+          type: string
+          description: Where to open a pull request
+        check_error:
+          type: string
+          description: Why the git host did not take the result of the check
+        held:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeGetOutputRemoteHeld'
+          description: Commits of the git host that did not come here
+      required:
+      - check_error
+      - held
+      - pull_request_url
+    ChangeGetOutputRemoteHeld:
+      type: object
+      properties:
+        source:
+          $ref: '#/components/schemas/ChangeGetOutputRemoteHeldSourceEnum'
+        problem:
+          type: string
+        mergeable:
+          type: boolean
+          description: A merge into this branch brings them here
+        conflicts:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - conflicts
+      - mergeable
+      - problem
+      - source
+    ChangeGetOutputRemoteHeldSourceEnum:
+      enum:
+      - remote
+      - remote-main
+      type: string
     ChangeGetOutputRequest:
       type: object
       properties:
@@ -6603,11 +6878,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ChangeGetOutputReviewApprovals'
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeGetOutputReviewRequests'
+          description: Who was asked to look at the branch
       required:
       - approvals
       - authors
       - missing
       - nameless
+      - requests
       - required
     ChangeGetOutputReviewApprovals:
       type: object
@@ -6630,6 +6911,45 @@ components:
       - counts
       - created_at
       - reviewer
+    ChangeGetOutputReviewRequests:
+      type: object
+      properties:
+        reviewer_id:
+          type: string
+          format: uuid
+        reviewer:
+          type: string
+        asked_by:
+          type: string
+        asked_at:
+          type: string
+          format: date-time
+        message:
+          type: string
+        answer:
+          description: Empty if none yet
+          oneOf:
+          - $ref: '#/components/schemas/AnswerEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        comment:
+          type: string
+        answered_at:
+          type: string
+          format: date-time
+          nullable: true
+        current:
+          type: boolean
+          description: False once there is a newer commit
+      required:
+      - answer
+      - answered_at
+      - asked_at
+      - asked_by
+      - comment
+      - current
+      - message
+      - reviewer
+      - reviewer_id
     ChangeStatus:
       enum:
       - added
@@ -7280,6 +7600,37 @@ components:
           type: string
       required:
       - code
+    ColleagueListOutput:
+      type: object
+      properties:
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColleagueListOutputPeople'
+      required:
+      - people
+    ColleagueListOutputPeople:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        can_publish:
+          type: boolean
+          description: So they can review a branch
+        can_see_runs:
+          type: boolean
+          description: In `prod`, so a failed run can be theirs
+      required:
+      - can_publish
+      - can_see_runs
+      - email
+      - id
+      - name
     CommitCreateInputFilesRequest:
       type: object
       properties:
@@ -8535,12 +8886,6 @@ components:
       - id
       - status
       - trigger
-    InboxKind:
-      enum:
-      - approval
-      - run
-      - check
-      type: string
     InboxListOutput:
       type: object
       properties:
@@ -8554,18 +8899,32 @@ components:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/InboxKind'
+          allOf:
+          - $ref: '#/components/schemas/InboxListOutputItemsKindEnum'
+          description: '`review` is a branch to look at, and `changes` one of the
+            caller that needs some'
         project:
           type: string
         environment:
           type: string
+          description: For a review, the branch
         run:
           type: string
           format: uuid
+          nullable: true
         node:
           type: string
         text:
           type: string
+        person:
+          type: string
+          description: Who asked for a review or for changes
+        assignee:
+          type: string
+          description: Who looks after a failure
+        mine:
+          type: boolean
+          description: Whether it was given to the caller by name
         created_at:
           type: string
           format: date-time
@@ -8579,16 +8938,26 @@ components:
           type: string
           description: 'If somebody else has to decide: why the caller may not'
       required:
+      - assignee
       - can_decide
       - created_at
       - environment
       - kind
+      - mine
       - needs_other
       - node
+      - person
       - project
       - refusal
-      - run
       - text
+    InboxListOutputItemsKindEnum:
+      enum:
+      - approval
+      - review
+      - changes
+      - run
+      - check
+      type: string
     InstanceAuditListOutput:
       type: object
       properties:
@@ -11059,6 +11428,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NodeGetOutputCheckHistory'
+        files:
+          allOf:
+          - $ref: '#/components/schemas/NodeGetOutputFiles'
+          nullable: true
+          description: What the build of the snapshot did with the files, for a dataset
+            that reads only changed ones
         upstream:
           type: array
           items:
@@ -11090,6 +11465,7 @@ components:
       - columns
       - described
       - downstream
+      - files
       - history
       - place
       - readers
@@ -11251,6 +11627,21 @@ components:
       required:
       - count
       - label
+    NodeGetOutputFiles:
+      type: object
+      properties:
+        read:
+          type: integer
+        kept:
+          type: integer
+          description: Their rows come from the snapshot before
+        gone:
+          type: integer
+          description: Files that were there before
+      required:
+      - gone
+      - kept
+      - read
     NodeGetOutputHistory:
       type: object
       properties:
@@ -13412,6 +13803,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13432,6 +13829,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13468,6 +13867,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13492,6 +13897,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13617,6 +14024,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13637,6 +14050,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13651,6 +14066,15 @@ components:
           writeOnly: true
           minLength: 1
           maxLength: 1000
+        remote_kind:
+          description: Whose API takes the checks of a commit
+          oneOf:
+          - $ref: '#/components/schemas/RemoteKindEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well, also the
+            ones on `main`
         keep_snapshots:
           type: integer
           maximum: 1000
@@ -13671,6 +14095,12 @@ components:
           type: string
         remote_url:
           type: string
+        remote_kind:
+          type: string
+          description: Empty if the address says it
+        remote_pull:
+          type: boolean
+          description: Whether commits of the git host come here as well
         remote_synced_at:
           type: string
           format: date-time
@@ -13691,6 +14121,8 @@ components:
       - keep_days
       - keep_snapshots
       - remote_error
+      - remote_kind
+      - remote_pull
       - remote_synced_at
       - remote_url
       - slug
@@ -13798,6 +14230,36 @@ components:
       - pearson
       - correlation_ratio
       - cramers_v
+      type: string
+    RemoteGetOutput:
+      type: object
+      properties:
+        checks:
+          type: boolean
+          description: Whether the git host gets the result of the check of each branch
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/RemoteGetOutputProblems'
+      required:
+      - checks
+      - problems
+    RemoteGetOutputProblems:
+      type: object
+      properties:
+        branch:
+          type: string
+        problem:
+          type: string
+      required:
+      - branch
+      - problem
+    RemoteKindEnum:
+      enum:
+      - github
+      - gitlab
+      - gitea
+      - none
       type: string
     ReportDraftInputRequest:
       type: object
@@ -14473,6 +14935,81 @@ components:
       required:
       - path
       - rows
+    ReviewAskInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        reviewers:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: People who may publish the project
+          maxItems: 10
+          minItems: 1
+        message:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - branch
+      - reviewers
+    ReviewAskOutput:
+      type: object
+      properties:
+        asked:
+          type: integer
+      required:
+      - asked
+    ReviewRefuseInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        commit:
+          type: string
+          minLength: 1
+          description: The last commit of the branch, which was looked at
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - branch
+      - comment
+      - commit
+    ReviewRefuseOutput:
+      type: object
+      properties:
+        reviewer:
+          type: string
+        commit:
+          type: string
+      required:
+      - commit
+      - reviewer
+    ReviewWithdrawInputRequest:
+      type: object
+      properties:
+        branch:
+          type: string
+          minLength: 1
+        reviewer:
+          type: string
+          format: uuid
+      required:
+      - branch
+      - reviewer
+    ReviewWithdrawOutput:
+      type: object
+      properties:
+        withdrawn:
+          type: boolean
+      required:
+      - withdrawn
     RoleCreateInputRequest:
       type: object
       properties:
@@ -14673,6 +15210,28 @@ components:
           default: ''
           description: The fingerprint of an older snapshot. Empty is the current
             one
+    RunAssignInputRequest:
+      type: object
+      properties:
+        assignee:
+          type: string
+          format: uuid
+          nullable: true
+          description: Somebody who may see runs of `prod`, or nobody
+      required:
+      - assignee
+    RunAssignOutput:
+      type: object
+      properties:
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        assignee:
+          type: string
+          default: ''
+      required:
+      - assignee_id
     RunCancelOutput:
       type: object
       properties:
@@ -14883,6 +15442,12 @@ components:
         refusal:
           type: string
           description: 'If somebody else has to decide: why the caller may not'
+        problem:
+          allOf:
+          - $ref: '#/components/schemas/RunGetOutputProblem'
+          nullable: true
+          description: Only for a failed run in `prod` whose build has not succeeded
+            since
         usual_durations:
           type: object
           additionalProperties:
@@ -14903,6 +15468,7 @@ components:
       - needs_other
       - nodes
       - params
+      - problem
       - refusal
       - run_date
       - started_at
@@ -15053,6 +15619,19 @@ components:
       - failed
       - skipped
       type: string
+    RunGetOutputProblem:
+      type: object
+      properties:
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        assignee:
+          type: string
+          default: ''
+          description: Who looks after it
+      required:
+      - assignee_id
     RunListOutput:
       type: object
       properties:
@@ -15165,6 +15744,13 @@ components:
       - project
       - status
       - targets
+    RunSettleOutput:
+      type: object
+      properties:
+        settled:
+          type: boolean
+      required:
+      - settled
     RunStatus:
       enum:
       - queued

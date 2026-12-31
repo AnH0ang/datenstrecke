@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import {
   CloudIcon,
+  ContactIcon,
   DatabaseIcon,
   FolderIcon,
   GlobeIcon,
@@ -8,6 +9,7 @@ import {
   type LucideIcon,
   PlugIcon,
   ServerIcon,
+  SheetIcon,
   SnowflakeIcon,
   WarehouseIcon,
 } from "lucide-react";
@@ -22,8 +24,16 @@ const GROUPS: { title: string; types: ConnectionType[] }[] = [
       { type: "s3", label: t`Amazon S3 or compatible`, icon: CloudIcon },
       { type: "gcs", label: "Google Cloud Storage", icon: CloudIcon },
       { type: "azure", label: "Azure Blob Storage", icon: CloudIcon },
+      { type: "sharepoint", label: t`SharePoint or OneDrive`, icon: CloudIcon },
       { type: "webdav", label: t`Nextcloud or WebDAV`, icon: CloudIcon },
       { type: "sftp", label: t`SFTP server`, icon: ServerIcon },
+    ],
+  },
+  {
+    title: t`Business applications`,
+    types: [
+      { type: "google_sheets", label: "Google Sheets", icon: SheetIcon },
+      { type: "hubspot", label: "HubSpot", icon: ContactIcon },
     ],
   },
   {
@@ -122,12 +132,15 @@ export function placeOf(config: Record<string, unknown>) {
   const text = (name: string) => (typeof config[name] === "string" ? config[name] : "");
   const server = text("host") || text("account") || text("project");
   const root = text("root").replace(/^\//, "");
+  const site = [text("site").replace(/^https:\/\//, ""), text("library"), root];
   const inside = text("database") || text("service_name") || text("catalog") || (server && root);
   return (
     text("bucket") ||
     text("container") ||
     (text("url") && [text("url"), root].filter(Boolean).join("/")) ||
     text("uri") ||
+    (text("site") && site.filter(Boolean).join("/")) ||
+    text("spreadsheet") ||
     [server, inside].filter(Boolean).join("/") ||
     text("root").split("/").slice(-2).join("/")
   );

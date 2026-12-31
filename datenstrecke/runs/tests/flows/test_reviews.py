@@ -13,7 +13,7 @@ from datenstrecke.runs.models import Approval
 from datenstrecke.runs.selectors.approvals import approval_refusal
 from datenstrecke.runs.selectors.inbox import inbox_list
 from datenstrecke.runs.selectors.runs import run_get_detail
-from datenstrecke.runs.services import publishing
+from datenstrecke.runs.services import gate
 from datenstrecke.runs.services.approvals import approval_decide
 from datenstrecke.runs.services.publishing import branch_publish
 from datenstrecke.runs.services.runs import run_create
@@ -69,14 +69,14 @@ def test_a_branch_cannot_switch_the_rule_off_for_itself(shop, owner, inline):
 
 def test_a_commit_that_comes_during_the_checks_is_not_published(shop, owner, inline, monkeypatch):
     edit(shop, owner, "SUM(amount)", "MAX(amount)")
-    run = publishing.task_run
+    run = gate.task_run
 
     def slow(*, task, **values):
         if task == "test":
             edit(shop, owner, "MAX(amount)", "MIN(amount)")
         return run(task=task, **values)
 
-    monkeypatch.setattr(publishing, "task_run", slow)
+    monkeypatch.setattr(gate, "task_run", slow)
     branch_publish(project=shop, branch="work", build=False, actor=owner)
     assert "MAX(amount)" in repositories.file_read(folder_of("shop"), "main", "flows/main.yaml")[0]
     assert "MIN(amount)" in repositories.file_read(folder_of("shop"), "work", "flows/main.yaml")[0]

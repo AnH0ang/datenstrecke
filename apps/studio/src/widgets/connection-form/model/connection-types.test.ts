@@ -3,9 +3,21 @@ import { expect, test } from "vitest";
 import { fieldLabel, fieldNeed, fieldOrder, placeOf, typeGroups, valueLabel } from "./connection-types";
 
 test("types come in groups, and unknown ones last", () => {
-  const groups = typeGroups(["s3", "ftp", "mysql", "local", "rest", "sftp", "webdav"]);
+  const groups = typeGroups([
+    "s3",
+    "ftp",
+    "hubspot",
+    "mysql",
+    "local",
+    "rest",
+    "sharepoint",
+    "sftp",
+    "webdav",
+    "google_sheets",
+  ]);
   expect(groups.map(({ title, types }) => [title, types.map(({ type }) => type)])).toEqual([
-    ["Files", ["local", "s3", "webdav", "sftp"]],
+    ["Files", ["local", "s3", "sharepoint", "webdav", "sftp"]],
+    ["Business applications", ["google_sheets", "hubspot"]],
     ["Web", ["rest"]],
     ["Databases", ["mysql"]],
     ["Others", ["ftp"]],
@@ -62,5 +74,11 @@ test("a binding says where it leads", () => {
   expect(placeOf({ host: "sftp.example.com", port: "22", root: "/exports" })).toBe("sftp.example.com/exports");
   expect(placeOf({ host: "sftp.example.com" })).toBe("sftp.example.com");
   expect(placeOf({ url: "https://cloud.test/dav", root: "/exports" })).toBe("https://cloud.test/dav/exports");
+  const site = "https://contoso.sharepoint.com/sites/Finance";
+  expect(placeOf({ site, tenant: "contoso.com" })).toBe("contoso.sharepoint.com/sites/Finance");
+  expect(placeOf({ site, library: "Archive", root: "/2026" })).toBe(
+    "contoso.sharepoint.com/sites/Finance/Archive/2026",
+  );
+  expect(placeOf({ spreadsheet: "1BxiMVs0XRA5nFMd" })).toBe("1BxiMVs0XRA5nFMd");
   expect(placeOf({ root: "/var/lib/datenstrecke/data/shop/lake" })).toBe("shop/lake");
 });

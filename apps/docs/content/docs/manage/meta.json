@@ -3,6 +3,7 @@
   "icon": "Settings",
   "pages": [
     "connections",
+    "git-host",
     "members",
     "organizations",
     "account",

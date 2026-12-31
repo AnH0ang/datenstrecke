@@ -106,7 +106,7 @@ What the copy gets:
 | Triggers | Copied and paused, so that nothing runs by itself. Resume them on the **Triggers** page. A trigger that is [started by a call](../operate/triggers.md#by-a-call-from-outside) needs a new address. |
 | Snapshots, models, and runs | Not copied. A build makes the data and the models again. |
 | Members, tokens, notification channels, and models of the assistant | Not copied. You're the administrator of the copy. |
-| The git remote | Not copied, because two projects would push over each other. |
+| The [git host](../manage/git-host.md) | Not copied, because two projects would work on the same branches. |
 
 :::warning
 

@@ -1,10 +1,12 @@
+from django.conf import settings
+
 from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.flow import MANIFEST, Manifest
 from datenstrecke.flows.loading import project_load
 from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects import repositories
-from datenstrecke.projects.models import Project, branch_of
+from datenstrecke.projects.models import PROD, Project, branch_of
 
 
 def project_get(*, slug: str) -> Project:
@@ -27,3 +29,13 @@ def manifest_get(*, project: Project, ref: str) -> Manifest | None:
 def definition_get(*, project: Project, ref: str) -> Definition:
     """The parsed project at a branch or commit. Parsing runs no project code."""
     return project_load(repositories.files_read(project.folder, ref))
+
+
+def changes_link(*, project: Project, branch: str) -> str:
+    """The page of a branch, where it is reviewed and published. Empty when the installation has no known address."""
+    return f"{settings.STUDIO_URL}/projects/{project.slug}/changes?env={branch}" if settings.STUDIO_URL else ""
+
+
+def run_link(*, project: Project, run: str) -> str:
+    """The page of a run in `prod`."""
+    return f"{settings.STUDIO_URL}/projects/{project.slug}/runs/{run}?env={PROD}" if settings.STUDIO_URL else ""

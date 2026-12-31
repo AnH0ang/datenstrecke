@@ -137,6 +137,9 @@ msgstr "Một ghi chú trên khung vẽ. Nó không thay đổi gì trong lượ
 msgid "A rule of the business that counts more than the model."
 msgstr "Một quy tắc nghiệp vụ được ưu tiên hơn mô hình."
 
+msgid "A service key, or the access token of a private app"
+msgstr "Một service key, hoặc token truy cập của một ứng dụng riêng"
+
 msgid "A smaller age, from which it only warns"
 msgstr "Một mức tuổi nhỏ hơn, từ đó chỉ cảnh báo"
 
@@ -149,14 +152,17 @@ msgstr "Một bội số nhỏ hơn, từ đó chỉ cảnh báo"
 msgid "A smaller value, from which it only warns"
 msgstr "Một giá trị nhỏ hơn, từ đó chỉ cảnh báo"
 
+msgid "A spreadsheet in Google Sheets. Each of its tabs is a table."
+msgstr "Một bảng tính trong Google Sheets. Mỗi trang tính của nó là một bảng."
+
 msgid "A statistic of a column is within bounds"
 msgstr "Thống kê của một cột nằm trong giới hạn"
 
 msgid "A struct, or a text that holds JSON objects"
 msgstr "Một struct, hoặc văn bản chứa các đối tượng JSON"
 
-msgid "A table of a database, or of an Iceberg catalog"
-msgstr "Một bảng của cơ sở dữ liệu, hoặc của danh mục Iceberg"
+msgid "A table of a database or an Iceberg catalog, a tab of a spreadsheet, or an object of HubSpot"
+msgstr "Một bảng của cơ sở dữ liệu hoặc của danh mục Iceberg, một trang tính của bảng tính, hoặc một đối tượng của HubSpot"
 
 msgid "A text between the charts."
 msgstr "Một văn bản giữa các biểu đồ."
@@ -481,6 +487,9 @@ msgstr "Các đặc trưng mà theo đó dự đoán chỉ được tăng (incre
 
 msgid "Field to Polars type, such as address.city: String. A struct needs none"
 msgstr "Từ trường đến kiểu Polars, chẳng hạn address.city: String. Một struct không cần"
+
+msgid "Files in a library of SharePoint, or in OneDrive for work or school."
+msgstr "Các tệp trong một thư viện của SharePoint, hoặc trong OneDrive dành cho cơ quan hoặc trường học."
 
 msgid "Files on a server that is reached over SSH."
 msgstr "Các tệp trên máy chủ được truy cập qua SSH."
@@ -1214,8 +1223,17 @@ msgstr "Lấy năm, thứ và các phần khác của ngày"
 msgid "Terms such as `spend DESC NULLS LAST`"
 msgstr "Các biểu thức như `spend DESC NULLS LAST`"
 
+msgid "The JSON key of a service account. Share the spreadsheet with the client_email that is in it"
+msgstr "Khóa JSON của một tài khoản dịch vụ. Hãy chia sẻ bảng tính với client_email có trong khóa"
+
 msgid "The JSON key. Empty uses the machine's credentials"
 msgstr "Khóa JSON. Để trống thì dùng thông tin xác thực của máy"
+
+msgid "The address of the site, such as https://contoso.sharepoint.com/sites/Finance"
+msgstr "Địa chỉ của trang, chẳng hạn https://contoso.sharepoint.com/sites/Finance"
+
+msgid "The application ID that Microsoft Entra gave to the app"
+msgstr "ID ứng dụng mà Microsoft Entra đã cấp cho ứng dụng"
 
 msgid "The average of deep trees"
 msgstr "Trung bình của nhiều cây sâu"
@@ -1334,6 +1352,12 @@ msgstr "Ngày hoặc giờ cho biết một hàng thuộc bước nào"
 msgid "The directory"
 msgstr "Thư mục"
 
+msgid "The directory ID of your organization, or its domain, such as contoso.com"
+msgstr "ID thư mục của tổ chức của bạn, hoặc tên miền của tổ chức, chẳng hạn contoso.com"
+
+msgid "The document library. Empty is the one of every site, Documents"
+msgstr "Thư viện tài liệu. Để trống là thư viện có sẵn của trang, tên là Documents"
+
 msgid "The end, such as another column or ${run.date}"
 msgstr "Điểm cuối, chẳng hạn một cột khác hoặc ${run.date}"
 
@@ -1345,6 +1369,9 @@ msgstr "Biểu thức đúng với mọi hàng"
 
 msgid "The folder, such as /exports. Empty is the one of the user"
 msgstr "Thư mục, chẳng hạn /exports. Để trống là thư mục của người dùng"
+
+msgid "The folder, such as Reports/2026. Empty is the whole library"
+msgstr "Thư mục, chẳng hạn BaoCao/2026. Để trống là toàn bộ thư viện"
 
 msgid "The header `Link` of the answer names the next page, as GitHub does it."
 msgstr "Header `Link` của phản hồi nêu trang tiếp theo, theo cách của GitHub."
@@ -1388,6 +1415,9 @@ msgstr "Giá trị lớn nhất. Để trống là 0.2 cho psi và 0.1 cho các 
 msgid "The least similarity of a match, from 0 to 1, which is the same text"
 msgstr "Độ tương tự thấp nhất để khớp, từ 0 đến 1, trong đó 1 là cùng một văn bản"
 
+msgid "The link to the spreadsheet, or its ID"
+msgstr "Liên kết tới bảng tính, hoặc ID của nó"
+
 msgid "The listed columns identify each row"
 msgstr "Các cột trong danh sách định danh từng hàng"
 
@@ -1426,6 +1456,9 @@ msgstr "Tham số nhận số trang"
 
 msgid "The parameter that takes the number of rows to skip"
 msgstr "Tham số nhận số hàng cần bỏ qua"
+
+msgid "The records of a HubSpot account, such as its contacts and deals. They are only read."
+msgstr "Các bản ghi của một tài khoản HubSpot, chẳng hạn liên hệ và giao dịch. Chúng chỉ được đọc."
 
 msgid "The row count is within bounds"
 msgstr "Số hàng nằm trong giới hạn"
@@ -1484,6 +1517,9 @@ msgstr "Văn bản cần tìm"
 msgid "The time or number column to match on"
 msgstr "Cột thời gian hoặc cột số dùng để ghép"
 
+msgid "The value of a client secret of the app, and not its ID"
+msgstr "Giá trị của một client secret của ứng dụng, không phải ID của nó"
+
 msgid "The value of all other rows"
 msgstr "Giá trị của mọi hàng còn lại"
 
@@ -1510,6 +1546,9 @@ msgstr "Các giá trị đó. Để trống thì tìm chúng trong dữ liệu, 
 
 msgid "Three algorithms as they are. A first answer in seconds"
 msgstr "Ba thuật toán ở dạng mặc định. Câu trả lời đầu tiên trong vài giây"
+
+msgid "To read files: a build reads only the ones that are new or have changed. It needs file_column"
+msgstr "Khi đọc tệp: một lượt dựng chỉ đọc những tệp mới hoặc đã thay đổi. Cần có file_column"
 
 msgid "To read from a database or a service: always, never or an interval such as 1h"
 msgstr "Khi đọc từ cơ sở dữ liệu hoặc dịch vụ: always, never hoặc một khoảng thời gian như 1h"

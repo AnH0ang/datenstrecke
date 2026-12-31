@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 14:27+0000\n"
+"POT-Creation-Date: 2026-12-31 18:02+0000\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -310,7 +310,8 @@ msgstr "Ein Token kann nicht ändern, wie Sie sich anmelden"
 msgid "Turn your own one off on the Account page, with a code"
 msgstr "Schalten Sie Ihren eigenen auf der Seite Konto mit einem Code aus"
 
-#: datenstrecke/authentication/apis/session.py datenstrecke/authentication/services/passwords.py
+#: datenstrecke/authentication/apis/session.py
+#: datenstrecke/authentication/services/passwords.py
 msgid "Sign in through the identity provider"
 msgstr "Melden Sie sich über den Identitätsanbieter an"
 
@@ -375,7 +376,8 @@ msgstr "Es ist kein Mailserver eingerichtet. Bitten Sie die Person, sich mit die
 msgid "This link does not work any more. Ask for a new invitation"
 msgstr "Dieser Link funktioniert nicht mehr. Bitten Sie um eine neue Einladung"
 
-#: datenstrecke/authentication/services/passwords.py datenstrecke/authentication/services/second_factors.py
+#: datenstrecke/authentication/services/passwords.py
+#: datenstrecke/authentication/services/second_factors.py
 msgid "You sign in without a password"
 msgstr "Sie melden sich ohne Passwort an"
 
@@ -770,6 +772,11 @@ msgid "No branch or commit {ref}"
 msgstr "Kein Branch und kein Commit {ref}"
 
 #: datenstrecke/projects/repositories.py
+#: datenstrecke/projects/services/commits.py
+msgid "{path!r} is not a valid path"
+msgstr "{path!r} ist kein gültiger Pfad"
+
+#: datenstrecke/projects/repositories.py
 #, python-brace-format
 msgid "No file {path} on {ref}"
 msgstr "Keine Datei {path} auf {ref}"
@@ -815,7 +822,11 @@ msgstr "Spätere Commits haben dieselben Zeilen geändert. Bearbeiten Sie stattd
 msgid "Nothing is left to revert"
 msgstr "Es gibt nichts mehr rückgängig zu machen"
 
-#: datenstrecke/projects/selectors/changes.py datenstrecke/projects/services/merge_requests.py datenstrecke/projects/services/reviews.py datenstrecke/runs/services/contracts.py datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/selectors/changes.py
+#: datenstrecke/projects/services/merge_requests.py
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/contracts.py
+#: datenstrecke/runs/services/publishing.py
 #, python-brace-format
 msgid "No branch {branch}"
 msgstr "Kein Branch {branch}"
@@ -843,10 +854,6 @@ msgstr "Veröffentlichen Sie einen Branch, nicht main"
 #: datenstrecke/projects/services/branches.py
 msgid "main has changed the same lines. Update the branch first"
 msgstr "main hat dieselben Zeilen geändert. Aktualisieren Sie zuerst den Branch"
-
-#: datenstrecke/projects/services/commits.py
-msgid "{path!r} is not a valid path"
-msgstr "{path!r} ist kein gültiger Pfad"
 
 #: datenstrecke/projects/services/commits.py
 #, python-brace-format
@@ -903,7 +910,8 @@ msgstr "Geben Sie eine https-Adresse ohne Benutzernamen und Passwort an"
 msgid "{branch} has a newer commit. Look at it first"
 msgstr "{branch} hat einen neueren Commit. Sehen Sie ihn sich zuerst an"
 
-#: datenstrecke/projects/services/reviews.py datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/publishing.py
 msgid "The branch changes nothing"
 msgstr "Der Branch ändert nichts"
 
@@ -911,7 +919,8 @@ msgstr "Der Branch ändert nichts"
 msgid "Only a person can approve a branch"
 msgstr "Nur eine Person kann einen Branch freigeben"
 
-#: datenstrecke/projects/services/reviews.py datenstrecke/runs/services/publishing.py
+#: datenstrecke/projects/services/reviews.py
+#: datenstrecke/runs/services/publishing.py
 #, python-brace-format
 msgid "Nobody can approve {branch}, because a commit on it does not say which person stands behind it"
 msgstr "Niemand kann {branch} freigeben, weil ein Commit darauf nicht sagt, welche Person dahintersteht"
@@ -920,6 +929,24 @@ msgstr "Niemand kann {branch} freigeben, weil ein Commit darauf nicht sagt, welc
 #, python-brace-format
 msgid "You have a commit on {branch}, or made the token that wrote one, so somebody else has to approve it"
 msgstr "Sie haben einen Commit auf {branch} oder das Token angelegt, das einen geschrieben hat, deshalb muss ihn jemand anderes freigeben"
+
+#: datenstrecke/projects/services/reviews.py
+msgid "A reviewer has to be somebody who may publish this project"
+msgstr "Ein Reviewer muss dieses Projekt veröffentlichen dürfen"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "{name} has a commit on {branch}, so somebody else has to look at it"
+msgstr "{name} hat einen Commit auf {branch}, also muss jemand anderes ihn ansehen"
+
+#: datenstrecke/projects/services/reviews.py
+#, python-brace-format
+msgid "Nobody has asked you to review {branch}"
+msgstr "Niemand hat Sie gebeten, {branch} zu prüfen"
+
+#: datenstrecke/projects/services/reviews.py
+msgid "Say what has to change"
+msgstr "Sagen Sie, was sich ändern muss"
 
 #: datenstrecke/projects/services/uploads.py
 msgid "{name!r} is not a valid file name"
@@ -997,14 +1024,38 @@ msgstr "Kein Trigger {name} auf main"
 msgid "This address is unknown, or it was taken back"
 msgstr "Diese Adresse ist unbekannt oder wurde zurückgezogen"
 
+#: datenstrecke/runs/services/alerts.py
+msgid "This build does not fail in prod any more"
+msgstr "Dieser Build schlägt in prod nicht mehr fehl"
+
+#: datenstrecke/runs/services/alerts.py
+msgid "Choose somebody who may see the runs of prod"
+msgstr "Wählen Sie jemanden, der die Läufe von prod sehen darf"
+
 #: datenstrecke/runs/services/approvals.py
 #, python-brace-format
 msgid "{node} does not wait for an approval"
 msgstr "{node} wartet nicht auf eine Freigabe"
 
-#: datenstrecke/runs/services/contracts.py datenstrecke/runs/services/publishing.py
+#: datenstrecke/runs/services/contracts.py
+#: datenstrecke/runs/services/publishing.py
 msgid "main has newer commits. Update the branch first"
 msgstr "main hat neuere Commits. Aktualisieren Sie zuerst den Branch"
+
+#: datenstrecke/runs/services/gate.py
+#, python-brace-format
+msgid "The check in prod failed. {message}"
+msgstr "Die Prüfung in prod ist fehlgeschlagen. {message}"
+
+#: datenstrecke/runs/services/gate.py
+#, python-brace-format
+msgid "{texts}. Publishing it needs the approval of somebody who has no commit on {branch}"
+msgstr "{texts}. Zum Veröffentlichen braucht es die Freigabe von jemandem ohne Commit auf {branch}"
+
+#: datenstrecke/runs/services/gate.py
+#, python-brace-format
+msgid "{broken} of {tests} flow tests fail. {name}: {reason}"
+msgstr "{broken} von {tests} Flow-Tests schlagen fehl. {name}: {reason}"
 
 #: datenstrecke/runs/services/pools.py
 msgid "Every installation needs this pool"
@@ -1015,20 +1066,23 @@ msgstr "Jede Installation braucht diesen Pool"
 msgid "{branch} needs the approval of somebody who has no commit on it"
 msgstr "{branch} braucht die Freigabe von jemandem ohne Commit darauf"
 
-#: datenstrecke/runs/services/publishing.py
-#, python-brace-format
-msgid "The check in prod failed. {message}"
-msgstr "Die Prüfung in prod ist fehlgeschlagen. {message}"
+#: datenstrecke/runs/services/remote_sync.py
+msgid "The repository on the git host has another history. Connect an empty one, or make a project of it"
+msgstr "Das Repository auf dem Git-Host hat eine andere Geschichte. Verbinden Sie ein leeres, oder machen Sie ein Projekt daraus"
 
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/runs/services/remote_sync.py
 #, python-brace-format
-msgid "{texts}. Publishing it needs the approval of somebody who has no commit on {branch}"
-msgstr "{texts}. Zum Veröffentlichen braucht es die Freigabe von jemandem ohne Commit auf {branch}"
+msgid "{branch} has commits on the git host that are not here. Turn on taking them over, or they stay there"
+msgstr "{branch} hat auf dem Git-Host Commits, die hier fehlen. Schalten Sie das Übernehmen ein, sonst bleiben sie dort"
 
-#: datenstrecke/runs/services/publishing.py
+#: datenstrecke/runs/services/remote_sync.py
 #, python-brace-format
-msgid "{broken} of {tests} flow tests fail. {name}: {reason}"
-msgstr "{broken} von {tests} Flow-Tests schlagen fehl. {name}: {reason}"
+msgid "{branch} was changed here and on the git host, in the same lines of {paths}"
+msgstr "{branch} wurde hier und auf dem Git-Host in denselben Zeilen von {paths} geändert"
+
+#: datenstrecke/runs/services/remote_sync.py
+msgid "This project asks for a second person before a publish, so publish the branch in the Studio"
+msgstr "Dieses Projekt verlangt vor einer Veröffentlichung eine zweite Person, also veröffentlichen Sie den Branch im Studio"
 
 #: datenstrecke/runs/services/triggers.py
 #, python-brace-format

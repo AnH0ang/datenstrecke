@@ -47,7 +47,15 @@ import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 import { isNumber, isTime, useColumnsOf } from "../model/context";
 import { type FieldProps, TRAINING, UNLABELED, useSteps } from "../model/field";
-import { formatOption, isSeveral, type PlaceKind, placeKind, placeKindOf, placeMove } from "../model/place";
+import {
+  formatOption,
+  incrementalSet,
+  isSeveral,
+  type PlaceKind,
+  placeKind,
+  placeKindOf,
+  placeMove,
+} from "../model/place";
 import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
 import { useVariables } from "../model/variables";
 import { labelled, UNSET, VALUES } from "../model/words";
@@ -915,6 +923,7 @@ const PLACE = [
   "request",
   "format",
   "file_column",
+  "incremental",
   "options",
   "refresh",
   "mode",
@@ -973,7 +982,7 @@ function DatasetForm({ node, errors, disabled }: Props) {
     );
   };
   /** A snapshot is kept unless the node says otherwise. A file that is only read is scanned where it is. */
-  const kept = written || kind !== "path";
+  const kept = written || kind !== "path" || Boolean(node.value.incremental);
   const stored = node.value.stored ?? kept;
   return (
     <FieldGroup className="gap-5">
@@ -1080,6 +1089,29 @@ function DatasetForm({ node, errors, disabled }: Props) {
             !written &&
             (isSeveral(textOf(node.value.path)) || node.value.file_column !== undefined) &&
             control("file_column", t`Column with the file`)}
+          {kind === "path" && !written && (isSeveral(textOf(node.value.path)) || Boolean(node.value.incremental)) && (
+            <FieldRow
+              label={t`Read only what has changed`}
+              hint={t`A build reads the files that are new or have changed, and keeps the rows of the others`}
+              errors={own("incremental")}
+            >
+              <Switch
+                checked={Boolean(node.value.incremental)}
+                onCheckedChange={(on) =>
+                  edit((files) =>
+                    incrementalSet(
+                      files,
+                      node.name,
+                      node.value,
+                      on,
+                      columns.map((column) => column.name),
+                    ),
+                  )
+                }
+                disabled={disabled ?? false}
+              />
+            </FieldRow>
+          )}
           {written ? control("mode", t`When it is written`) : kind !== "path" && control("refresh", t`Read again`)}
           {written && node.value.mode === "merge" && control("keys", t`Key columns`, true)}
           <FieldRow label={t`Other options`} hint={schema.options?.description} errors={own("options")}>
@@ -1110,7 +1142,12 @@ function DatasetForm({ node, errors, disabled }: Props) {
         >
           <Switch
             checked={Boolean(stored)}
-            onCheckedChange={(on) => set("stored")(on === kept ? undefined : on)}
+            onCheckedChange={(on) =>
+              // Without a snapshot there are no rows to keep.
+              !on && node.value.incremental
+                ? edit((files) => nodeSet(files, node.name, ["incremental"], undefined))
+                : set("stored")(on === kept ? undefined : on)
+            }
             disabled={disabled ?? false}
           />
         </FieldRow>

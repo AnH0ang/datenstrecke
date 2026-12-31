@@ -18,6 +18,7 @@ urlpatterns = [
     path("instance/audit", apis.InstanceAuditListApi.as_view(), name="instance-audit-list"),
     path("projects/<slug:project>/scopes", apis.ScopeListApi.as_view(), name="scope-list"),
     path("projects/<slug:project>/members", apis.MemberListApi.as_view(), name="member-list"),
+    path("projects/<slug:project>/people", apis.ColleagueListApi.as_view(), name="colleague-list"),
     path("projects/<slug:project>/members/create", apis.MemberCreateApi.as_view(), name="member-create"),
     path("projects/<slug:project>/members/<uuid:binding>/invite", apis.MemberInviteApi.as_view(), name="member-invite"),
     path("projects/<slug:project>/members/<uuid:binding>/delete", apis.MemberDeleteApi.as_view(), name="member-delete"),

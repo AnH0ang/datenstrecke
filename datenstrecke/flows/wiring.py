@@ -113,6 +113,9 @@ def dataset_check(project: Project, name: str) -> Iterator[Diagnostic]:
     if writer and spec.query is not None:
         message = f"A query reads from a database, but {writer} writes {name}. Give a table or a path"
         yield project.diagnostic(name, message, "query")
+    if writer and spec.incremental:
+        message = f"incremental reads files, but {writer} writes {name}. Remove it"
+        yield project.diagnostic(name, message, "incremental")
     if writer and spec.stored is False and project.stored(name):
         what = "An external dataset" if spec.external else article(kind).capitalize()
         yield project.diagnostic(name, f"{what} always keeps a snapshot. Remove `stored: false`", "stored")

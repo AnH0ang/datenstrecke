@@ -135,3 +135,15 @@ def test_a_disabled_step_is_kept_and_so_is_what_needs_it(shop, owner, inline):
     assert statuses(run) == {"orders": "inlined", "sum_up": "kept", "export": "kept"}
     assert dict(run.nodes.values_list("node", "reason"))["export"].startswith("needs sum_up")
     assert not Pointer.objects.exists()
+
+
+def test_a_dataset_that_reads_only_what_has_changed_says_so(shop, owner, inline, client_of):
+    several = "path: '*.parquet'\n    file_column: file\n    incremental: true"
+    edit(shop, owner, "path: orders.parquet", several)
+    build(shop, owner, inline)
+    pl.DataFrame({"id": [4], "kind": ["b"], "amount": [4.0]}).write_parquet(shop.data_folder / "files/orders_2.parquet")
+    run = build(shop, owner, inline)
+    assert statuses(run)["orders"] == "built"
+    detail = client_of(owner).get(reverse("api:runs:node-get", args=["shop", "orders"], query={"env": "work"})).json()
+    assert detail["files"] == {"read": 1, "kept": 1, "gone": 0}
+    assert detail["state"]["snapshot"]["rows"] == 4

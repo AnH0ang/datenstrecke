@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from typing import Any
 
@@ -220,6 +221,40 @@ def binding_list_known(
     ):
         return here
     return here | binding_list(project=None, organization=owner)
+
+
+@dataclass(frozen=True)
+class Colleague:
+    """Somebody who can be asked for something in a project, and whether they could do it."""
+
+    user: User
+    can_publish: bool
+    can_see_runs: bool
+    """In `prod`."""
+
+
+def colleague_list(*, project: Project, user: User, token: Token | None = None) -> list[Colleague]:
+    """The people with a role in a project, also through a group. Whoever has never signed in is left out."""
+    known = binding_list_known(project=project, organization=None, user=user, token=token)
+    people = user_list().filter(Q(id__in=known.values("user")) | Q(groups__in=known.values("group"))).distinct()
+    # Every role that counts here, read once for all of them.
+    owner = Q(project=None, organization=project.organization) | Q(project=None, organization=None)
+    bindings = [*RoleBinding.objects.filter(Q(project=project) | owner).select_related("role")]
+    found = []
+    for person in people.prefetch_related("groups"):
+        if person.pending:
+            continue
+        groups = {group.pk for group in person.groups.all()}
+        own = [item for item in bindings if item.user_id == person.id or item.group_id in groups]
+        prod = [item for item in own if item.environments != RoleBinding.Environments.DEV]
+        found.append(
+            Colleague(
+                user=person,
+                can_publish=any(scope_matches(scope=Scope.FLOW_PUBLISH, patterns=item.role.scopes) for item in own),
+                can_see_runs=any(scope_matches(scope=Scope.RUN_READ, patterns=item.role.scopes) for item in prod),
+            )
+        )
+    return found
 
 
 def group_list(

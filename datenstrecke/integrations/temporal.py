@@ -4,6 +4,7 @@ import asyncio
 import threading
 from collections.abc import Coroutine
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timedelta
 from functools import cache
 from importlib import import_module
@@ -46,6 +47,8 @@ INTERACTIVE = "interactive"
 NOTEBOOKS = "notebooks"
 """A queue that the workers of the interactive pool serve as well. A session lasts for hours, so it must not take a
 place away from the previews."""
+GIT = "git"
+"""Another one of theirs. A sync with a git host waits for the checks that it asks the previews for."""
 
 
 @cache
@@ -104,13 +107,19 @@ def workflow_start(name: str, *args: Any, id: str, pool: str = DEFAULT, fair: st
 
 
 def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float, fair: str = "") -> Any:
-    """Start a workflow and wait for its result."""
+    """Start a workflow and wait for its result. With an id that still goes on, wait for that one."""
 
     async def run() -> Any:
         limit = timedelta(seconds=timeout)
         client = await connected()
         return await client.execute_workflow(
-            name, args=args, id=id, task_queue=pool, execution_timeout=limit, priority=turn(fair)
+            name,
+            args=args,
+            id=id,
+            task_queue=pool,
+            execution_timeout=limit,
+            id_conflict_policy=WorkflowIDConflictPolicy.USE_EXISTING,
+            priority=turn(fair),
         )
 
     try:
@@ -122,6 +131,20 @@ def workflow_run(name: str, *args: Any, id: str, pool: str, timeout: float, fair
         if isinstance(cause, TemporalTimeout):
             raise ApplicationError(_("This took too long and was stopped"), code="timeout") from error
         raise ApplicationError(str(cause), code="task_failed") from error
+
+
+def workflow_wait(id: str, *, timeout: float) -> None:
+    """Wait until a workflow has ended, however it did. One that is unknown or over takes no time."""
+
+    async def wait() -> None:
+        await (await connected()).get_workflow_handle(id).result()
+
+    try:
+        waited(wait(), timeout)
+    except (RPCError, WorkflowFailureError):
+        logger.info("workflow is over", workflow=id)
+    except FutureTimeout as error:
+        raise ApplicationError(_("This took too long and was stopped"), code="timeout") from error
 
 
 def workflow_cancel(id: str) -> None:
@@ -283,6 +306,7 @@ async def worker_run(*, pool: str) -> None:
     queues = {pool: settings.WORKER_THREADS}
     if pool == INTERACTIVE:
         queues[NOTEBOOKS] = settings.NOTEBOOK_SESSIONS
+        queues[GIT] = settings.WORKER_THREADS
 
     async def serve(queue: str, places: int, executor: ThreadPoolExecutor) -> None:
         await Worker(

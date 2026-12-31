@@ -265,6 +265,15 @@ class NodeGetApi(BaseApi):
                 "created_at": serializers.DateTimeField(),
             },
         )
+        files = inline_serializer(
+            allow_null=True,
+            help_text="What the build of the snapshot did with the files, for a dataset that reads only changed ones",
+            fields={
+                "read": serializers.IntegerField(),
+                "kept": serializers.IntegerField(help_text="Their rows come from the snapshot before"),
+                "gone": serializers.IntegerField(help_text="Files that were there before"),
+            },
+        )
         upstream = serializers.ListField(child=serializers.CharField(), help_text="Datasets it comes from")
         downstream = serializers.ListField(child=serializers.CharField(), help_text="Datasets that come from it")
         place = inline_serializer(

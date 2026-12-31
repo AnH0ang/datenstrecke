@@ -1,6 +1,6 @@
 ---
 title: "Connections"
-description: "The fields of every connection type: buckets, Nextcloud, SFTP servers, web services, databases, warehouses, Iceberg catalogs, and folders."
+description: "The fields of every connection type: buckets, SharePoint, Nextcloud, SFTP servers, Google Sheets, HubSpot, web services, databases, warehouses, Iceberg catalogs, and folders."
 ---
 
 A connection has a type and the fields of that type.
@@ -8,7 +8,7 @@ On the server, you enter the fields in the Studio under **Settings** > **Connect
 
 The fields marked as secret are stored encrypted on the server and are never shown again. In `connections.yaml`, write a secret as `env:NAME` to read it from the environment variable `NAME`.
 
-A secret belongs to the place that it was entered for. When you change where a connection leads, such as its address, a host, a port, a host key, or the address of an SSH server, you have to enter its secrets again. That is so also when the change makes the way there less safe, such as another `encryption`.
+A secret belongs to the place that it was entered for. When you change where a connection leads, such as its address, a host, a port, a host key, the directory of an app, or the address of an SSH server, you have to enter its secrets again. That is so also when the change makes the way there less safe, such as another `encryption`.
 
 The `path` of a dataset is relative to the root of its connection and must stay inside it. A path that starts with `/` or contains `..` is an error, also when the dots or the slash are written as `%2e` or `%2f`, or followed by a semicolon.
 
@@ -97,6 +97,70 @@ The host key proves that the server is the one that you mean. A server whose key
 
 Instead of the fingerprint, you can enter the key itself, or the lines that `ssh-keyscan sftp.example.com` prints.
 
+## sharepoint
+
+Files in a document library of SharePoint, or in OneDrive for work or school.
+
+```yaml title="connections.yaml"
+finance:
+  type: sharepoint
+  site: https://contoso.sharepoint.com/sites/Finance
+  library: Documents
+  root: Reports/2026
+  tenant: contoso.com
+  client_id: 11111111-2222-3333-4444-555555555555
+  client_secret: env:FINANCE_SECRET
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `site` | No | Required. The address of the site, without the library, such as `https://contoso.sharepoint.com/sites/Finance`. |
+| `library` | No | The document library, by its name or as its address has it. Empty is the one that every site has, **Documents**. |
+| `root` | No | The folder, such as `Reports/2026`. Empty is the whole library. |
+| `tenant` | No | Required. The directory ID of your organization, or its domain. |
+| `client_id` | No | Required. The application ID of the app. |
+| `client_secret` | Yes | The value of a client secret of the app. |
+
+- **Reading:** as with [`sftp`](#sftp), the files are copied to a temporary folder first, one after the other. A preview copies only as many as it needs. A `path` can be a pattern, such as `reports/*.xlsx`. A file counts as changed when Microsoft gives its content another tag, and not when only a column of the library changes.
+- **Writing:** missing folders are created. A file is replaced only when all of the new one is there, and a large one is uploaded in parts. It stays the same file, so links to it go on working, and SharePoint keeps the version before it, if the library has versions.
+- **Formats:** every [file format](file-formats.md) that is a single file. Delta, Iceberg, and Lance are folders of files that change together, and don't work here.
+- **OneDrive:** the `site` is the start of the address that the browser shows, such as `https://contoso-my.sharepoint.com/personal/anna_contoso_com`.
+- **Patience:** when Microsoft is busy, the engine waits as long as it says, and asks up to 5 times, as with [`rest`](#rest).
+
+A SharePoint Server of your own, and the national clouds of Microsoft, can't be reached.
+
+### Let an app into SharePoint
+
+datenstrecke signs in as an app, and not as a person. The app sees nothing at first, and gets access to one site only. You need an administrator of Microsoft Entra and of SharePoint.
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to **App registrations** and select **New registration**. Enter a name, choose **Accounts in this organizational directory only**, leave the redirect URI empty, and select **Register**.
+1. On the **Overview** page of the app, copy the **Application (client) ID** into `client_id`, and the **Directory (tenant) ID** into `tenant`.
+1. Under **API permissions**, select **Add a permission** > **Microsoft Graph** > **Application permissions**, and add `Sites.Selected`. Then select **Grant admin consent**. By itself, this permission opens no site.
+1. Under **Certificates & secrets** > **Client secrets**, select **New client secret**. Copy its **Value** at once into `client_secret`, because it's shown only now. Note when it runs out: after that, the connection needs a new one.
+1. Give the app access to the site. Microsoft has no page for it, so an administrator sends two requests, for example in the [Graph Explorer](https://developer.microsoft.com/graph/graph-explorer) with the permission `Sites.FullControl.All`. The administrator has to be a member of the site. The first request answers with the `id` of the site:
+
+    ```http
+    GET https://graph.microsoft.com/v1.0/sites/contoso.sharepoint.com:/sites/Finance
+    ```
+
+    The second request lets the app in. The role `read` is enough to read. To write files, use `write`:
+
+    ```http
+    POST https://graph.microsoft.com/v1.0/sites/SITE_ID/permissions
+    Content-Type: application/json
+
+    {
+      "roles": ["read"],
+      "grantedToIdentities": [
+        {"application": {"id": "CLIENT_ID", "displayName": "datenstrecke"}}
+      ]
+    }
+    ```
+
+1. Test the connection in the Studio.
+
+The permissions `Sites.Read.All` and `Sites.ReadWrite.All` work as well, and need no fifth step. But they open every site of the organization to the app.
+
 ## webdav
 
 Files in Nextcloud, ownCloud, or on another server that speaks WebDAV.
@@ -125,6 +189,114 @@ cloud:
 - **Formats:** every [file format](file-formats.md) that is a single file. Delta, Iceberg, and Lance are folders of files that change together, and don't work here.
 
 The connection doesn't follow a redirect to another address, so that nobody else gets the password. The error names the address to enter instead.
+
+## google_sheets
+
+A spreadsheet in Google Sheets. Each of its tabs is a table.
+
+```yaml title="connections.yaml"
+planning:
+  type: google_sheets
+  spreadsheet: https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit
+  service_account_key: env:PLANNING_KEY
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `spreadsheet` | No | Required. The link that the browser shows for the spreadsheet, or the ID that is in it. |
+| `service_account_key` | Yes | The JSON key of a service account: all of the file. |
+
+A dataset names a tab as its `table`:
+
+```yaml
+datasets:
+  budget:
+    connection: planning
+    table: Budget 2026
+    refresh: 1h
+```
+
+- **Columns:** the first row holds their names. Every column with values needs a name of its own. An empty name or one that is there twice is an error that says which column it is.
+- **Types:** they follow from the values, and not from how the spreadsheet shows them, so `€1,200.00` is the number `1200`. Dates, times, and points in time are read as such, without a time zone. A column with mixed values becomes a text, as the spreadsheet shows it.
+- **Empty values:** an empty cell has no value, and neither has a formula with an error such as `#N/A`. A row without any value is left out.
+- **Changes:** nobody tells when a spreadsheet has changed, so [`refresh`](datasets.md#read-from-a-connection) decides when it's read again. Google allows 60 requests a minute to each service account, and reading a tab takes two. After a build, checks and previews therefore use the snapshot.
+- **Writing:** `replace` and `append` work, and `merge` doesn't. A tab that isn't there is created.
+    - `replace` empties the whole tab, also of what somebody has typed beside the table. Colours and widths stay, but not the number formats. A table with more than 50,000 cells is written in several requests. If one of them fails, the tab holds only a part of the rows until the next build.
+    - `append` adds the rows below the others, in the columns that have their names. Either all of them are added or none.
+    - A text stays a text, also when it starts with `=`. A whole number with more than 15 digits is written as a text, because a cell would round it. A point in time is written in UTC. A column with lists, structs, durations, or bytes is an error.
+
+The type needs the package `google-auth`. New projects have it. In an older project, an error names it: add it to the [Python environment](../concepts/projects.md#the-python-environment) of the project.
+
+### Let a service account into a spreadsheet
+
+A service account is a Google account for programs. It sees only what somebody shares with it.
+
+1. In the [Google Cloud console](https://console.cloud.google.com), choose a project or create one. It costs nothing.
+1. Go to **APIs & Services** > **Library**, search for **Google Sheets API**, and click **Enable**.
+1. Go to **IAM & Admin** > **Service Accounts**, and click **Create service account**. Enter a name, and click **Done**. It needs no role in the project.
+1. Click the email address of the account, and then **Keys** > **Add key** > **Create new key**. Choose **JSON**, and click **Create**. The browser downloads the file.
+1. Copy all of the file into the field `service_account_key`, and then delete the file.
+1. In Google Sheets, open the spreadsheet, and click **Share**. Enter the email address of the account, which is also the `client_email` in the file, such as `etl@acme.iam.gserviceaccount.com`. To read, choose **Viewer**. To write, choose **Editor**.
+
+If **Create new key** is refused, your organization doesn't allow keys. That is the default of an organization made since May 2024. An administrator can make an exception for the project, from the constraint `iam.disableServiceAccountKeyCreation`.
+
+datenstrecke only asks for the right to read, until a transform writes to the spreadsheet.
+
+## hubspot
+
+The records of a HubSpot account, such as its contacts and deals. They can only be read.
+
+```yaml title="connections.yaml"
+crm:
+  type: hubspot
+  token: env:HUBSPOT_KEY
+```
+
+| Field | Secret | Description |
+| --- | --- | --- |
+| `token` | Yes | A service key, or the access token of a private app. |
+
+A dataset names an object as its `table`: `contacts`, `companies`, `deals`, `tickets`, `products`, or `line_items`.
+
+```yaml
+datasets:
+  deals:
+    connection: crm
+    table: deals
+    refresh: 1d
+```
+
+- **Custom objects** have their full name as their `table`, such as `p1234_cars`. The number is the ID of the account. If you don't know a name, enter any: the error lists the ones that there are. Every other object works by the ID of its type, such as `0-136` for leads.
+- **Columns:** the `id` of the record, and every property under its internal name, such as `hs_lead_status`. Properties that HubSpot holds as sensitive are left out, and so are the associations between records.
+- **Types:** they come from HubSpot: numbers, dates, points in time in UTC, and `true` or `false`. Everything else is a text. Several choices in one property are parted by a semicolon. A value that doesn't fit its type is empty.
+- **Requests:** 100 records take one request, or two when the object has very many properties. When HubSpot has had too many of them, the engine waits and asks up to 5 times. All apps of an account share a limit for each day, which starts at 250,000 requests.
+- **Changes:** nobody tells what has changed, so [`refresh`](datasets.md#read-from-a-connection) decides when all of it is read again. After a build, checks and previews use the snapshot. A check before the first build asks only for the first page.
+- **A new key** counts as another account, because nothing else tells two of them apart. After it was changed, a dataset with `refresh: never` is read once more.
+
+### Get a service key of HubSpot
+
+You need to be a super admin, or have access to the developer tools.
+
+1. In HubSpot, go to **Development**, and then **Keys** > **Service keys**.
+1. Click **Create service key**, and enter a name.
+1. Click **Add new scope**, and choose only the scopes for the objects that you read:
+
+    | Object | Scope |
+    | --- | --- |
+    | `contacts` | `crm.objects.contacts.read` |
+    | `companies` | `crm.objects.companies.read` |
+    | `deals` | `crm.objects.deals.read` |
+    | `tickets` | `crm.objects.tickets.read` |
+    | `products` | `crm.objects.products.read` |
+    | `line_items` | `crm.objects.line_items.read` |
+    | Custom objects | `crm.objects.custom.read` |
+
+1. Click **Create**, and confirm.
+1. Click the name of the key, then **Show** and **Copy**, and enter it as `token`.
+
+Since October 2026, HubSpot makes no new private apps. The access token of one that you already have still works, with the same scopes.
+
+When you turn on the automatic rotation of the key, enter the new one here before the old one ends.
 
 ## rest
 

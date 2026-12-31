@@ -1,6 +1,7 @@
 """What every connection that holds files has in common. They differ in their address and credentials."""
 
 from abc import abstractmethod
+from collections.abc import Mapping
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -43,6 +44,22 @@ class BaseFileConnection(BaseConnection):
             raise DefinitionError(f"No file at {place.path}", field="path", code="missing_source")
         frame = found.scan(path, place.options, self.storage(), place.file_column)
         return self.named(frame, place.file_column) if place.file_column else frame
+
+    def versions(self, place: Place) -> dict[str, str]:
+        """Every file at a place, as its path in the connection, with what changes when the file does."""
+        return {self.relative(name): version for name, version in self.listing(place.path or "")}
+
+    def scan_each(self, place: Place, paths: list[str], types: Mapping[str, Any]) -> pl.LazyFrame:
+        """Only the files at a place that are named, in this order. Their rows say in `file_column` where they are
+        from. `types` are the ones that the columns are to have, where the files don't say."""
+        assert place.file_column
+        found = format_of(place.path or "", place.format)
+        if found.folder:
+            # It refuses to name the files.
+            return self.scan(place)
+        located = [self.locate(path) for path in paths]
+        frame = found.scan_each(located, place.options, self.storage(), place.file_column, types)
+        return self.named(frame, place.file_column)
 
     def named(self, frame: pl.LazyFrame, column: str) -> pl.LazyFrame:
         """The files as paths in the connection, because its address differs between prod and the branches."""

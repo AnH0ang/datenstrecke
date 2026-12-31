@@ -6,6 +6,7 @@ from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
 from datenstrecke.connections.types import BaseConnection, Place
+from datenstrecke.connections.types.service import BaseServiceConnection
 from datenstrecke.core.diagnostic import Diagnostic
 from datenstrecke.core.exceptions import DefinitionError
 from datenstrecke.core.hashing import digest
@@ -43,7 +44,7 @@ def dataset_state(workspace: Workspace, name: str) -> str:
     dataset = workspace.project.datasets[name]
     connection, place = dataset.connected(workspace.context), dataset.filled(workspace.context)
     if not connection.tells(place):
-        raise DefinitionError(silent(name, place))
+        raise DefinitionError(silent(name, place, connection))
     try:
         if not connection.exists(place):
             return ""
@@ -64,10 +65,12 @@ def query_state(workspace: Workspace, query: Dataset) -> str:
     return digest(repr(sorted(map(repr, rows))))
 
 
-def silent(name: str, place: Place) -> str:
+def silent(name: str, place: Place, connection: BaseConnection) -> str:
     if place.request:
         text = f"A web service does not tell when {name} has changed, unless it is one file with `refresh: always`"
         return f"{text}. Start the trigger on a schedule instead"
+    if isinstance(connection, BaseServiceConnection):
+        return f"Nothing tells when {name} has changed. Start the trigger on a schedule instead"
     return f"A database does not tell when {name} has changed. Watch a query instead"
 
 
@@ -80,7 +83,8 @@ def watches_check(workspace: Workspace) -> Iterator[Diagnostic]:
             place = project.datasets.get(name)
             connection = context.connections.get(place.connection or "") if place else None
             if place and isinstance(connection, BaseConnection) and not connection.tells(place):
-                yield project.diagnostic_manifest(("triggers", key, "watch", "datasets", index), silent(name, place))
+                text = silent(name, place, connection)
+                yield project.diagnostic_manifest(("triggers", key, "watch", "datasets", index), text)
         # Triggers run only in prod, so a branch does not need the connection.
         if watch and watch.query and (watch.connection in context.connections or context.environment == "prod"):
             try:

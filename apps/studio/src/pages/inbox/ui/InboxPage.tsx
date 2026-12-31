@@ -2,7 +2,13 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CircleAlertIcon, CircleXIcon, InboxIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  CircleXIcon,
+  GitPullRequestArrowIcon,
+  InboxIcon,
+  MessageSquareWarningIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { ApprovalCard } from "@/features/approval-decide";
@@ -24,7 +30,7 @@ const RunLink = ({ item, label }: { item: InboxItem; label: string }) => (
   <Button size="sm" variant="outline" asChild>
     <Link
       to="/projects/$project/runs/$run"
-      params={{ project: item.project, run: item.run }}
+      params={{ project: item.project, run: item.run ?? "" }}
       search={{ env: item.environment }}
     >
       {label}
@@ -32,19 +38,67 @@ const RunLink = ({ item, label }: { item: InboxItem; label: string }) => (
   </Button>
 );
 
+/** A branch to look at, or an own one that somebody wants changed. */
+function ReviewItem({ item }: { item: InboxItem }) {
+  const changes = item.kind === "changes";
+  return (
+    <Item variant="outline">
+      <ItemMedia>
+        {changes ? (
+          <MessageSquareWarningIcon className="size-5 text-warning-ink" />
+        ) : (
+          <GitPullRequestArrowIcon className="size-5 text-info-ink" />
+        )}
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>
+          <span className="font-mono text-[0.8125rem]">{item.project}</span>
+          {changes
+            ? t`${item.person} wants changes on ${item.environment}`
+            : t`${item.person} asks you to review ${item.environment}`}
+        </ItemTitle>
+        <ItemDescription className="whitespace-pre-wrap">
+          {item.text && `${item.text} · `}
+          <Ago at={item.created_at} />
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button size="sm" variant="outline" asChild>
+          <Link to="/projects/$project/changes" params={{ project: item.project }} search={{ env: item.environment }}>
+            {changes ? t`Open the branch` : t`Look at it`}
+          </Link>
+        </Button>
+      </ItemActions>
+    </Item>
+  );
+}
+
+const GROUPS: Record<InboxItem["kind"], string> = {
+  approval: "approval",
+  review: "review",
+  changes: "review",
+  run: "failed",
+  check: "failed",
+};
+
 export function InboxPage() {
   const inbox = useQuery({ ...inboxListOptions(), refetchInterval: 10_000 });
   const [kind, setKind] = useState("all");
   return (
     <Page>
-      <PageHeader title={t`Inbox`} description={t`Approvals that wait for you, and what is broken in prod.`} />
+      <PageHeader
+        title={t`Inbox`}
+        description={t`Approvals and reviews that wait for you, and what is broken in prod.`}
+      />
       <Loaded query={inbox}>
         {({ items }) => {
-          const shown = items.filter((item) => kind === "all" || (kind === "approval") === (item.kind === "approval"));
+          const shown = items.filter(
+            (item) => kind === "all" || (kind === "mine" ? item.mine : GROUPS[item.kind] === kind),
+          );
           if (!items.length) {
             return (
               <EmptyState icon={InboxIcon} title={t`Nothing needs you`}>
-                <Trans>Approvals and failed runs of prod show up here.</Trans>
+                <Trans>Approvals, reviews and failed runs of prod show up here.</Trans>
               </EmptyState>
             );
           }
@@ -59,6 +113,12 @@ export function InboxPage() {
                 <ToggleGroupItem value="all">
                   <Trans>All</Trans>
                 </ToggleGroupItem>
+                <ToggleGroupItem value="mine">
+                  <Trans>For me</Trans>
+                </ToggleGroupItem>
+                <ToggleGroupItem value="review">
+                  <Trans>Reviews</Trans>
+                </ToggleGroupItem>
                 <ToggleGroupItem value="approval">
                   <Trans>Approvals</Trans>
                 </ToggleGroupItem>
@@ -66,14 +126,21 @@ export function InboxPage() {
                   <Trans>Failures</Trans>
                 </ToggleGroupItem>
               </ToggleGroup>
+              {!shown.length && (
+                <p className="text-sm text-muted-foreground">
+                  <Trans>Nothing of this kind.</Trans>
+                </p>
+              )}
               <ItemGroup className="gap-4">
                 {shown.map((item) =>
-                  item.kind === "approval" ? (
+                  GROUPS[item.kind] === "review" ? (
+                    <ReviewItem key={`${item.project}-${item.environment}-${item.kind}-${item.person}`} item={item} />
+                  ) : item.kind === "approval" ? (
                     <ApprovalCard
                       key={`${item.run}-${item.node}`}
                       project={item.project}
                       env={item.environment}
-                      run={item.run}
+                      run={item.run ?? ""}
                       node={item.node}
                       blocked={item.can_decide ? undefined : item.refusal || t`Missing scope run:approve`}
                       description={
@@ -82,7 +149,7 @@ export function InboxPage() {
                           <Ago at={item.created_at} />.{" "}
                           <Link
                             to="/projects/$project/runs/$run"
-                            params={{ project: item.project, run: item.run }}
+                            params={{ project: item.project, run: item.run ?? "" }}
                             search={{ env: item.environment }}
                             className="text-info-ink hover:underline"
                           >
@@ -108,6 +175,11 @@ export function InboxPage() {
                         <ItemDescription>
                           {item.text} · <Ago at={item.created_at} />
                         </ItemDescription>
+                        {item.assignee && (
+                          <p className="text-sm">
+                            {item.mine ? t`You look after it` : t`${item.assignee} looks after it`}
+                          </p>
+                        )}
                       </ItemContent>
                       <ItemActions>
                         <RunLink item={item} label={t`Open run`} />

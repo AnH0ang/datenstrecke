@@ -6,7 +6,7 @@ import { textOf } from "@/shared/lib/text";
 /** What leads to the rows: a path of files, a table or a query, or a request to a web service. */
 export type PlaceKind = "path" | "table" | "request";
 
-const FILES = new Set(["local", "s3", "gcs", "azure", "sftp", "webdav"]);
+const FILES = new Set(["local", "s3", "gcs", "azure", "sftp", "webdav", "sharepoint"]);
 
 /** What a connection of a type holds. Nobody knows that of a type that a package adds, or of one without a binding. */
 export function placeKindOf(type: string | undefined): PlaceKind | undefined {
@@ -23,6 +23,8 @@ const KNOWN_TABLES = new Set([
   "bigquery",
   "databricks",
   "iceberg",
+  "google_sheets",
+  "hubspot",
 ]);
 
 export const placeKind = (value: Value): PlaceKind =>
@@ -30,7 +32,7 @@ export const placeKind = (value: Value): PlaceKind =>
 
 /** The fields that belong to one kind of place. They go when the dataset moves to another kind. */
 const OWN: Record<PlaceKind, string[]> = {
-  path: ["path", "format", "file_column", "options"],
+  path: ["path", "format", "file_column", "incremental", "options"],
   table: ["table", "query", "refresh", "options"],
   request: ["request", "format", "refresh", "options"],
 };
@@ -38,6 +40,18 @@ const OWN: Record<PlaceKind, string[]> = {
 export function placeMove(files: Files, name: string, from: PlaceKind, to: PlaceKind): Files {
   const cleared = OWN[from].reduce((result, field) => nodeSet(result, name, [field], undefined), files);
   return nodeSet(cleared, name, [to], to === "request" ? { path: "" } : "");
+}
+
+/**
+ * Whether a build reads only the files that are new or have changed. It needs a snapshot to keep the rows of the
+ * others, and a column that says which rows belong to a file.
+ */
+export function incrementalSet(files: Files, name: string, value: Value, on: boolean, columns: string[]): Files {
+  if (!on) return nodeSet(files, name, ["incremental"], undefined);
+  const free = ["source_file", "source_file_2", "source_file_3"].find((column) => !columns.includes(column));
+  const named = value.file_column === undefined ? nodeSet(files, name, ["file_column"], free ?? "source_path") : files;
+  const stored = value.stored === undefined ? named : nodeSet(named, name, ["stored"], undefined);
+  return nodeSet(stored, name, ["incremental"], true);
 }
 
 const suffixOf = (path: string) =>

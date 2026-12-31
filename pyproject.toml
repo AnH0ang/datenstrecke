@@ -33,11 +33,12 @@ lakes = ["deltalake>=1.7", "polars[iceberg]>=2.2"]
 # the drivers of the connection types that need one
 bigquery = ["google-cloud-bigquery[bqstorage]>=3.47"]
 databricks = ["databricks-sql-connector[pyarrow]>=4.11"]
+google-sheets = ["google-auth>=2.63"]
 mysql = ["pymysql[rsa]>=1.2"]
 oracle = ["oracledb>=26.2"]
 snowflake = ["adbc-driver-snowflake>=1.11", "pyarrow>=22"]
 sqlserver = ["pymssql>=2.5"]
-databases = ["datenstrecke[bigquery,databricks,mysql,oracle,snowflake,sqlserver]"]
+databases = ["datenstrecke[bigquery,databricks,google-sheets,mysql,oracle,snowflake,sqlserver]"]
 cloud = ["adlfs", "gcsfs", "s3fs"]
 # SFTP and Excel
 files = ["fastexcel>=0.22", "paramiko>=5.1", "xlsxwriter>=3.3"]

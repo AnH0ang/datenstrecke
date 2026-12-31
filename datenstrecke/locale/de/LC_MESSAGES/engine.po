@@ -137,6 +137,9 @@ msgstr "Eine Anmerkung auf der Arbeitsfläche. Sie ändert nichts in einem Build
 msgid "A rule of the business that counts more than the model."
 msgstr "Eine Geschäftsregel, die mehr zählt als das Modell."
 
+msgid "A service key, or the access token of a private app"
+msgstr "Ein Service Key oder das Zugriffstoken einer privaten App"
+
 msgid "A smaller age, from which it only warns"
 msgstr "Ein kleineres Alter, ab dem sie nur warnt"
 
@@ -149,14 +152,17 @@ msgstr "Ein kleineres Vielfaches, ab dem sie nur warnt"
 msgid "A smaller value, from which it only warns"
 msgstr "Ein kleinerer Wert, ab dem sie nur warnt"
 
+msgid "A spreadsheet in Google Sheets. Each of its tabs is a table."
+msgstr "Eine Tabelle in Google Sheets. Jedes ihrer Tabellenblätter ist eine Tabelle."
+
 msgid "A statistic of a column is within bounds"
 msgstr "Eine Statistik einer Spalte liegt innerhalb von Grenzen"
 
 msgid "A struct, or a text that holds JSON objects"
 msgstr "Ein Struct oder ein Text mit JSON-Objekten"
 
-msgid "A table of a database, or of an Iceberg catalog"
-msgstr "Eine Tabelle einer Datenbank oder eines Iceberg-Katalogs"
+msgid "A table of a database or an Iceberg catalog, a tab of a spreadsheet, or an object of HubSpot"
+msgstr "Eine Tabelle einer Datenbank oder eines Iceberg-Katalogs, ein Tabellenblatt oder ein Objekt von HubSpot"
 
 msgid "A text between the charts."
 msgstr "Ein Text zwischen den Diagrammen."
@@ -481,6 +487,9 @@ msgstr "Merkmale, mit denen die Vorhersage nur steigen (increasing) oder nur fal
 
 msgid "Field to Polars type, such as address.city: String. A struct needs none"
 msgstr "Feld zu Polars-Typ, etwa address.city: String. Ein Struct braucht keinen"
+
+msgid "Files in a library of SharePoint, or in OneDrive for work or school."
+msgstr "Dateien in einer Bibliothek von SharePoint oder in OneDrive für Arbeit und Schule."
 
 msgid "Files on a server that is reached over SSH."
 msgstr "Dateien auf einem Server, der über SSH erreichbar ist."
@@ -1214,8 +1223,17 @@ msgstr "Nimmt Jahr, Wochentag und andere Teile eines Datums"
 msgid "Terms such as `spend DESC NULLS LAST`"
 msgstr "Terme wie `spend DESC NULLS LAST`"
 
+msgid "The JSON key of a service account. Share the spreadsheet with the client_email that is in it"
+msgstr "Der JSON-Schlüssel eines Dienstkontos. Geben Sie die Tabelle für die client_email frei, die darin steht"
+
 msgid "The JSON key. Empty uses the machine's credentials"
 msgstr "Der JSON-Schlüssel. Leer verwendet die Zugangsdaten der Maschine"
+
+msgid "The address of the site, such as https://contoso.sharepoint.com/sites/Finance"
+msgstr "Die Adresse der Website, etwa https://contoso.sharepoint.com/sites/Finance"
+
+msgid "The application ID that Microsoft Entra gave to the app"
+msgstr "Die Anwendungs-ID, die Microsoft Entra der App gegeben hat"
 
 msgid "The average of deep trees"
 msgstr "Der Durchschnitt tiefer Bäume"
@@ -1334,6 +1352,12 @@ msgstr "Das Datum oder die Zeit, die sagt, zu welchem Schritt eine Zeile gehört
 msgid "The directory"
 msgstr "Das Verzeichnis"
 
+msgid "The directory ID of your organization, or its domain, such as contoso.com"
+msgstr "Die Verzeichnis-ID Ihrer Organisation oder ihre Domain, etwa contoso.com"
+
+msgid "The document library. Empty is the one of every site, Documents"
+msgstr "Die Dokumentbibliothek. Leer ist die übliche jeder Website, Dokumente"
+
 msgid "The end, such as another column or ${run.date}"
 msgstr "Das Ende, etwa eine andere Spalte oder ${run.date}"
 
@@ -1345,6 +1369,9 @@ msgstr "Der Ausdruck gilt für jede Zeile"
 
 msgid "The folder, such as /exports. Empty is the one of the user"
 msgstr "Der Ordner, etwa /exports. Leer ist der des Benutzers"
+
+msgid "The folder, such as Reports/2026. Empty is the whole library"
+msgstr "Der Ordner, etwa Berichte/2026. Leer ist die ganze Bibliothek"
 
 msgid "The header `Link` of the answer names the next page, as GitHub does it."
 msgstr "Der Header `Link` der Antwort nennt die nächste Seite, wie es GitHub macht."
@@ -1388,6 +1415,9 @@ msgstr "Der größte Wert. Leer ist 0.2 für psi und 0.1 für die anderen"
 msgid "The least similarity of a match, from 0 to 1, which is the same text"
 msgstr "Die geringste Ähnlichkeit eines Treffers, von 0 bis 1, was derselbe Text ist"
 
+msgid "The link to the spreadsheet, or its ID"
+msgstr "Der Link zur Tabelle oder ihre ID"
+
 msgid "The listed columns identify each row"
 msgstr "Die aufgelisteten Spalten identifizieren jede Zeile"
 
@@ -1426,6 +1456,9 @@ msgstr "Der Parameter, der die Nummer nimmt"
 
 msgid "The parameter that takes the number of rows to skip"
 msgstr "Der Parameter, der die Anzahl der zu überspringenden Zeilen nimmt"
+
+msgid "The records of a HubSpot account, such as its contacts and deals. They are only read."
+msgstr "Die Datensätze eines HubSpot-Accounts, etwa Kontakte und Deals. Sie werden nur gelesen."
 
 msgid "The row count is within bounds"
 msgstr "Die Zeilenzahl liegt innerhalb von Grenzen"
@@ -1484,6 +1517,9 @@ msgstr "Der gesuchte Text"
 msgid "The time or number column to match on"
 msgstr "Die Zeit- oder Zahlenspalte zum Abgleichen"
 
+msgid "The value of a client secret of the app, and not its ID"
+msgstr "Der Wert eines geheimen Clientschlüssels der App, nicht dessen ID"
+
 msgid "The value of all other rows"
 msgstr "Der Wert aller anderen Zeilen"
 
@@ -1510,6 +1546,9 @@ msgstr "Diese Werte. Leer findet sie in den Daten, die Spalten sind also nach ei
 
 msgid "Three algorithms as they are. A first answer in seconds"
 msgstr "Drei Algorithmen, wie sie sind. Eine erste Antwort in Sekunden"
+
+msgid "To read files: a build reads only the ones that are new or have changed. It needs file_column"
+msgstr "Zum Lesen von Dateien: Ein Build liest nur die neuen und die geänderten. Dafür braucht es file_column"
 
 msgid "To read from a database or a service: always, never or an interval such as 1h"
 msgstr "Zum Lesen aus einer Datenbank oder einem Dienst: always, never oder ein Abstand wie 1h"

@@ -37,12 +37,15 @@ class Run(BaseTimed, BaseModel):
 
     ACTIVE = (Status.QUEUED, Status.RUNNING)
 
+    project_id: uuid.UUID
     usual_durations: dict[str, float]
     """By step, in seconds. Only `run_get_detail` sets it."""
     created_by_id: uuid.UUID
     token_maker_id: uuid.UUID | None
     refusal: str
     """Why the reader may not decide its approvals. Only `run_get_detail` sets it."""
+    problem: "Alert | None"
+    """What is wrong as long as its build goes on failing. Only `run_get_detail` sets it."""
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="runs")
     environment = models.CharField(max_length=128)
@@ -282,12 +285,19 @@ class TriggerWebhook(BaseModel):
 class Alert(BaseModel):
     """Something in `prod` that is wrong and not over yet. While it lasts, no channel hears of it twice."""
 
+    project_id: uuid.UUID
+    assignee_id: uuid.UUID | None
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="alerts")
     event = models.CharField(max_length=32)
     subject = models.CharField(max_length=300)
     """What it is about: a build, a check, a run, a trigger, a dataset or a report, depending on the event."""
     told = models.JSONField(default=list, blank=True)
     """The names of the channels that took the message."""
+    run = models.ForeignKey(Run, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    """The last run that failed, for a build that goes on failing."""
+    assignee = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    """Who looks after it. It stays theirs when the build fails once more, and ends with the alert."""
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["project", "event", "subject"], name="alert_subject")]

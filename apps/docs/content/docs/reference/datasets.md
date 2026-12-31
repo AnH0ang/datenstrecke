@@ -42,18 +42,19 @@ A dataset and a transform can't have the same name, and a name is used only once
 | `connection` | string | | The [connection](../manage/connections.md) that the dataset lives in, which makes it external. |
 | `dataset` | string | | To read: a dataset that another project shares, as `PROJECT/DATASET`. See [Datasets of other projects](#datasets-of-other-projects). |
 | `path` | string | | A file. To read, also a folder or a pattern such as `events/*.parquet`. |
-| `table` | string | | A table of a database, or of an Iceberg catalog as `namespace.name`. |
+| `table` | string | | A table of a database, or of an Iceberg catalog as `namespace.name`. In Google Sheets a tab, and in HubSpot an object such as `contacts`. |
 | `query` | string | | To read: a query that runs in the database. |
 | `request` | mapping | | To read: what to ask a web service for. See [Web services](#web-services). |
 | `format` | string | | The [file format](file-formats.md). Inferred from the file extension if you leave it out. |
 | `file_column` | string | | To read files: a new column with the file that each row comes from. See [Read several files](file-formats.md#read-several-files). |
+| `incremental` | boolean | `false` | To read files: a build reads only the ones that are new or have changed. Needs `file_column`. See [Read only the files that have changed](file-formats.md#read-only-the-files-that-have-changed). |
 | `options` | mapping | | Arguments for the Polars reader or writer, such as `separator` for CSV. |
 | `refresh` | `always`, `never`, or a duration | `always` | To read from a database or a web service: how often the data counts as changed. |
 | `mode` | `replace`, `append`, or `merge` | `replace` | How a transform writes the dataset to its connection. |
 | `keys` | list | | The key columns for `merge`. |
 
 The fields from `path` to `keys` need a `connection`.
-None of `description`, `columns`, `owner`, `tags`, `trust`, `instead`, `shared`, `max_age`, `group`, and `checks` is part of a fingerprint, so changing one rebuilds nothing.
+None of `description`, `columns`, `owner`, `tags`, `trust`, `instead`, `shared`, `max_age`, `incremental`, `group`, and `checks` is part of a fingerprint, so changing one rebuilds nothing.
 
 A duration is a whole number with a unit: `s`, `m`, `h`, `d`, or `w`. Examples: `90s`, `30m`, `2d`.
 
@@ -78,7 +79,7 @@ A dataset without a `connection` is a snapshot in the store. Whether a dataset k
 | A table that a transform writes | Yes, unless you set `stored: false`. |
 | A model or an evaluation | Always. |
 | Written by a transform to a connection | Always. The snapshot is what is written to the connection. |
-| Read from files | No. The files are scanned in place. To keep a copy, set `stored: true`. |
+| Read from files | No. The files are scanned in place. To keep a copy, set `stored: true`. With `incremental: true`, always. |
 | A dataset of another project | No. The snapshot of the other project is read in place. To keep a copy, set `stored: true`. |
 | Typed in | No. To run checks on it, set `stored: true`. |
 | Read from a database, an Iceberg catalog, or a web service | Yes, so that every transform of a build sees the same rows. With `stored: false`, each transform that reads it runs the read itself. |
@@ -179,7 +180,7 @@ A dataset that is read from files is stale when a file that matches the path is 
 
 A dataset that is read from an Iceberg catalog is stale when its table has a new snapshot or other columns.
 
-A dataset that is read from a database or a web service is read once per build. Because datenstrecke can't see whether a table changed, `refresh` decides:
+A dataset that is read from a database, a web service, Google Sheets, or HubSpot is read once per build. Because datenstrecke can't see whether a table changed, `refresh` decides:
 
 | Value | The dataset is stale |
 | --- | --- |
@@ -308,6 +309,7 @@ The `mode` field says what happens to data that is already there. The modes depe
 | --- | --- |
 | A file | `replace` |
 | A Delta table, or a table of an Iceberg catalog | `replace`, `append`, and `merge`. A merge updates the rows with a matching key and inserts the others. |
+| A tab in Google Sheets | `replace` and `append`. See [`google_sheets`](connections.md#google_sheets). |
 | A database table | `replace`, `append`, and `merge`. See [Merging into a table](connections.md#merging-into-a-table) for how each database does it, and for the one that can't. |
 
 With `append` or `merge`, the place holds more than the rows of the last build, and a snapshot holds one build.

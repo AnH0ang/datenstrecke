@@ -9,6 +9,7 @@ from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.selectors.projects import project_get
 from datenstrecke.runs.models import NodeExecution, Run
 from datenstrecke.runs.selectors.runs import log_list, run_get, run_get_detail, run_list, run_list_own
+from datenstrecke.runs.services.alerts import failure_assign, failure_settle
 from datenstrecke.runs.services.runs import run_cancel, run_create
 
 
@@ -203,6 +204,14 @@ class RunGetApi(BaseApi):
         refusal = serializers.CharField(
             allow_blank=True, help_text="If somebody else has to decide: why the caller may not"
         )
+        problem = inline_serializer(
+            allow_null=True,
+            help_text="Only for a failed run in `prod` whose build has not succeeded since",
+            fields={
+                "assignee_id": serializers.UUIDField(allow_null=True),
+                "assignee": serializers.CharField(source="assignee.label", default="", help_text="Who looks after it"),
+            },
+        )
         usual_durations = serializers.DictField(child=serializers.FloatField(), read_only=True)
 
     def get(self, request: Request, project: str, run: str) -> Response:
@@ -231,6 +240,43 @@ class LogListApi(BaseApi):
         found = run_get(project=project_get(slug=project), environment=self.env, run=run)
         text, cursor = log_list(run=found, **filters_serializer.validated_data)
         data = self.OutputSerializer({"text": text, "cursor": cursor}).data
+        return Response(data)
+
+
+class RunAssignApi(BaseApi):
+    """Say who looks after a build that goes on failing in `prod`. It stays theirs until the build succeeds."""
+
+    scope = Scope.FLOW_RUN
+
+    class InputSerializer(serializers.Serializer):
+        assignee = serializers.UUIDField(allow_null=True, help_text="Somebody who may see runs of `prod`, or nobody")
+
+    class OutputSerializer(serializers.Serializer):
+        assignee_id = serializers.UUIDField(allow_null=True)
+        assignee = serializers.CharField(source="assignee.label", default="")
+
+    def post(self, request: Request, project: str, run: str) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        found = run_get(project=project_get(slug=project), environment=self.env, run=run)
+        alert = failure_assign(run=found, actor=request.user, **serializer.validated_data)
+        self.audit_target = f"{run} to {alert.assignee.label if alert.assignee else 'nobody'}"
+        data = self.OutputSerializer(alert).data
+        return Response(data)
+
+
+class RunSettleApi(BaseApi):
+    """Say that a failure in `prod` is done with, although the same build has not succeeded since."""
+
+    scope = Scope.FLOW_RUN
+
+    class OutputSerializer(serializers.Serializer):
+        settled = serializers.BooleanField()
+
+    def post(self, request: Request, project: str, run: str) -> Response:
+        failure_settle(run=run_get(project=project_get(slug=project), environment=self.env, run=run))
+        data = self.OutputSerializer({"settled": True}).data
         return Response(data)
 
 

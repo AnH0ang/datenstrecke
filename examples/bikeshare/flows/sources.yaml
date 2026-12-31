@@ -6,6 +6,7 @@ datasets:
     connection: lake
     path: trips/*.parquet
     file_column: source_file   # a trip with a broken clock can be traced back to its export
+    incremental: true          # a build reads the new month and keeps the rows of the others
 
   archive_file:
     description: The last export of the system before the app. Every column is read as text.

@@ -1273,6 +1273,7 @@ cloud = [
 databases = [
     { name = "adbc-driver-snowflake" },
     { name = "databricks-sql-connector", extra = ["pyarrow"] },
+    { name = "google-auth" },
     { name = "google-cloud-bigquery", extra = ["bqstorage"] },
     { name = "oracledb" },
     { name = "pyarrow" },
@@ -1286,6 +1287,9 @@ files = [
     { name = "fastexcel" },
     { name = "paramiko" },
     { name = "xlsxwriter" },
+]
+google-sheets = [
+    { name = "google-auth" },
 ]
 lakes = [
     { name = "deltalake" },
@@ -1382,7 +1386,7 @@ requires-dist = [
     { name = "adlfs", marker = "extra == 'cloud'" },
     { name = "catboost", marker = "extra == 'catboost'", specifier = ">=1.2.10" },
     { name = "databricks-sql-connector", extras = ["pyarrow"], marker = "extra == 'databricks'", specifier = ">=4.11" },
-    { name = "datenstrecke", extras = ["bigquery", "databricks", "mysql", "oracle", "snowflake", "sqlserver"], marker = "extra == 'databases'" },
+    { name = "datenstrecke", extras = ["bigquery", "databricks", "google-sheets", "mysql", "oracle", "snowflake", "sqlserver"], marker = "extra == 'databases'" },
     { name = "deltalake", marker = "extra == 'lakes'", specifier = ">=1.7" },
     { name = "django", specifier = ">=6.1,<6.2" },
     { name = "django-allauth", extras = ["socialaccount"], marker = "extra == 'server'", specifier = ">=65.23" },
@@ -1397,6 +1401,7 @@ requires-dist = [
     { name = "fastexcel", marker = "extra == 'files'", specifier = ">=0.22" },
     { name = "fsspec", specifier = ">=2026.9" },
     { name = "gcsfs", marker = "extra == 'cloud'" },
+    { name = "google-auth", marker = "extra == 'google-sheets'", specifier = ">=2.63" },
     { name = "google-cloud-bigquery", extras = ["bqstorage"], marker = "extra == 'bigquery'", specifier = ">=3.47" },
     { name = "granian", marker = "extra == 'server'", specifier = ">=2.8" },
     { name = "holidays", marker = "extra == 'ml'", specifier = ">=0.111" },
@@ -1439,7 +1444,7 @@ requires-dist = [
     { name = "xlsxwriter", marker = "extra == 'server'", specifier = ">=3.3" },
     { name = "zipstream-ng", marker = "extra == 'server'", specifier = ">=1.9" },
 ]
-provides-extras = ["ml", "notebooks", "xgboost", "catboost", "lakes", "bigquery", "databricks", "mysql", "oracle", "snowflake", "sqlserver", "databases", "cloud", "files", "mcp", "server"]
+provides-extras = ["ml", "notebooks", "xgboost", "catboost", "lakes", "bigquery", "databricks", "google-sheets", "mysql", "oracle", "snowflake", "sqlserver", "databases", "cloud", "files", "mcp", "server"]
 
 [package.metadata.requires-dev]
 dev = [

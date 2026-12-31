@@ -1,13 +1,13 @@
-from typing import Any
+"""The git host that a project is connected to. `runs/services/remote_sync.py` brings both sides together."""
+
 from urllib.parse import urlsplit
 
-import pygit2
 import structlog
-from django.utils import timezone
+from django.db import transaction
 from django.utils.translation import gettext_noop as _
 
-from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations import temporal
 from datenstrecke.integrations.outgoing import address_check
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
@@ -23,15 +23,46 @@ def remote_check(url: str) -> None:
     address_check(url)
 
 
-def remote_push(*, project: Project) -> None:
-    """Copy the branches to the connected git host. A failure is shown in the settings and stops nothing."""
-    if not project.remote_url:
+def remote_sync_start(*, project: Project, sent_only: bool = False) -> None:
+    """Bring both sides together in the background, soon after something has changed here.
+
+    Where branches are only sent, that happens after a publish, which says so with `sent_only`.
+    """
+    if not project.remote_url or not (project.remote_pull or sent_only):
         return
-    data: dict[str, Any] = {"remote_error": ""}
-    try:
-        repositories.repository_push(project.folder, project.remote_url, project.remote_token)
-        data["remote_synced_at"] = timezone.now()
-    except pygit2.GitError as error:
-        data["remote_error"] = str(error)[:500]
-        logger.warning("push to the git host failed", project=project.slug, error=data["remote_error"])
-    model_update(instance=project, fields=["remote_synced_at", "remote_error"], data=data)
+
+    def start() -> None:
+        try:
+            # One id for all, so that no two of them work on the same project at once.
+            temporal.workflow_start(
+                "remote_sync", str(project.id), False, id=sync_id(project), pool=temporal.GIT, fair=project.space
+            )
+        except ApplicationError as error:
+            # What was changed here is saved. The next look comes in a few minutes.
+            logger.warning("sync with the git host could not start", project=project.slug, error=error.message)
+
+    transaction.on_commit(start)
+
+
+def remote_sync_now(*, project: Project) -> None:
+    """Bring both sides together and wait for it. What could not be done before is tried again."""
+    # One that goes on already may have begun before the last change here, and tries nothing again.
+    temporal.workflow_wait(sync_id(project), timeout=120)
+    temporal.workflow_run(
+        "remote_sync", str(project.id), True, id=sync_id(project), pool=temporal.GIT, timeout=120, fair=project.space
+    )
+    project.refresh_from_db()
+
+
+def sync_id(project: Project) -> str:
+    return f"remote-sync:{project.id}"
+
+
+@transaction.atomic
+def remote_forget(*, project: Project) -> None:
+    """Start anew with a git host. What was the same with another one says nothing about this one, and a branch that
+    is missing there was not deleted there."""
+    project.remote_branches.all().delete()
+    for prefix in (repositories.AGREED, repositories.INCOMING):
+        for name in repositories.heads_under(project.folder, prefix):
+            repositories.head_set(project.folder, f"{prefix}{name}", None)

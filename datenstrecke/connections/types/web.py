@@ -43,6 +43,9 @@ class Question:
     """What the content is, for the header `Content-Type`."""
     again: bool = True
     """Whether the service may get it more than once."""
+    once: str = ONCE
+    """What an error says about a question that was sent only once."""
+    headers: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -160,9 +163,9 @@ class Web:
                 # Its message holds the header, which can be the sign-in.
                 raise ConnectionError("The sign-in or a header holds a character that is not allowed") from None
             except httpx.TransportError as error:
-                text = f"{question.url}: {error or type(error).__name__}"
+                text = f"{brief(question.url)}: {error or type(error).__name__}"
                 if not question.again and not unsent(error, question):
-                    raise StepError(f"{text}. {ONCE}") from None
+                    raise StepError(f"{text}. {question.once}") from None
                 if attempt == self.attempts:
                     raise ConnectionError(text) from None
             time.sleep(wait)
@@ -170,10 +173,9 @@ class Web:
 
     def ask_once(self, question: Question) -> Answer:
         started, content = time.monotonic(), bytearray()
-        given: dict[str, Any] = (
-            {"content": question.content, "headers": {"Content-Type": question.kind}} if question.kind else {}
-        )
-        with self.client.stream(question.method, question.url, **given) as response:
+        given: dict[str, Any] = {"content": question.content} if question.kind else {}
+        headers = {**({"Content-Type": question.kind} if question.kind else {}), **question.headers}
+        with self.client.stream(question.method, question.url, headers=headers, **given) as response:
             for part in response.iter_bytes():
                 content += part
                 if time.monotonic() - started > self.timeout:
@@ -196,6 +198,12 @@ def unsent(error: httpx.TransportError, question: Question) -> bool:
     if not isinstance(error, httpx.ConnectError | httpx.ConnectTimeout | httpx.PoolTimeout):
         return False
     return error.request.method == question.method and error.request.url == httpx.URL(question.url)
+
+
+def brief(url: httpx.URL | str) -> str:
+    """An address as an error names it. A long one would push the reason out of sight."""
+    text = str(url)
+    return text if len(text) <= 300 else f"{text[:300]}…"
 
 
 def retry_after(text: str) -> float | None:

@@ -93,6 +93,26 @@ If the project [asks for a second person](#ask-for-a-second-person), or if a [ce
 
 The section also names each [report that goes out by email](reports.mdx#send-a-report-by-email) to somebody who doesn't get it yet. That doesn't stop you, but whoever gets it sees its numbers.
 
+## Ask for a review
+
+Somebody else can look at a branch before you publish it, also if no rule asks for that:
+
+1. On the **Changes** page of the branch, under **Review**, click **Ask for a review**.
+1. Choose a person. The list has everybody with a role in the project who may publish it and has no commit on the branch.
+1. Optional: Enter a message, such as what to look at first.
+1. Click **Ask**.
+
+The person finds the branch in their [inbox](approvals.md#decide-in-the-inbox). If the installation has a [mail server](../self-hosting/configuration.md#email), they get an email with a link as well. Your message is only in the Studio, not in the email.
+
+They answer on the same page:
+
+- **Approve** says that the branch can be published as it is.
+- **Ask for changes** needs a comment that says what has to be different. It takes back what the same person approved before. You find it in your inbox, until the branch has a new commit.
+
+After you have changed the branch, ask them once more. To take a request back, click the cross beside the name. Publishing or deleting the branch ends all requests.
+
+Unless the project asks for [a second person](#ask-for-a-second-person), you can publish without waiting for an answer.
+
 ## Ask for a second person
 
 A project can ask that nobody publishes alone. Every branch then needs the approval of a person who has no commit on it, and not only one that takes something away from a [certified dataset](#certified-datasets).
@@ -149,7 +169,7 @@ Publishing does the following:
 
 1. Merges the branch into `main`.
 1. Updates the schedules of the [triggers](triggers.md) to match the manifest on `main`.
-1. Pushes the branches to the git remote, if the project has one.
+1. Sends the branches to the [git host](../manage/git-host.md), if the project has one.
 1. Starts a build of everything that is stale in `prod`, unless you cleared the checkbox.
 
 The build of `prod` reuses every snapshot that the branch already built with the same fingerprint. A transform runs again only where `prod` differs from the branch, such as a parameter with another value or a connection with another binding.
@@ -158,15 +178,7 @@ You need the `flow:publish` scope. To build `prod` right away, you also need `fl
 
 ## Mirror the project to a git host
 
-A project can push its branches to a repository on a git host, such as GitHub.
-
-1. Go to **Settings** > **General**.
-1. Under **Git remote**, enter the address of the repository and, for a private repository, an access token.
-1. Click **Save**.
-
-Every publish then pushes the branches. To push at once, click **Push now**. A push that fails is shown on this page and doesn't stop a publish.
-
-Whoever can read the repository there sees the name and the email address of everybody with a commit. For a commit of a service account, that's the person who made its token.
+A project can have the same branches as a repository on GitHub, GitLab, or another git host. Then you can also review and merge there. See [Connect a git host](../manage/git-host.md).
 
 ## Delete a branch after publishing
 

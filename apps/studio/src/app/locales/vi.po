@@ -409,6 +409,12 @@ msgstr "vượt trước {0}"
 msgid "{0} as a circle"
 msgstr "{0} theo vòng tròn"
 
+#. placeholder {0}: item.person
+#. placeholder {1}: item.environment
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} asks you to review {1}"
+msgstr "{0} nhờ bạn xem lại {1}"
+
 #. placeholder {0}: branch.behind
 #. placeholder {0}: change.behind
 #: src/pages/changes/ui/ChangesPage.tsx
@@ -552,6 +558,11 @@ msgstr "{0} được ghi ở chế độ {1} nên không đọc được"
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} kept"
 msgstr "Giữ lại {0}"
+
+#. placeholder {0}: item.assignee
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} looks after it"
+msgstr "{0} đang phụ trách"
 
 #. placeholder {0}: cutting?.target ?? ""
 #. placeholder {1}: cutting?.port ?? ""
@@ -774,6 +785,12 @@ msgstr "{0} mỗi {1} và {2}"
 msgid "{0} processors for a step"
 msgstr "{0} bộ xử lý cho một bước"
 
+#. placeholder {0}: count(files.read)
+#. placeholder {1}: count(files.kept)
+#: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
+msgid "{0} read, {1} kept"
+msgstr "{0} đã đọc, {1} giữ lại"
+
 #. placeholder {0}: number("reuse")
 #: src/features/build-start/ui/BuildDialog.tsx
 msgid "{0} reused"
@@ -891,6 +908,12 @@ msgstr "Phép biến đổi {0}"
 msgid "{0} turns the name of the column into a value, so {name} becomes {to} in the rows"
 msgstr "{0} biến tên cột thành giá trị, nên {name} thành {to} trong các hàng"
 
+#. placeholder {0}: item.person
+#. placeholder {1}: item.environment
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "{0} wants changes on {1}"
+msgstr "{0} muốn thay đổi trên {1}"
+
 #. placeholder {0}: shown(inner.columns)
 #. placeholder {1}: String(inner.strategy ?? inner.value)
 #: src/widgets/node-form/model/ops.ts
@@ -980,6 +1003,10 @@ msgstr "{blocked}. Dự báo tốt đến đâu được hiện bên dưới."
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "{branch} has the newest main"
 msgstr "{branch} có main mới nhất"
+
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "{branch} has what the git host has"
+msgstr "{branch} đã có những gì trên máy chủ Git"
 
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "{branch} is approved and can be published"
@@ -1621,6 +1648,10 @@ msgstr "Lượt dựng chỉ làm những gì còn thiếu"
 msgid "A build is running. You don't have to wait for it."
 msgstr "Một lượt dựng đang chạy. Bạn không cần chờ nó."
 
+#: src/widgets/node-form/ui/NodeForm.tsx
+msgid "A build reads the files that are new or have changed, and keeps the rows of the others"
+msgstr "Một lượt dựng đọc các tệp mới hoặc đã thay đổi và giữ lại hàng của các tệp khác"
+
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "A build sends it again after an error"
 msgstr "Lượt dựng gửi lại yêu cầu sau khi gặp lỗi"
@@ -1893,6 +1924,10 @@ msgstr "Báo cáo luôn mới nhất"
 msgid "A report keeps what is worth looking at again, for people who don't build flows. Start with an empty one, or draw a chart or run a query, and click <0>Add to report</0> above it."
 msgstr "Báo cáo giữ những gì đáng xem lại, cho những người không dựng luồng. Hãy bắt đầu với một báo cáo trống, hoặc vẽ biểu đồ hay chạy truy vấn rồi bấm <0>Thêm vào báo cáo</0> ở phía trên."
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "A repository on GitHub, GitLab or another host that has the same branches as this project."
+msgstr "Một kho mã trên GitHub, GitLab hoặc máy chủ khác, có cùng các nhánh với dự án này."
+
 #: src/pages/instance/ui/RolesPage.tsx
 msgid "A role is a named set of scopes. Preset roles cannot be edited."
 msgstr "Vai trò là một tập hợp quyền có tên. Không sửa được các vai trò có sẵn."
@@ -2089,7 +2124,7 @@ msgid "Access"
 msgstr "Truy cập"
 
 #: src/pages/project-list/ui/NewProject.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Access token"
 msgstr "Token truy cập"
 
@@ -2579,8 +2614,8 @@ msgid "Adding {name}"
 msgstr "Đang thêm {name}"
 
 #: src/pages/project-settings/ui/ChannelForm.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/pages/triggers/ui/TriggersPage.tsx
 #: src/pages/triggers/ui/WebhookDialog.tsx
 #: src/widgets/node-form/ui/RequestField.tsx
@@ -2667,10 +2702,6 @@ msgstr "Tất cả {0}"
 #: src/pages/files/ui/FilesPage.tsx
 msgid "All {0} flow tests passed"
 msgstr "Tất cả {0} kiểm thử luồng đã đạt"
-
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "All branches are pushed"
-msgstr "Đã đẩy mọi nhánh"
 
 #: src/features/guide/model/chapters.ts
 msgid "All checks in one place"
@@ -2992,12 +3023,12 @@ msgid "Approvals"
 msgstr "Phê duyệt"
 
 #: src/pages/inbox/ui/InboxPage.tsx
-msgid "Approvals and failed runs of prod show up here."
-msgstr "Các phê duyệt và lượt chạy thất bại của prod hiện ở đây."
+msgid "Approvals and reviews that wait for you, and what is broken in prod."
+msgstr "Các phê duyệt và lượt xem lại đang chờ bạn, và những gì đang hỏng trong prod."
 
 #: src/pages/inbox/ui/InboxPage.tsx
-msgid "Approvals that wait for you, and what is broken in prod."
-msgstr "Các phê duyệt đang chờ bạn và những gì đang hỏng trong prod."
+msgid "Approvals, reviews and failed runs of prod show up here."
+msgstr "Các phê duyệt, lượt xem lại và lượt chạy thất bại của prod sẽ hiện ở đây."
 
 #: src/features/approval-decide/ui/ApprovalCard.tsx
 #: src/pages/changes/ui/ReviewCard.tsx
@@ -3131,6 +3162,7 @@ msgstr "Dạng YAML hoặc JSON. Văn bản có thể dùng {0} và {1}"
 msgid "Ascending"
 msgstr "Tăng dần"
 
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/widgets/assistant/ui/Composer.tsx
 msgid "Ask"
 msgstr "Hỏi"
@@ -3155,6 +3187,14 @@ msgstr "Nhờ quản trị viên cho phép dự án dùng các kết nối chung
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
 msgid "Ask for a new link"
 msgstr "Yêu cầu liên kết mới"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Ask for a review"
+msgstr "Nhờ xét duyệt"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Ask for changes"
+msgstr "Yêu cầu thay đổi"
 
 #: src/features/project-copy/ui/ProjectCopy.tsx
 msgid "Ask for these datasets to be shared with {slug} as well"
@@ -3684,6 +3724,10 @@ msgstr "Dựng trong"
 msgid "built in, runs the triggers"
 msgstr "có sẵn, chạy các trình kích hoạt"
 
+#: src/widgets/connection-form/model/connection-types.ts
+msgid "Business applications"
+msgstr "Ứng dụng doanh nghiệp"
+
 #. placeholder {0}: textOf(inner.names)
 #: src/widgets/node-form/model/ops.ts
 msgid "by {0}"
@@ -3718,6 +3762,10 @@ msgstr "Theo tham số"
 msgid "By series"
 msgstr "Theo chuỗi"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "By the address"
+msgstr "Theo địa chỉ"
+
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "By the header Link"
 msgstr "Theo header Link"
@@ -3750,6 +3798,7 @@ msgstr "Có thể huấn luyện lại"
 #: src/pages/account/ui/SecondFactorRemoval.tsx
 #: src/pages/account/ui/SecondFactorSetup.tsx
 #: src/pages/appearance/ui/Preview.tsx
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/datasets/query/ui/FlowAdd.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
@@ -3959,6 +4008,10 @@ msgstr "Thay đổi trên nhánh"
 msgid "Changes to a trigger are saved on <0>{branch}</0> and take effect when you publish it. Pausing takes effect at once."
 msgstr "Thay đổi của trình kích hoạt được lưu trên <0>{branch}</0> và có hiệu lực khi bạn xuất bản nhánh. Việc tạm dừng có hiệu lực ngay."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Changes wanted"
+msgstr "Cần thay đổi"
+
 #: src/pages/project-settings/model/packages.ts
 msgid "Changing {name}"
 msgstr "Đang đổi {name}"
@@ -4092,6 +4145,10 @@ msgstr "Kiểm tra giúp chặn dữ liệu xấu"
 msgid "Checks of"
 msgstr "Kiểm tra của"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Checks on pull requests"
+msgstr "Kiểm tra trên pull request"
+
 #: src/widgets/evaluation-report/ui/ForecastReport.tsx
 msgid "choose"
 msgstr "chọn"
@@ -4148,6 +4205,10 @@ msgstr "Chọn khóa"
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
 msgid "Choose a new password"
 msgstr "Đặt mật khẩu mới"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Choose a person…"
+msgstr "Chọn một người…"
 
 #: src/pages/account/ui/AccountPage.tsx
 msgid "Choose a project"
@@ -4675,6 +4736,10 @@ msgstr "So sánh các thuật toán và huấn luyện thuật toán tốt nhấ
 msgid "Compare algorithms with a train_auto transform, search for parameters, or measure the model in folds."
 msgstr "So sánh các thuật toán bằng phép biến đổi train_auto, tìm tham số, hoặc đo mô hình theo fold."
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Compare now"
+msgstr "So sánh ngay"
+
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
 msgid "Compare over time"
 msgstr "So sánh theo thời gian"
@@ -4696,6 +4761,10 @@ msgstr "So sánh phiên bản {0}"
 msgid "Compare with"
 msgstr "So sánh với"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Compared"
+msgstr "Đã so sánh"
+
 #: src/widgets/snapshot-comparison/ui/ComparisonSheet.tsx
 msgid "compared with"
 msgstr "so sánh với"
@@ -4711,6 +4780,10 @@ msgstr "Đang so sánh các cột với prod…"
 #: src/widgets/snapshot-comparison/ui/ComparisonSheet.tsx
 msgid "Comparing the rows of both snapshots…"
 msgstr "Đang so sánh các hàng của cả hai bản chụp…"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Comparing…"
+msgstr "Đang so sánh…"
 
 #: src/widgets/data-table/ui/FilterBar.tsx
 msgid "Comparison"
@@ -6199,10 +6272,6 @@ msgstr "Mọi dự án trên máy chủ này"
 msgid "Every project on this server may read what prod holds."
 msgstr "Mọi dự án trên máy chủ này được đọc những gì prod đang có."
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Every publish pushes the branches to this repository."
-msgstr "Mỗi lần xuất bản sẽ đẩy các nhánh lên kho này."
-
 #: src/widgets/assistant/ui/ChatList.tsx
 msgid "Every question starts one, or goes on with the one that is open."
 msgstr "Mỗi câu hỏi bắt đầu một cuộc trò chuyện, hoặc tiếp tục cuộc đang mở."
@@ -6525,6 +6594,7 @@ msgstr "Tệp"
 msgid "File to score"
 msgstr "Tệp cần chấm điểm"
 
+#: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
 #: src/pages/files/ui/FilesPage.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 #: src/widgets/connection-form/model/connection-types.ts
@@ -6924,6 +6994,10 @@ msgstr "Dùng cho mã, bảng, tên nút và tên cột."
 msgid "For each"
 msgstr "Theo từng"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "For me"
+msgstr "Cho tôi"
+
 #: src/pages/account/ui/SecondFactorCard.tsx
 msgid "For new ones, turn it off and set it up again."
 msgstr "Để có mã mới, hãy tắt rồi thiết lập lại."
@@ -7160,13 +7234,17 @@ msgstr "Nhận được"
 msgid "Getting started"
 msgstr "Bắt đầu"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Git remote"
-msgstr "Remote của Git"
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Git host"
+msgstr "Máy chủ Git"
 
 #: src/pages/project-list/ui/NewProject.tsx
 msgid "Git repository"
 msgstr "Kho git"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Gitea or Forgejo"
+msgstr "Gitea hoặc Forgejo"
 
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "Give access to the instance"
@@ -7959,7 +8037,7 @@ msgstr "Mô hình trả lời và dùng được công cụ"
 msgid "It answers, and has nothing to list"
 msgstr "Kết nối trả lời và không có gì để liệt kê"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "It can be replaced but never read back. A new address needs it again."
 msgstr "Có thể thay token nhưng không bao giờ đọc lại được. Địa chỉ mới cần nhập lại token."
 
@@ -8934,6 +9012,10 @@ msgstr "Xem thử một dự án mẫu, hoặc bắt đầu với dữ liệu c�
 msgid "Look at"
 msgstr "Theo dõi"
 
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Look at it"
+msgstr "Xem"
+
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "Look at its code"
 msgstr "Hãy xem mã của nó"
@@ -9029,6 +9111,10 @@ msgstr "Đang tra các giá trị…"
 msgid "Looks {0}"
 msgstr "Sẽ dò lúc {0}"
 
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Looks after it until the build works again"
+msgstr "Phụ trách cho đến khi lượt dựng chạy lại được"
+
 #: src/pages/reports/report-detail/ui/TableSettings.tsx
 msgid "Low to high"
 msgstr "Thấp đến cao"
@@ -9100,6 +9186,10 @@ msgstr "main là nhánh dùng để so sánh các nhánh khác"
 #: src/pages/model-list/ui/ModelListPage.tsx
 msgid "Main metric"
 msgstr "Chỉ số chính"
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "main of the git host is held back"
+msgstr "main trên máy chủ Git đang bị giữ lại"
 
 #: src/pages/triggers/ui/WebhookDialog.tsx
 msgid "Make a new address"
@@ -9304,6 +9394,14 @@ msgstr "Bộ nhớ cho một bước, theo GB"
 msgid "Merge it into my edit"
 msgstr "Hợp nhất vào bản tôi đang sửa"
 
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Merge it into this branch"
+msgstr "Hợp nhất vào nhánh này"
+
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Merge it into this branch, correct what is wrong, and publish the branch."
+msgstr "Hãy hợp nhất vào nhánh này, sửa chỗ sai rồi xuất bản nhánh."
+
 #: src/widgets/assistant/model/use-assistant.ts
 msgid "Merged with the newer version. Nothing is saved yet, so look at it and try it again"
 msgstr "Đã hợp nhất với phiên bản mới hơn. Chưa có gì được lưu, nên hãy xem lại và thử lần nữa"
@@ -9316,6 +9414,7 @@ msgstr "Đã hợp nhất với phiên bản mới hơn. Lưu để giữ lại"
 msgid "Merges this branch into main. The prod environment follows main."
 msgstr "Hợp nhất nhánh này vào main. Môi trường prod theo main."
 
+#: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 msgid "Message"
 msgstr "Thông điệp"
@@ -9791,6 +9890,10 @@ msgstr "cột mới {name}"
 #: src/widgets/node-form/ui/WindowForm.tsx
 msgid "New columns"
 msgstr "Các cột mới"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "New commits, branches and merged pull requests come here. What reaches main there has to pass the same check as a publish, and prod then follows it."
+msgstr "Commit mới, nhánh mới và pull request đã hợp nhất sẽ về đây. Những gì vào main ở đó phải qua cùng bước kiểm tra như khi xuất bản, sau đó prod sẽ theo."
 
 #: src/pages/files/ui/FilesPage.tsx
 msgid "New file"
@@ -10378,6 +10481,7 @@ msgid "No words"
 msgstr "Không có từ nào"
 
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 msgid "Nobody"
 msgstr "Không ai"
 
@@ -10396,6 +10500,10 @@ msgstr "Từ đây không thể biết nó có chứa gì của cột này khôn
 #: src/pages/changes/model/contract.ts
 msgid "nobody can tell the columns of {name} before it is built here"
 msgstr "không thể biết các cột của {name} trước khi nó được dựng ở đây"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Nobody else may publish this project"
+msgstr "Không ai khác được phép xuất bản dự án này"
 
 #: src/pages/sign-in/ui/ForgotPasswordPage.tsx
 msgid "Nobody has a password here. If you forgot the one of the provider that you sign in with, choose a new one there."
@@ -10418,6 +10526,10 @@ msgstr "Chưa ai cung cấp các giá trị này nên mùa trước được l�
 msgid "Nobody has given values of <0>{0}</0> for these steps, so their last season is repeated here."
 msgstr "Chưa ai cung cấp giá trị của <0>{0}</0> cho các bước này nên mùa trước của chúng được lặp lại ở đây."
 
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Nobody looks after it"
+msgstr "Chưa có ai phụ trách"
+
 #: src/widgets/assistant/model/tools.ts
 msgid "nodes"
 msgstr "các nút"
@@ -10431,6 +10543,7 @@ msgstr "không có"
 #: src/entities/comparison/model/comparison.ts
 #: src/pages/account/ui/AccountPage.tsx
 #: src/pages/project-settings/ui/PackageForm.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/widgets/assistant/model/proof.ts
 #: src/widgets/connection-form/model/connection-types.ts
 #: src/widgets/node-form/ui/NodeForm.tsx
@@ -10480,6 +10593,10 @@ msgstr "chưa chọn"
 msgid "Not compared"
 msgstr "Chưa so sánh"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Not compared yet"
+msgstr "Chưa so sánh"
+
 #: src/widgets/assistant/model/proof.ts
 msgid "Not compared, because the step failed"
 msgstr "Chưa so sánh, vì bước thất bại"
@@ -10526,10 +10643,6 @@ msgstr "chưa dò"
 msgid "Not published yet"
 msgstr "Chưa xuất bản"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Not pushed yet"
-msgstr "Chưa đẩy"
-
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Not scheduled. Pause and resume it"
 msgstr "Chưa được lên lịch. Hãy tạm dừng rồi tiếp tục"
@@ -10541,6 +10654,10 @@ msgstr "Không được hiện"
 #: src/pages/project-settings/ui/AssistantSettings.tsx
 msgid "Not tested"
 msgstr "Chưa thử"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Not the same on both sides"
+msgstr "Không giống nhau ở hai bên"
 
 #: src/pages/model-list/ui/ModelListPage.tsx
 msgid "Not trained"
@@ -10606,6 +10723,7 @@ msgstr "Không có gì thất bại"
 #: src/pages/datasets/query/ui/TableList.tsx
 #: src/pages/flow-editor/ui/FindBar.tsx
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 #: src/shared/kit/Combobox.tsx
 #: src/widgets/command-bar/ui/CommandBar.tsx
 #: src/widgets/snapshot-comparison/ui/KeyPicker.tsx
@@ -10676,6 +10794,10 @@ msgstr "Không có việc nào cần bạn"
 #: src/pages/model-detail/ui/WhatIfTab.tsx
 msgid "Nothing odd"
 msgstr "Không có gì bất thường"
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Nothing of this kind."
+msgstr "Không có mục nào thuộc loại này."
 
 #: src/pages/project-settings/ui/ConnectionsSettings.tsx
 msgid "Nothing on main"
@@ -11178,6 +11300,10 @@ msgstr "Mở"
 msgid "Open {0}"
 msgstr "Mở {0}"
 
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "Open a pull request"
+msgstr "Mở pull request"
+
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Open as text"
 msgstr "Mở dưới dạng văn bản"
@@ -11216,6 +11342,10 @@ msgstr "Mở một lượt để xem mỗi bước mất bao lâu, in ra gì và
 #: src/widgets/app-shell/ui/RunNotice.tsx
 msgid "Open run"
 msgstr "Mở lượt chạy"
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Open the branch"
+msgstr "Mở nhánh"
 
 #: src/widgets/command-bar/ui/CommandBar.tsx
 msgid "Open the command bar"
@@ -12051,14 +12181,6 @@ msgstr "Xuất bản nhánh"
 msgid "Purpose"
 msgstr "Mục đích"
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Push now"
-msgstr "Đẩy ngay"
-
-#: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "Pushed"
-msgstr "Đã đẩy"
-
 #: src/pages/flow-editor/model/find.ts
 msgid "Python code"
 msgstr "mã Python"
@@ -12235,6 +12357,10 @@ msgstr "đọc tại chỗ"
 #: src/pages/run-detail/ui/RunDetailPage.tsx
 msgid "Read in place"
 msgstr "Đọc tại chỗ"
+
+#: src/widgets/node-form/ui/NodeForm.tsx
+msgid "Read only what has changed"
+msgstr "Chỉ đọc những gì đã thay đổi"
 
 #: src/widgets/assistant/model/tools.ts
 msgid "Read the flow"
@@ -12659,6 +12785,10 @@ msgstr "Phần dư"
 msgid "Resolve {0, plural, one {# file} other {# files}}"
 msgstr "Giải quyết {0, plural, other {# tệp}}"
 
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "Resolve the lines below. The git host gets the result."
+msgstr "Hãy giải quyết các dòng bên dưới. Máy chủ Git sẽ nhận kết quả."
+
 #: src/widgets/connection-form/model/connection-types.ts
 msgid "REST API or files on the web"
 msgstr "REST API hoặc tệp trên web"
@@ -12699,6 +12829,10 @@ msgstr "Hoàn nguyên"
 
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "Review"
+msgstr "Xét duyệt"
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "Reviews"
 msgstr "Xét duyệt"
 
 #: src/features/token-create/ui/TokenSheet.tsx
@@ -13081,6 +13215,7 @@ msgstr "Mẫu: {0}"
 #: src/pages/model-detail/ui/NoteCard.tsx
 #: src/pages/project-settings/ui/ChannelForm.tsx
 #: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/pages/project-settings/ui/ReviewSettings.tsx
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
 #: src/widgets/connection-form/ui/ConnectionForm.tsx
@@ -13149,6 +13284,7 @@ msgid "Save to the branch"
 msgstr "Lưu vào nhánh"
 
 #: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Saved"
 msgstr "Đã lưu"
 
@@ -13199,6 +13335,10 @@ msgstr "Cho biết mỗi chuỗi sẽ tiếp diễn ra sao"
 #: src/pages/files/ui/FilesPage.tsx
 msgid "Say how things are named and built in this project. The assistant and other agents read it on every branch that has the file."
 msgstr "Nêu cách đặt tên và xây dựng mọi thứ trong dự án này. Trợ lý và các agent khác đọc tệp này trên mọi nhánh có nó."
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Say in the comment what has to change"
+msgstr "Hãy ghi trong bình luận những gì cần thay đổi"
 
 #. placeholder {0}: cell.name
 #: src/widgets/node-form/ui/FeaturesTable.tsx
@@ -13323,6 +13463,7 @@ msgid "Search the log"
 msgstr "Tìm trong nhật ký"
 
 #: src/pages/reports/report-detail/ui/ReaderFilters.tsx
+#: src/pages/run-detail/ui/AssigneePicker.tsx
 #: src/shared/kit/Combobox.tsx
 #: src/widgets/snapshot-comparison/ui/KeyPicker.tsx
 msgid "Search…"
@@ -13616,6 +13757,10 @@ msgstr "Kết nối chung"
 msgid "Shared with"
 msgstr "Được chia sẻ với"
 
+#: src/widgets/connection-form/model/connection-types.ts
+msgid "SharePoint or OneDrive"
+msgstr "SharePoint hoặc OneDrive"
+
 #: src/pages/reports/report-detail/model/listing.ts
 msgid "shares"
 msgstr "tỷ lệ"
@@ -13886,6 +14031,10 @@ msgstr "Một số dự án"
 #: src/pages/sign-in/ui/InvitationPage.tsx
 msgid "Somebody"
 msgstr "Ai đó"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Somebody else can look at the branch before you publish it"
+msgstr "Người khác có thể xem nhánh trước khi bạn xuất bản"
 
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "Somebody else has approved that."
@@ -14317,7 +14466,7 @@ msgstr "Được lưu trong manifest, dưới dạng một commit trên <0>{bran
 msgid "Stored on the server and used at once. Flow files refer to it by name only."
 msgstr "Được lưu trên máy chủ và dùng ngay. Các tệp luồng chỉ gọi kết nối theo tên."
 
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 msgid "Stored on the server. Takes effect at once"
 msgstr "Được lưu trên máy chủ. Có hiệu lực ngay"
 
@@ -14492,6 +14641,10 @@ msgstr "Gỡ"
 msgid "Take back the address of {0}?"
 msgstr "Thu hồi địa chỉ của {0}?"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Take back the request to {reviewer}"
+msgstr "Rút lại yêu cầu gửi {reviewer}"
+
 #: src/widgets/node-form/model/ops.ts
 msgid "Take from lists"
 msgstr "Lấy từ danh sách"
@@ -14515,6 +14668,10 @@ msgstr "Lấy các thành phần"
 #: src/widgets/assistant/ui/DraftList.tsx
 msgid "Take none"
 msgstr "Không lấy mục nào"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "Take over what changes there"
+msgstr "Nhận những thay đổi từ đó"
 
 #: src/widgets/assistant/ui/Review.tsx
 msgid "Take the description of {name}"
@@ -14779,6 +14936,10 @@ msgstr "Body"
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "The branch has changed since, so this does not count any more."
 msgstr "Nhánh đã thay đổi từ lúc đó nên phê duyệt này không còn giá trị."
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "The branch has changed since. Ask them once more when it is ready."
+msgstr "Nhánh đã thay đổi từ đó. Hãy nhờ họ lần nữa khi đã sẵn sàng."
 
 #: src/pages/changes/ui/DataChanges.tsx
 msgid "The branch or its sources changed after this was built. Build it to compare what it gives now"
@@ -15057,9 +15218,17 @@ msgstr "Luồng đã được sửa hoặc lưu sau thay đổi này. Hãy dùng
 msgid "The further above the diagonal, the better"
 msgstr "Càng cao hơn đường chéo thì càng tốt"
 
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "The git host was asked, and the branches are compared"
+msgstr "Đã hỏi máy chủ Git và so sánh các nhánh"
+
 #: src/features/guide/ui/GuideParts.tsx
 msgid "The guide is hidden"
 msgstr "Đã ẩn hướng dẫn"
+
+#: src/pages/project-settings/ui/RemoteSection.tsx
+msgid "The host shows on a pull request whether the branch passes the check for prod."
+msgstr "Máy chủ hiển thị trên pull request liệu nhánh có qua bước kiểm tra cho prod hay không."
 
 #. placeholder {0}: word(slot.kind)
 #. placeholder {1}: from.name
@@ -15353,6 +15522,10 @@ msgstr "Dự án chạy trên gói này"
 #: src/pages/instance/ui/SharedConnectionsPage.tsx
 msgid "The projects see where it leads, and never its secrets. What it has for prod is only used in prod."
 msgstr "Các dự án thấy kết nối dẫn đến đâu, nhưng không bao giờ thấy bí mật của nó. Phần dành cho prod chỉ được dùng trong prod."
+
+#: src/pages/changes/ui/ChangesPage.tsx
+msgid "The pull request does not show the check"
+msgstr "Pull request không hiển thị kết quả kiểm tra"
 
 #: src/pages/datasets/query/ui/QueryPage.tsx
 msgid "The query is too long for a link. Add it to a report to share it"
@@ -15786,6 +15959,14 @@ msgstr "Các mã không thể hiện lại. Yếu tố thứ hai đã bật."
 msgid "They come from the last build. New data has to pass them too, so untick what may change."
 msgstr "Các kiểm tra này đến từ lượt dựng gần nhất. Dữ liệu mới cũng phải đạt chúng, nên hãy bỏ đánh dấu những gì có thể thay đổi."
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "They find it in their inbox"
+msgstr "Họ sẽ thấy trong hộp thư đến"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "They hear what you want changed"
+msgstr "Họ sẽ biết bạn muốn thay đổi gì"
+
 #: src/widgets/member-table/ui/MemberTable.tsx
 msgid "They need an invitation"
 msgstr "Người này cần một lời mời"
@@ -15811,6 +15992,10 @@ msgstr "{0} này"
 msgid "This branch has no flow tests."
 msgstr "Nhánh này không có kiểm thử luồng."
 
+#: src/pages/changes/ui/RemoteNote.tsx
+msgid "This branch is another one on the git host"
+msgstr "Nhánh này khác trên máy chủ Git"
+
 #: src/shared/form/checks.ts
 msgid "This cannot be empty"
 msgstr "Không được để trống"
@@ -15834,6 +16019,10 @@ msgstr "Không tải được nội dung này"
 #: src/pages/model-detail/ui/EvaluationTab.tsx
 msgid "This evaluation was built without explanations. Set `explain` on the evaluate transform to true, and build it again."
 msgstr "Đánh giá này được dựng mà không có giải thích. Hãy đặt `explain` của phép biến đổi evaluate thành true rồi dựng lại."
+
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "This failure is done with"
+msgstr "Lỗi này đã xử lý xong"
 
 #. placeholder {0}: word(slot.kind)
 #. placeholder {1}: from.name
@@ -16477,7 +16666,7 @@ msgid "unchanged"
 msgstr "không đổi"
 
 #: src/pages/project-settings/ui/ChannelForm.tsx
-#: src/pages/project-settings/ui/GeneralSettings.tsx
+#: src/pages/project-settings/ui/RemoteSection.tsx
 #: src/widgets/chart-builder/ui/NumberCard.tsx
 msgid "Unchanged"
 msgstr "Không đổi"
@@ -17015,6 +17204,10 @@ msgstr "Cụm mong muốn"
 msgid "Wanted value"
 msgstr "Giá trị mong muốn"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "wants changes, <0/>"
+msgstr "muốn thay đổi, <0/>"
+
 #: src/widgets/connection-form/model/connection-types.ts
 msgid "Warehouses and catalogs"
 msgstr "Kho dữ liệu và danh mục"
@@ -17035,6 +17228,10 @@ msgstr "Cảnh báo khi {word}"
 #: src/widgets/node-form/ui/BoundsInput.tsx
 msgid "Warns unless"
 msgstr "Cảnh báo trừ khi"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "was asked by {asked_by}, <0/>"
+msgstr "được {asked_by} nhờ, <0/>"
 
 #: src/pages/sign-in/ui/CodeForm.tsx
 msgid "Was that you?"
@@ -17368,8 +17565,8 @@ msgid "What the project is for"
 msgstr "Dự án dùng để làm gì"
 
 #: src/pages/project-settings/ui/GeneralSettings.tsx
-msgid "What the project is, where it is mirrored, and how long it keeps data."
-msgstr "Dự án là gì, được sao lưu sang đâu và giữ dữ liệu bao lâu."
+msgid "What the project is, which git host has the same branches, and how long it keeps data."
+msgstr "Dự án là gì, máy chủ Git nào có cùng các nhánh, và dự án giữ dữ liệu trong bao lâu."
 
 #: src/pages/project-settings/ui/PackageForm.tsx
 msgid "What the project uses of datenstrecke, such as <0>ml</0> or the driver of a connection, such as <1>snowflake</1>. Its version comes from the server."
@@ -17399,6 +17596,10 @@ msgstr "So sánh những gì"
 msgid "What to do with them"
 msgstr "Xử lý chúng thế nào"
 
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "What to look at (optional)"
+msgstr "Cần xem gì (không bắt buộc)"
+
 #: src/pages/project-settings/ui/PackageProgress.tsx
 msgid "What uv printed"
 msgstr "Những gì uv đã in ra"
@@ -17418,6 +17619,10 @@ msgstr "Làm thế nào để khắc phục?"
 #: src/pages/changes/ui/ReviewCard.tsx
 msgid "What you have looked at (optional)"
 msgstr "Bạn đã xem những gì (không bắt buộc)"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "What you have looked at, or what has to change"
+msgstr "Bạn đã xem gì, hoặc cần thay đổi gì"
 
 #: src/widgets/app-shell/ui/HelpMenu.tsx
 msgid "What's new"
@@ -17585,6 +17790,10 @@ msgstr "Ai trả lời câu hỏi về mô hình"
 msgid "Who is predicted as <0>{0}</0>. Each measure divides the lowest rate of a group by the highest, so 1 is equal treatment"
 msgstr "Ai được dự đoán là <0>{0}</0>. Mỗi thước đo chia tỷ lệ thấp nhất của một nhóm cho tỷ lệ cao nhất, nên 1 là đối xử như nhau"
 
+#: src/pages/run-detail/ui/AssigneePicker.tsx
+msgid "Who looks after this failure"
+msgstr "Ai phụ trách lỗi này"
+
 #: src/pages/instance/ui/AccessPage.tsx
 msgid "Who may create projects, manage roles and pools, and administer the instance. A role given here counts in every project."
 msgstr "Ai được tạo dự án, quản lý vai trò và pool, và quản trị máy chủ. Vai trò cấp ở đây có hiệu lực trong mọi dự án."
@@ -17596,6 +17805,10 @@ msgstr "Ai được dùng"
 #: src/widgets/evaluation-report/ui/Fairness.tsx
 msgid "Who should get it, gets it as often"
 msgstr "Người nên nhận được nhận với tần suất như nhau"
+
+#: src/pages/changes/ui/ReviewCard.tsx
+msgid "Who should look at it"
+msgstr "Ai nên xem"
 
 #: src/widgets/node-form/ui/SharingFields.tsx
 msgid "Whoever can build in such a project gets to see all rows that prod holds. It counts once it is published"
@@ -17886,6 +18099,10 @@ msgstr "Có, trung bình của chúng cũng tham gia so sánh"
 msgid "Yesterday"
 msgstr "Hôm qua"
 
+#: src/entities/person/model/people.ts
+msgid "You"
+msgstr "Bạn"
+
 #: src/features/guide/model/chapters.ts
 msgid "You are looking at prod, which nobody edits directly. A branch has its own data, so nothing that you try there touches prod."
 msgstr "Bạn đang xem prod, nơi không ai sửa trực tiếp. Mỗi nhánh có dữ liệu riêng, nên không việc gì bạn thử ở đó ảnh hưởng đến prod."
@@ -17912,13 +18129,13 @@ msgstr "Bạn sẽ nhận một liên kết để xác nhận rằng địa ch�
 msgid "You get a link with which you choose a new one."
 msgstr "Bạn sẽ nhận một liên kết để đặt mật khẩu mới."
 
-#: src/pages/changes/ui/ReviewCard.tsx
-msgid "You have a commit on this branch, or made the token that wrote one. Send its address to somebody who may publish."
-msgstr "Bạn có commit trên nhánh này, hoặc đã tạo token ghi một commit ở đây. Hãy gửi địa chỉ của nhánh cho người có quyền xuất bản."
-
 #: src/pages/instance/ui/OrganizationListPage.tsx
 msgid "You have a role in single projects, and in no organization as a whole."
 msgstr "Bạn có vai trò trong từng dự án riêng lẻ, chưa có trong cả tổ chức nào."
+
+#: src/pages/inbox/ui/InboxPage.tsx
+msgid "You look after it"
+msgstr "Bạn đang phụ trách"
 
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "You need an invitation here. Ask an administrator, or somebody who can add members to a project."

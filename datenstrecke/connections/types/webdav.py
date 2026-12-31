@@ -1,15 +1,12 @@
 from base64 import b64encode
 from functools import cache
-from tempfile import TemporaryDirectory
 from typing import Any, ClassVar, Literal
 
-import polars as pl
 from pydantic import Field, field_validator
 
 from datenstrecke.connections.types.base import Entry
 from datenstrecke.connections.types.dav import DavFileSystem
 from datenstrecke.connections.types.fetched import BaseFetchedConnection
-from datenstrecke.connections.types.formats import Format, Options, Storage
 from datenstrecke.connections.types.inside import leaves
 from datenstrecke.connections.types.web import address_check
 from datenstrecke.core.exceptions import DefinitionError
@@ -50,12 +47,6 @@ class WebDav(BaseFetchedConnection):
 
     def filesystem(self) -> tuple[Any, str]:
         return connected(self), self.base()
-
-    def put(self, frame: pl.LazyFrame, path: str, found: Format, options: Options) -> None:
-        """Straight to its name. The server puts it there when it is complete, and links to the file go on working."""
-        with TemporaryDirectory(prefix="datenstrecke-") as folder:
-            found.sink(frame, f"{folder}/rows", options, Storage())
-            self.filesystem()[0].put_file(f"{folder}/rows", path)
 
     def browse(self, prefix: str = "") -> list[Entry]:
         if not prefix:

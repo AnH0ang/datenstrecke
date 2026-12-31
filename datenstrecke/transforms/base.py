@@ -6,6 +6,7 @@ from typing import Any, ClassVar, Literal
 import polars as pl
 from pydantic import Field, NonNegativeInt
 
+from datenstrecke.connections.types.reading import Reading
 from datenstrecke.core.durations import Duration
 from datenstrecke.core.exceptions import DefinitionError
 from datenstrecke.core.expressions import Context, Frames
@@ -53,6 +54,8 @@ class Outcome:
     report: Report | None = None
     sample: pl.DataFrame | None = None
     """Some of the rows that a model learned from."""
+    reading: Reading | None = None
+    """Which files were read, for a dataset that reads only the ones that have changed."""
 
 
 class BaseTransform(BaseTyped, ABC):

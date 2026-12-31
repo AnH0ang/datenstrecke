@@ -1,7 +1,14 @@
 from django.urls import path
 
 from datenstrecke.projects.apis.branches import BranchCreateApi, BranchDeleteApi, BranchListApi, BranchUpdateApi
-from datenstrecke.projects.apis.changes import BranchApproveApi, ChangeGetApi, MergeRequestSetApi
+from datenstrecke.projects.apis.changes import (
+    BranchApproveApi,
+    ChangeGetApi,
+    MergeRequestSetApi,
+    ReviewAskApi,
+    ReviewRefuseApi,
+    ReviewWithdrawApi,
+)
 from datenstrecke.projects.apis.commits import CommitCreateApi, CommitListApi, CommitRevertApi
 from datenstrecke.projects.apis.files import AgentsFileGetApi, FileGetApi, FileListApi, FileMergeApi, FlowFileListApi
 from datenstrecke.projects.apis.projects import (
@@ -15,6 +22,7 @@ from datenstrecke.projects.apis.projects import (
     ProjectListApi,
     ProjectSyncApi,
     ProjectUpdateApi,
+    RemoteGetApi,
 )
 from datenstrecke.projects.apis.uploads import UploadCreateApi, UploadDeleteApi, UploadListApi
 
@@ -28,6 +36,7 @@ urlpatterns = [
     path("projects/<slug:project>/update", ProjectUpdateApi.as_view(), name="project-update"),
     path("projects/<slug:project>/copy", ProjectCopyApi.as_view(), name="project-copy"),
     path("projects/<slug:project>/sync", ProjectSyncApi.as_view(), name="project-sync"),
+    path("projects/<slug:project>/remote", RemoteGetApi.as_view(), name="remote-get"),
     path("projects/<slug:project>/export", ProjectExportApi.as_view(), name="project-export"),
     path("projects/<slug:project>/delete", ProjectDeleteApi.as_view(), name="project-delete"),
     path("projects/<slug:project>/branches", BranchListApi.as_view(), name="branch-list"),
@@ -44,6 +53,9 @@ urlpatterns = [
     path("projects/<slug:project>/commits/revert", CommitRevertApi.as_view(), name="commit-revert"),
     path("projects/<slug:project>/change", ChangeGetApi.as_view(), name="change-get"),
     path("projects/<slug:project>/branches/approve", BranchApproveApi.as_view(), name="branch-approve"),
+    path("projects/<slug:project>/reviews/ask", ReviewAskApi.as_view(), name="review-ask"),
+    path("projects/<slug:project>/reviews/withdraw", ReviewWithdrawApi.as_view(), name="review-withdraw"),
+    path("projects/<slug:project>/reviews/refuse", ReviewRefuseApi.as_view(), name="review-refuse"),
     path("projects/<slug:project>/merge-request", MergeRequestSetApi.as_view(), name="merge-request-set"),
     path("projects/<slug:project>/uploads", UploadListApi.as_view(), name="upload-list"),
     path("projects/<slug:project>/uploads/create", UploadCreateApi.as_view(), name="upload-create"),

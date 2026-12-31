@@ -9,7 +9,7 @@ from datenstrecke.api.utils import inline_serializer
 from datenstrecke.projects.models import MAIN
 from datenstrecke.projects.selectors.files import code_is_new
 from datenstrecke.projects.selectors.projects import project_get
-from datenstrecke.projects.services.branches import branch_create, branch_delete, branch_update
+from datenstrecke.projects.services.branches import branch_create, branch_delete, branch_update, source_ref
 from datenstrecke.runs.selectors.branches import branch_state_list
 
 
@@ -92,13 +92,18 @@ class BranchDeleteApi(BaseApi):
 
 
 class BranchUpdateApi(BaseApi):
-    """Merge `main` into a branch, with the text of the files that had conflicts."""
+    """Merge `main` into a branch, or what the git host has, with the text of the files that had conflicts."""
 
     scope = Scope.FLOW_WRITE
 
     class InputSerializer(serializers.Serializer):
         branch = serializers.CharField()
         resolutions = serializers.DictField(child=serializers.CharField(trim_whitespace=False), default=dict)
+        source = serializers.ChoiceField(
+            choices=["main", "remote", "remote-main"],
+            default="main",
+            help_text="`remote` is the same branch on the git host, and `remote-main` is `main` there",
+        )
 
     class OutputSerializer(serializers.Serializer):
         commit = serializers.CharField()
@@ -109,7 +114,7 @@ class BranchUpdateApi(BaseApi):
 
         values, found = serializer.validated_data, project_get(slug=project)
         # What stands on one of the two sides is no new code.
-        refs = [values["branch"], MAIN]
+        refs = [values["branch"], source_ref(branch=values["branch"], source=values["source"])]
         granted = scope_granted(
             user=request.user, scope=Scope.CODE_WRITE, project=project, environment="", token=request.auth
         )
