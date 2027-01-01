@@ -125,12 +125,12 @@ The TypeScript side is one [pnpm workspace](https://pnpm.io/workspaces) with one
 
 ## The desktop app
 
-`apps/desktop` is a client and holds no part of the product itself. Somebody enters the address of a server, and the app opens the Studio that this server serves, so the two always fit together. It runs on Macs with Apple Silicon and has no release yet.
+`apps/desktop` is a client and holds no part of the product itself. Somebody enters the address of a server, and the app opens the Studio that this server serves, so the two always fit together. It runs on Macs with Apple Silicon, and each [release](#release) has it as a disk image.
 
 | Command                | What it does                                                                                       |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | `just desktop`         | Runs it from the checkout. Its list of servers is another one than that of the installed app       |
-| `just desktop-package` | Builds `apps/desktop/dist/package` with an app and a disk image, signed for this computer only     |
+| `just desktop-package` | Builds `apps/desktop/dist/package` with an app and a disk image, as a release has them              |
 
 - **`src/main`** is the process with access to the computer. `address.ts` reads what somebody types, `check.ts` asks the server who it is, `servers.ts` keeps the list, `studio-window.ts` holds everything that a page may and may not do, and `menu.ts` has the menus of the Mac and of the Dock.
 - **The Studio is a web page there like in any browser.** It reaches neither Node.js nor files, and every link to another site opens in the browser. Keep it that way: whoever runs a server decides what its pages do.
@@ -139,6 +139,7 @@ The TypeScript side is one [pnpm workspace](https://pnpm.io/workspaces) with one
 - **What the Studio and the app tell each other** is in `src/shared/studio.ts` and in `apps/studio/src/shared/config/desktop.d.ts`. The Studio asks for the sign-in with the browser, for the list of servers, for a notification and for the number at the icon in the Dock. The app sends what somebody chooses in a menu. App and server can have different versions, so nothing there may change its meaning or go away.
 - **The bar at the top of the window** belongs to the Studio: `TitleBar.tsx` in `widgets/app-shell`. It moves the window, except at its buttons and at what lies above it, for which `styles.css` has the rule. An older server does not say `title_bar` in its answer to `GET /session`, and then the window keeps the bar of the Mac.
 - **The icon** is `resources/icon.png`, drawn from `icon.svg` beside it. Its tile ends 100 pixels before the edge, where macOS cuts it with a shape of its own, so it has no line around it. After a change, render the SVG at 1024 pixels with a transparent background, and look at the packaged app in the Dock.
+- **The app has no certificate of Apple,** because that costs money each year. Whoever [installs it](https://datenstrecke.com/docs/desktop/) has to allow it once in the settings of the Mac, and it can't update itself. Its signature without a certificate still has to be valid: otherwise macOS calls the app damaged and offers no way to open it.
 - **Without encryption, only this computer can be reached,** because the password and the session would cross the network readable for everybody.
 - **The window to choose a server** is in `src/renderer` and speaks the [languages](#languages) of the Studio. The menus are in English, like the entries that Electron brings.
 
@@ -318,7 +319,7 @@ Dependabot opens a pull request each week for new versions of the actions. For t
 2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml`, the `Chart.yaml` of the Helm chart and the `package.json` of the desktop app.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and drafts the release with its changelog.
-5. Once the commit has passed and has its image, the same run publishes both. The image gets the tags `vX.Y.Z` and `latest`. The Python package goes to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. The release gets `docker-compose.yml` and `docker-compose.local.yml` for people to download, and becomes public. Nothing is built again, so a release is what CI has tested.
+5. Once the commit has passed and has its image, the same run publishes both. The image gets the tags `vX.Y.Z` and `latest`. The Python package goes to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. The release gets `docker-compose.yml`, `docker-compose.local.yml` and the app for the Mac for people to download, and becomes public. The image and the package are not built again, so a release is what CI has tested. Only the app is built here, by the job `desktop` on a Mac.
 
 If a job fails, re-run the failed jobs of that run. The release stays a draft, which nobody else sees, until its image and its files are there. PyPI never takes the same version twice, so a mistake in a published package needs a new release.
 

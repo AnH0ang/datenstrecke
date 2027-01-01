@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
-    "package": "electron-builder --mac --config electron-builder.config.ts",
+    "package": "electron-builder --mac --publish never --config electron-builder.config.ts",
     "messages": "lingui extract --clean",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

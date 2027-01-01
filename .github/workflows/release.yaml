@@ -63,11 +63,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+  # Builds the desktop app and adds it to the draft of the release. It has to run on a Mac.
+  desktop:
+    needs: [ci, release-please]
+    if: needs.release-please.outputs.tag
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # adds the app to the release
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: just node pnpm
+      - run: just sync-frontend
+      - run: just desktop-package
+      - run: gh release upload "$TAG" apps/desktop/dist/package/datenstrecke-mac-arm64.dmg --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+
   # Names the image after the version, adds the Compose files to the release, and only then makes the release public. The
   # file for a laptop is both files in one, with the passwords filled in, so that it starts without a .env file. Only its
   # port stays a variable.
   publish:
-    needs: [image, release-please]
+    needs: [image, desktop, release-please]
     if: needs.release-please.outputs.tag
     runs-on: ubuntu-latest
     timeout-minutes: 5

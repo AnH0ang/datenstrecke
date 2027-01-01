@@ -142,6 +142,8 @@ Open <http://localhost:8080>, and sign in with `admin@example.com` and `datenstr
 
 The download has 1.3 GB, and the stack needs about 2.5 GB of memory and 8 GB of disk space. It answers only on your own computer.
 
+**In an app for the Mac**, the Studio of any server opens in a window of its own. [Install the app](https://datenstrecke.com/docs/desktop/) from the newest release.
+
 **Without a server**, the engine needs only [uv](https://docs.astral.sh/uv/):
 
 ```bash
