@@ -1,5 +1,15 @@
 import { t } from "@lingui/core/macro";
-import { BrowserWindow, dialog, Menu, nativeTheme, session, type Session, shell, type WebContents } from "electron";
+import {
+  BrowserWindow,
+  dialog,
+  type IpcMainEvent,
+  Menu,
+  nativeTheme,
+  session,
+  type Session,
+  shell,
+  type WebContents,
+} from "electron";
 import { join } from "node:path";
 
 /** The colors of the page before it is there, so that nothing flashes: `--background` in light and dark. */
@@ -39,8 +49,12 @@ export function serverSession(server: string): Session {
   return found;
 }
 
-/** The Studio is a web page like any other one: it reaches neither Node.js nor the files of the computer. */
-export function studioWindowOpen(server: string, onFailure: (message: string) => void): BrowserWindow {
+/**
+ * The Studio is a web page like any other one: it reaches neither Node.js nor the files of the computer, only what
+ * `preload/studio.ts` offers.
+ */
+export function studioWindowOpen(address: string, onFailure: (message: string) => void): BrowserWindow {
+  const server = new URL(address).origin;
   const window = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -51,7 +65,7 @@ export function studioWindowOpen(server: string, onFailure: (message: string) =>
     windowStatePersistence: true,
     backgroundColor: background(),
     show: false,
-    webPreferences: { session: serverSession(server) },
+    webPreferences: { session: serverSession(server), preload: join(import.meta.dirname, "../preload/studio.cjs") },
   });
   window.once("ready-to-show", () => window.show());
   window.webContents.on("did-fail-load", (_event, code, message, _url, isMainFrame) => {
@@ -59,13 +73,23 @@ export function studioWindowOpen(server: string, onFailure: (message: string) =>
     if (isMainFrame && !aborted) onFailure(message);
   });
   studioKeep(window, server);
-  void window.loadURL(server).catch(() => {}); // did-fail-load tells more
+  void window.loadURL(address).catch(() => {}); // did-fail-load tells more
   return window;
+}
+
+/** The server of each page that the app shows. */
+const pages = new WeakMap<WebContents, string>();
+
+/** Whose Studio asks for something. A frame in it, such as a notebook, may ask for nothing. */
+export function serverOf({ sender, senderFrame }: IpcMainEvent): string | null {
+  const server = pages.get(sender);
+  return server && senderFrame === sender.mainFrame && senderFrame.origin === server ? server : null;
 }
 
 /** Keep a window on its server, also one that the Studio has opened, such as for MLflow. */
 function studioKeep(window: BrowserWindow, server: string): void {
   const contents = window.webContents;
+  pages.set(contents, server);
   const own = (url: string) => URL.canParse(url) && new URL(url).origin === server;
   contents.setWindowOpenHandler(({ url }) => {
     if (own(url)) return { action: "allow" };
@@ -94,13 +118,13 @@ function studioKeep(window: BrowserWindow, server: string): void {
   );
 }
 
-/** Where a provider such as Google would ask who somebody is. */
+/** The way to a provider such as Google, which refuses this window. Only the Studio of an older server goes there. */
 const providerStarts = (url: string) => new URL(url).pathname.startsWith("/accounts/");
 
 function providerRefuse(window: BrowserWindow): void {
   void dialog.showMessageBox(window, {
-    message: t`This way to sign in does not work in the app yet`,
-    detail: t`Sign in with your e-mail address and a password, or open datenstrecke in your browser.`,
+    message: t`This server is too old for signing in that way in the app`,
+    detail: t`Sign in with your e-mail address and a password, or ask for an update of the server.`,
   });
 }
 

@@ -1,13 +1,15 @@
-import { app, BrowserWindow, ipcMain, net } from "electron";
+import { t } from "@lingui/core/macro";
+import { app, BrowserWindow, dialog, ipcMain, net } from "electron";
 import { join } from "node:path";
 
 import type { Connect } from "../shared/connect.ts";
 import { languageLoad } from "../shared/language.ts";
 import { addressRead } from "./address.ts";
+import { BrowserSignIn } from "./browser-sign-in.ts";
 import { networkTrouble, serverCheck } from "./check.ts";
 import { menuSet } from "./menu.ts";
 import { Servers } from "./servers.ts";
-import { connectWindowOpen, serverSession, studioWindowOpen } from "./windows.ts";
+import { connectWindowOpen, linkOpen, serverOf, serverSession, studioWindowOpen } from "./windows.ts";
 
 // Development gets a folder of its own, so that it never changes what the installed app knows.
 if (!app.isPackaged && !app.commandLine.hasSwitch("user-data-dir")) {
@@ -16,6 +18,7 @@ if (!app.isPackaged && !app.commandLine.hasSwitch("user-data-dir")) {
 
 const servers = new Servers(join(app.getPath("userData"), "servers.json"));
 const studios = new Map<string, BrowserWindow>();
+const signIn = new BrowserSignIn();
 let connectWindow: BrowserWindow | null = null;
 let state: Connect = { servers: servers.list, open: [], opening: null, problem: null };
 
@@ -47,14 +50,15 @@ async function open(address: string): Promise<void> {
   stateSet({ problem: null });
 }
 
-function studioShow(server: string): void {
+function studioShow(server: string, address = server): void {
   const open = studios.get(server);
   if (open) {
+    if (address !== server) void open.loadURL(address);
     open.show();
     connectWindow?.close();
     return;
   }
-  const window = studioWindowOpen(server, (message) => {
+  const window = studioWindowOpen(address, (message) => {
     window.destroy();
     stateSet({ problem: { address: server, ...networkTrouble(message) } });
     connectShow();
@@ -65,6 +69,28 @@ function studioShow(server: string): void {
     studios.delete(server);
     stateSet();
   });
+}
+
+/** The browser came back with a link. Exchange the code in it for a session of the app. */
+async function signInEnd(link: string): Promise<void> {
+  const ticket = signIn.take(link);
+  if (!ticket) return;
+  const { server, to, code, verifier } = ticket;
+  const answer = await serverSession(server)
+    .fetch(`${server}/api/v1/session/redeem`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, verifier }),
+    })
+    .catch(() => null);
+  if (!answer?.ok) {
+    await dialog.showMessageBox({ message: t`You are not signed in`, detail: t`Start again in the app.` });
+    return;
+  }
+  // The address comes from the page, which could name another site.
+  const address = URL.canParse(to, server) ? new URL(to, server) : new URL(server);
+  studioShow(server, address.origin === server ? address.href : server);
+  app.focus({ steal: true });
 }
 
 async function remove(server: string): Promise<void> {
@@ -97,6 +123,16 @@ if (app.requestSingleInstanceLock()) {
   });
   ipcMain.on("remove", (event, server: string) => {
     if (event.sender === connectWindow?.webContents) void remove(server);
+  });
+  ipcMain.on("sign-in", (event, to: string) => {
+    const server = serverOf(event);
+    if (server) linkOpen(signIn.begin(server, to));
+  });
+  ipcMain.on("servers", (event) => serverOf(event) && connectShow());
+  if (app.isPackaged) app.setAsDefaultProtocolClient("datenstrecke");
+  app.on("open-url", (event, link) => {
+    event.preventDefault();
+    void signInEnd(link);
   });
   void app.whenReady().then(async () => {
     await languageLoad(app.getPreferredSystemLanguages());

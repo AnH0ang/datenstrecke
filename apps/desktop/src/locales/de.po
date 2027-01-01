@@ -64,8 +64,12 @@ msgid "Open {host}"
 msgstr "{host} öffnen"
 
 #: src/main/windows.ts
-msgid "Sign in with your e-mail address and a password, or open datenstrecke in your browser."
-msgstr "Melden Sie sich mit E-Mail-Adresse und Passwort an, oder öffnen Sie datenstrecke im Browser."
+msgid "Sign in with your e-mail address and a password, or ask for an update of the server."
+msgstr "Melden Sie sich mit E-Mail-Adresse und Passwort an, oder bitten Sie um ein Update des Servers."
+
+#: src/main/index.ts
+msgid "Start again in the app."
+msgstr "Beginnen Sie in der App noch einmal."
 
 #: src/main/windows.ts
 msgid "Stay"
@@ -84,8 +88,12 @@ msgid "This is not an address. One looks like datenstrecke.example.com."
 msgstr "Das ist keine Adresse. Eine Adresse sieht so aus: datenstrecke.example.com."
 
 #: src/main/windows.ts
-msgid "This way to sign in does not work in the app yet"
-msgstr "Diese Anmeldung funktioniert in der App noch nicht"
+msgid "This server is too old for signing in that way in the app"
+msgstr "Dieser Server ist zu alt für diese Anmeldung in der App"
+
+#: src/main/index.ts
+msgid "You are not signed in"
+msgstr "Sie sind nicht angemeldet"
 
 #: src/main/windows.ts
 msgid "Your changes are lost."

@@ -204,6 +204,13 @@ e2e *args:
     {{ e2e-compose }} up --build --wait
     uv run --no-sync pytest e2e/studio "$@"
 
+# Run the e2e tests of the desktop app, against the same stack. They open its windows on this computer
+[group('e2e')]
+e2e-desktop *args:
+    {{ e2e-compose }} up --build --wait
+    pnpm --dir apps/desktop build
+    uv run --no-sync pytest e2e/desktop "$@"
+
 # Remove the e2e stack and its volumes
 [group('e2e')]
 e2e-down:

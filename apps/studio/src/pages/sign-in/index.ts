@@ -1,3 +1,4 @@
+export { DesktopSignInPage } from "./ui/DesktopSignInPage";
 export { ForgotPasswordPage } from "./ui/ForgotPasswordPage";
 export { InvitationPage } from "./ui/InvitationPage";
 export { NewPasswordPage } from "./ui/NewPasswordPage";

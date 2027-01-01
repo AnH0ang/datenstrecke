@@ -38,6 +38,17 @@ class SecondFactor(BaseModel):
     blocked_until = models.DateTimeField(null=True, blank=True)
 
 
+class SignInCode(BaseModel):
+    """With it, a browser hands its sign-in over to the desktop app. It works once."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sign_in_codes")
+    digest = models.CharField(max_length=64, unique=True)
+    challenge = models.CharField(max_length=43)
+    """The hash of a secret that only the app knows which has asked. Another program can claim the links of the app and
+    get the code that way, but it cannot use it."""
+    expires_at = models.DateTimeField()
+
+
 class Token(BaseModel):
     """A key for the CLI or CI. It carries a subset of its owner's scopes in one project."""
 

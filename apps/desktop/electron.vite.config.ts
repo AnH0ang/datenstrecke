@@ -12,7 +12,7 @@ export default defineConfig({
     build: {
       outDir: "dist/preload",
       rolldownOptions: {
-        input: ["src/preload/connect.ts"],
+        input: ["src/preload/connect.ts", "src/preload/studio.ts"],
         output: { format: "cjs", entryFileNames: "[name].cjs" },
       },
     },

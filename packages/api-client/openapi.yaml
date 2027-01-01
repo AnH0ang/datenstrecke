@@ -6104,6 +6104,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/SessionDeleteOutput'
           description: ''
+  /session/hand-over:
+    post:
+      operationId: session_hand_over
+      description: Make a code with which the desktop app signs in as the caller.
+        It works once, for a minute.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionHandOverInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionHandOverOutput'
+          description: ''
+  /session/redeem:
+    post:
+      operationId: session_redeem
+      description: Sign the desktop app in, with the code that a browser has made
+        for it.
+      tags:
+      - authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionRedeemInputRequest'
+        required: true
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionRedeemOutput'
+          description: ''
   /tokens:
     get:
       operationId: token_list
@@ -16276,6 +16322,65 @@ components:
       - id
       - name
       - usage_allowed
+    SessionHandOverInputRequest:
+      type: object
+      properties:
+        challenge:
+          type: string
+          minLength: 1
+          description: The SHA-256 of a secret that the app has made up, in base64url
+            without padding
+          pattern: ^[A-Za-z0-9_-]{43}$
+      required:
+      - challenge
+    SessionHandOverOutput:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+      - code
+    SessionRedeemInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 128
+        verifier:
+          type: string
+          minLength: 1
+          description: The secret behind the challenge
+          maxLength: 128
+      required:
+      - code
+      - verifier
+    SessionRedeemOutput:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/SessionRedeemOutputUser'
+      required:
+      - user
+    SessionRedeemOutputUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        groups:
+          type: array
+          items:
+            type: string
+      required:
+      - email
+      - groups
+      - id
+      - name
     SessionStatus:
       enum:
       - starting

@@ -64,8 +64,12 @@ msgid "Open {host}"
 msgstr "Mở {host}"
 
 #: src/main/windows.ts
-msgid "Sign in with your e-mail address and a password, or open datenstrecke in your browser."
-msgstr "Hãy đăng nhập bằng địa chỉ e-mail và mật khẩu, hoặc mở datenstrecke trong trình duyệt."
+msgid "Sign in with your e-mail address and a password, or ask for an update of the server."
+msgstr "Hãy đăng nhập bằng địa chỉ e-mail và mật khẩu, hoặc yêu cầu cập nhật máy chủ."
+
+#: src/main/index.ts
+msgid "Start again in the app."
+msgstr "Hãy bắt đầu lại trong ứng dụng."
 
 #: src/main/windows.ts
 msgid "Stay"
@@ -84,8 +88,12 @@ msgid "This is not an address. One looks like datenstrecke.example.com."
 msgstr "Đây không phải là địa chỉ. Một địa chỉ có dạng datenstrecke.example.com."
 
 #: src/main/windows.ts
-msgid "This way to sign in does not work in the app yet"
-msgstr "Cách đăng nhập này chưa dùng được trong ứng dụng"
+msgid "This server is too old for signing in that way in the app"
+msgstr "Máy chủ này quá cũ để đăng nhập theo cách đó trong ứng dụng"
+
+#: src/main/index.ts
+msgid "You are not signed in"
+msgstr "Bạn chưa đăng nhập"
 
 #: src/main/windows.ts
 msgid "Your changes are lost."

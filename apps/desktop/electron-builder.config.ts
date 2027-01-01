@@ -9,6 +9,8 @@ export default {
   directories: { output: "dist/package" },
   files: ["dist/main", "dist/preload", "dist/renderer", "package.json"],
   npmRebuild: false,
+  // The browser opens such a link when somebody has signed in there.
+  protocols: { name: "datenstrecke", schemes: ["datenstrecke"] },
 
   mac: {
     category: "public.app-category.developer-tools",
