@@ -177,8 +177,9 @@ Click **Export**, and then choose a format:
 | Format | Good to know |
 | --- | --- |
 | **Parquet** | The file as it is in the store. It keeps every type. |
-| **CSV** | Lists and structs are written as JSON, and bytes as Base64. |
-| **Excel** | One sheet with at most 1,048,575 rows. Text that looks like a formula stays text, and a text is cut after 32,767 characters. |
+| **CSV** | Commas between the values, and numbers such as `1234.56`, for programs. Lists and structs are written as JSON, and bytes as Base64. |
+| **CSV for Excel** | Semicolons, numbers such as `1234,56`, and a mark for UTF-8, as Excel reads it in German, Spanish, and most other languages of Europe. Excel takes a text that starts with `=` for a formula, so use the format **Excel** for texts that strangers have written. |
+| **Excel** | One sheet with at most 1,048,575 rows, a filter, and columns as wide as their content. Text that looks like a formula stays text, and a text is cut after 32,767 characters. |
 
 A script can download the same files:
 
@@ -187,7 +188,7 @@ curl --header "Authorization: Bearer $DATENSTRECKE_TOKEN" --output features.csv 
   "https://datenstrecke.example.com/api/v1/projects/churn/nodes/features/data?env=prod&file=csv"
 ```
 
-The parameter `file` is `parquet`, `csv`, or `xlsx`.
+The parameter `file` is `parquet`, `csv`, or `xlsx`. For CSV as Excel reads it, add `decimal_comma=true`.
 
 ## Who can see what
 

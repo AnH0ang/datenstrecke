@@ -76,6 +76,45 @@ A dataset that is written with the mode `append` or `merge` has no plus, because
 
 To start from a file instead, drag a data file such as Parquet, CSV, or Excel onto the canvas. The Studio uploads the file and adds a dataset that reads it.
 
+## Say how a file is written
+
+CSV and Excel files don't say how to read them. When you drop one on the canvas, or choose one with **Browse**, the Studio looks at its start and writes what it finds into the form of the dataset:
+
+| Field | For | Finds |
+| --- | --- | --- |
+| **Delimiter** | CSV | Commas, semicolons, tabs, and pipes |
+| **Numbers** | CSV | Numbers such as `1.234,56`, `1,234.56`, or `1'234.56` |
+| **Encoding** | CSV | UTF-8 and UTF-16, and the ones of older Windows and DOS programs |
+| **Header in line** | CSV | The names of the columns below a title |
+| **Look for dates** | CSV | Dates such as `31.12.2026` and `2026-12-31`. Others, such as `01/02/2026`, have two meanings and stay text |
+| **Sheet** | Excel | The names of the sheets, to choose one |
+| **Range** | Excel | Where the table starts, such as `A3` |
+
+These are settings in the flow file like any other, so a build never guesses. A column of digits that start with a zero, such as a postcode, gets the type `String` under **Other options**, because a number would lose the zero.
+
+To correct a setting, change its field and look at the [preview](#preview-the-rows-of-a-dataset). To see the file as it is:
+
+1. Select the dataset, and then click **Look into the file**.
+1. Click the line with the names of the columns.
+1. Click **Use these settings**.
+
+To stop above a row with totals, enter the whole range, such as `B4:H60`. The last row then stays the same, also in a longer file next month, so a step that [filters](../reference/ops.md#filter) the totals out is often better.
+
+You need the scopes `flow:write` and `dataset:preview` to look into a file.
+
+## Give a dataset a new file
+
+When the next export has arrived, drag it onto the dataset that reads the last one, and choose what it is for:
+
+| Choice | What happens |
+| --- | --- |
+| **Replace** the old file | The new one takes its name. Every branch reads the new rows, and `prod` does with its next build. The old file is gone. |
+| **Read the new file on this branch** | The dataset reads the new file, and keeps its settings. That is an edit of the flow: the old file stays, and `prod` goes on with it until you publish. |
+| **Add a dataset of its own** | The dataset stays as it is. |
+
+Afterwards, a message names the columns that are gone or new. The Studio also asks when you drop a file whose name is taken, wherever you drop it.
+This works for a dataset that reads one uploaded file. To read the files of many months together, [use a pattern](../reference/file-formats.md#read-several-files).
+
 ## Type or paste a small table
 
 A small table that no system knows, such as the names of districts or the price of each plan, can stand in the flow itself:

@@ -167,11 +167,12 @@ def test_a_link_opens_a_query_after_the_sign_in_and_runs_nothing(
 
 def test_download_a_snapshot_in_every_format(page: Page, branch: str) -> None:
     page.goto(dataset("features", branch))
-    for title, file in [("Parquet", "features.parquet"), ("CSV", "features.csv"), ("Excel", "features.xlsx")]:
+    files = {"Parquet": "parquet", "CSV For": "csv", "CSV for Excel": "csv", "Excel": "xlsx"}
+    for title, ending in files.items():
         page.get_by_role("button", name="Export", exact=True).click()
         with page.expect_download() as download:
-            page.get_by_role("menuitem", name=title).click()
-        assert download.value.suggested_filename == file
+            page.get_by_role("menuitem", name=re.compile(f"^{title}")).click()
+        assert download.value.suggested_filename == f"features.{ending}"
 
 
 def test_put_a_chart_and_a_query_on_a_report_and_arrange_it(page: Page, branch: str) -> None:
@@ -191,8 +192,9 @@ def test_put_a_chart_and_a_query_on_a_report_and_arrange_it(page: Page, branch: 
     expect(page.get_by_text("3 rows")).to_be_visible()
     page.get_by_role("button", name="Download").click()
     with page.expect_download() as download:
-        page.get_by_role("menuitem", name="CSV").click()
+        page.get_by_role("menuitem", name=re.compile("^CSV for Excel")).click()
     assert download.value.suggested_filename == "result.csv"
+    assert download.value.path().read_text(encoding="utf-8-sig").splitlines()[0] == "plan;customers"
     page.get_by_role("button", name="Add to report").click()
     page.get_by_label("Title of the table").fill("By plan")
     add.click()

@@ -1,3 +1,4 @@
+from base64 import b64encode
 from re import Pattern
 
 from playwright.sync_api import Locator, Page, expect
@@ -66,4 +67,18 @@ def paste(page: Page, text: str) -> None:
           document.body.dispatchEvent(new ClipboardEvent("paste", paste));
         }""",
         text,
+    )
+
+
+def drop(target: Locator, name: str, content: bytes) -> None:
+    """Drags a file from the computer onto an element, and lets go of it there."""
+    target.evaluate(
+        """(element, [name, content]) => {
+          const bytes = Uint8Array.from(atob(content), sign => sign.charCodeAt(0));
+          const data = new DataTransfer();
+          data.items.add(new File([bytes], name));
+          for (const type of ["dragover", "drop"])
+            element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+        }""",
+        [name, b64encode(content).decode()],
     )

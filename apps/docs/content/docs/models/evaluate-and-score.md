@@ -291,7 +291,7 @@ To score a few rows that aren't in the project, you need no flow:
 
 You get the same file back with the [columns that a prediction adds](#score-rows). It needs a column for each feature, and other columns pass through. A file can have up to 20 MB and 100,000 rows, and neither the file nor the answer is kept.
 
-A CSV file can use commas, semicolons, or tabs. When a value doesn't fit the type that the model learned from, the message names it. To read Excel files, the project needs the package `fastexcel`.
+A CSV file can use commas, semicolons, or tabs, and also decimal commas or the encoding of Windows. The answer is written in the same way, in UTF-8. When a value doesn't fit the type that the model learned from, the message names it. To read Excel files, the project needs the package `fastexcel`.
 
 You need the `model:read` scope.
 

@@ -35,7 +35,7 @@ The example is a workbook with an export of orders, a sheet with the price of ea
 1. Start the Studio, and create an empty project. See the [quickstart](../quickstart.md).
 1. Drag `orders.xlsx` and `prices.xlsx` from your computer onto the canvas.
 
-    Each file becomes a dataset. To read another sheet than the first one, select the dataset and enter its name in the **Sheet** field.
+    Each file becomes a dataset. The Studio looks into it and finds the table, also below a title. To read another sheet than the first one, select the dataset and choose it in the **Sheet** field.
 
 1. Click the plus on the edge of `orders`, and choose **query**. Double-click the new transform to open the query builder.
 1. Add the op **Join** with `prices` and the column that both have, such as `product`. This is the lookup.
@@ -46,16 +46,24 @@ The example is a workbook with an export of orders, a sheet with the price of ea
 
 1. Click **Done**, click **Save**, and then click **Build**.
 
-Next month, go to **Settings** > **Connections**, and upload the new export under **Uploaded files** with the same file name. It replaces the old one, on every branch. Then click **Build** again.
+Next month, drag the new export onto the dataset `orders` on the canvas, and choose what it is for:
 
-If you drag the file onto the canvas instead, you get a second dataset.
+- **Replace orders.xlsx** puts it in the place of the old file. Every branch reads the new rows, and `prod` does with its next build.
+- **Read the new file on this branch** keeps the old file, and `prod` goes on with it until you [publish](../operate/publish.md).
+
+A message names the columns that are gone or new. Then click **Build** again.
+
+### Files with semicolons and decimal commas
+
+A CSV file from a German Excel or an older program often has semicolons, numbers such as `1.234,56`, dates such as `31.12.2026`, and an encoding of its own.
+The Studio sees that when you drop the file, and says what it has found. If something is wrong, [correct it in the form](../build/edit-flows.mdx#say-how-a-file-is-written).
 
 ## Let it run by itself
 
 - **Read the file from where it arrives**, instead of uploading it: a folder, a bucket, or a database. See [Connections](../manage/connections.md). If each month has a file of its own, [read them all as one dataset](../reference/file-formats.md#read-several-files).
 - **Check the data before you use it.** A [check](../build/checks.md) stops the build when a price is missing or an order is there twice. In a workbook, you often hear about that from the people who read it.
 - **Build on a schedule**, or when a new file arrives, with a [trigger](../operate/triggers.md).
-- **Give the result back as Excel.** Download it on the page of the dataset, or let the flow [write an `.xlsx` file](../reference/file-formats.md).
+- **Give the result back as Excel.** [Download it](../operate/datasets.mdx#download-a-dataset) on the page of the dataset, or let the flow [write an `.xlsx` file](../reference/file-formats.md).
 
 ## What works differently
 
