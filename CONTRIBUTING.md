@@ -28,6 +28,7 @@ The stack is behind [portless](https://portless.sh), so that several checkouts c
 | `config`                           | Settings of the server                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `apps/studio`                      | The Studio, in Feature-Sliced Design. What a person fills in and sends is a [TanStack Form](https://tanstack.com/form), with the hook, the fields and the checks from `src/shared/form`. Django serves it through [django-vite](https://github.com/MrBin99/django-vite): the built files in a release, and in development the ones of the Vite server, which the proxy puts at `/static/studio/`                                                                                       |
 | `apps/docs`                        | The website with the user documentation, built with [Fumadocs](https://www.fumadocs.dev) on TanStack Start. `apps/docs/README.md` says how to preview it, write a page, and take its screenshots                                                                                                                                                                                                                                                                                       |
+| `apps/desktop`                     | The app for the Mac: a window around the Studio of a server that a person names, built with [Electron](https://www.electronjs.org). See [The desktop app](#the-desktop-app)                                                                                                                                                                                                                                                                                                            |
 | `packages/api-client`              | The typed client of the HTTP API. `openapi.yaml` comes from Django, and `generated` from `openapi.yaml`. See [Apps and packages](#apps-and-packages)                                                                                                                                                                                                                                                                                                                                   |
 | `packages/ui`                      | The components of shadcn/ui in the style of [neobrutalism.dev](https://www.neobrutalism.dev), the colours, and the base of Tailwind CSS                                                                                                                                                                                                                                                                                                                                                |
 | `packages/config`                  | The settings of TypeScript, oxfmt, oxlint and Steiger that the apps and packages share                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -122,6 +123,21 @@ The TypeScript side is one [pnpm workspace](https://pnpm.io/workspaces) with one
 
 `turbo.json` lists the tasks and their order, and the scripts in the top `package.json` start them: `pnpm lint` runs the checks side by side. Turborepo keeps the result of a task and shows it again while the files of the package stay the same. A task that reads files elsewhere therefore needs them in its `inputs`, as `test` has the examples. The cache is in `.turbo`, and all worktrees of a clone share it. Nothing is sent to a remote cache.
 
+## The desktop app
+
+`apps/desktop` is a client and holds no part of the product itself. Somebody enters the address of a server, and the app opens the Studio that this server serves, so the two always fit together. It runs on Macs with Apple Silicon and has no release yet.
+
+| Command                | What it does                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `just desktop`         | Runs it from the checkout. Its list of servers is another one than that of the installed app       |
+| `just desktop-package` | Builds `apps/desktop/dist/package` with an app and a disk image, signed for this computer only     |
+
+- **`src/main`** is the process with access to the computer. `address.ts` reads what somebody types, `check.ts` asks the server who it is, `servers.ts` keeps the list, and `windows.ts` holds everything that a page may and may not do.
+- **The Studio is a web page there like in any browser.** It reaches neither Node.js nor files, and every link to another site opens in the browser. Keep it that way: whoever runs a server decides what its pages do.
+- **Each server has a session of its own,** with its cookies and its storage. Cookies do not know ports, so two servers on one computer would otherwise sign each other out.
+- **Without encryption, only this computer can be reached,** because the password and the session would cross the network readable for everybody.
+- **The window to choose a server** is in `src/renderer` and speaks the [languages](#languages) of the Studio. The menus are in English, like the entries that Electron brings.
+
 ## The engine
 
 The engine is what runs in the environment of a project: on a worker of the server, on a laptop and in CI. It compiles flows, plans builds, runs checks and writes snapshots. It has no folder of its own. Each of its modules is in the app of its topic:
@@ -159,6 +175,7 @@ The Studio and the server speak English, German, Spanish and Vietnamese. English
 | Catalog                                        | Holds                                                                                                                                  |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/studio/src/app/locales/de.po`               | The Studio, through [Lingui](https://lingui.dev). `en.po` beside it is generated and stays as it is                                    |
+| `apps/desktop/src/locales/de.po`                  | The window of the desktop app to choose a server, and its questions                                                                    |
 | `datenstrecke/locale/de/LC_MESSAGES/django.po` | The errors of the API, the scopes and the preset roles, through the translations of Django                                             |
 | `datenstrecke/locale/de/LC_MESSAGES/engine.po` | The descriptions of the fields in the engine, which are the hints in the forms. The engine itself knows no other language than English |
 
@@ -293,7 +310,7 @@ Dependabot opens a pull request each week for new versions of the actions. For t
 [release-please](https://github.com/googleapis/release-please) makes the releases from the commits on `main`:
 
 1. Merge pull requests as usual, with **Squash and merge** and a title that is a [conventional commit](https://www.conventionalcommits.org), such as `feat(server): Log what services do`. CI checks the title.
-2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml` and the `Chart.yaml` of the Helm chart.
+2. `.github/workflows/release.yaml` keeps a pull request open with the title `chore(main): release X.Y.Z`. It holds the changelog and the new version in `pyproject.toml`, `uv.lock`, `docker-compose.yml`, the `Chart.yaml` of the Helm chart and the `package.json` of the desktop app.
 3. To run the checks on it, click **Approve workflows to run**. GitHub asks for that because a workflow opened the pull request.
 4. Merge it. The workflow then tags `main` as `vX.Y.Z` and drafts the release with its changelog.
 5. Once the commit has passed and has its image, the same run publishes both. The image gets the tags `vX.Y.Z` and `latest`. The Python package goes to [PyPI](https://pypi.org/project/datenstrecke/) as `X.Y.Z`. The release gets `docker-compose.yml` and `docker-compose.local.yml` for people to download, and becomes public. Nothing is built again, so a release is what CI has tested.

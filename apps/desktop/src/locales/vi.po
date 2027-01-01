@@ -1,0 +1,96 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2027-01-01 17:38+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: vi\n"
+
+#: src/renderer/ProblemText.tsx
+msgid "{host} answers with an error. It may still be starting, so try again in a moment."
+msgstr "{host} trả lời bằng một lỗi. Có thể máy chủ vẫn đang khởi động, bạn hãy thử lại sau giây lát."
+
+#: src/renderer/ProblemText.tsx
+msgid "{host} leads to another address. Open it in your browser, and copy the address from there."
+msgstr "{host} dẫn đến một địa chỉ khác. Bạn hãy mở nó trong trình duyệt rồi sao chép địa chỉ từ đó."
+
+#: src/renderer/ConnectPage.tsx
+msgid "Address"
+msgstr "Địa chỉ"
+
+#: src/renderer/ServerList.tsx
+msgid "Close its window first"
+msgstr "Hãy đóng cửa sổ của nó trước"
+
+#: src/renderer/ConnectPage.tsx
+msgid "Connect"
+msgstr "Kết nối"
+
+#: src/renderer/ConnectPage.tsx
+msgid "Connect to a server"
+msgstr "Kết nối với máy chủ"
+
+#: src/renderer/ConnectPage.tsx
+msgid "Enter the address where you open datenstrecke in your browser."
+msgstr "Nhập địa chỉ mà bạn dùng để mở datenstrecke trong trình duyệt."
+
+#: src/renderer/ServerList.tsx
+msgid "Forget {host} and sign out"
+msgstr "Quên {host} và đăng xuất"
+
+#: src/main/windows.ts
+msgid "Leave"
+msgstr "Rời đi"
+
+#: src/main/windows.ts
+msgid "Leave without saving?"
+msgstr "Rời đi mà không lưu?"
+
+#: src/renderer/ProblemText.tsx
+msgid "Nobody answers at {host}. Check the address and whether you are connected to its network."
+msgstr "Không có phản hồi từ {host}. Hãy kiểm tra địa chỉ và xem bạn đã kết nối với mạng của máy chủ chưa."
+
+#: src/renderer/ProblemText.tsx
+msgid "Only a server on this computer can be opened without encryption. Use an address with https://."
+msgstr "Chỉ máy chủ trên máy tính này mới mở được mà không cần mã hóa. Hãy dùng địa chỉ có https://."
+
+#: src/renderer/ServerList.tsx
+msgid "Open"
+msgstr "Mở"
+
+#: src/renderer/ServerList.tsx
+msgid "Open {host}"
+msgstr "Mở {host}"
+
+#: src/main/windows.ts
+msgid "Sign in with your e-mail address and a password, or open datenstrecke in your browser."
+msgstr "Hãy đăng nhập bằng địa chỉ e-mail và mật khẩu, hoặc mở datenstrecke trong trình duyệt."
+
+#: src/main/windows.ts
+msgid "Stay"
+msgstr "Ở lại"
+
+#: src/renderer/ProblemText.tsx
+msgid "There is no datenstrecke at {host}."
+msgstr "Không có datenstrecke tại {host}."
+
+#: src/renderer/ProblemText.tsx
+msgid "This computer does not trust the certificate of {host}. Ask whoever runs the server."
+msgstr "Máy tính này không tin cậy chứng chỉ của {host}. Hãy hỏi người vận hành máy chủ."
+
+#: src/renderer/ProblemText.tsx
+msgid "This is not an address. One looks like datenstrecke.example.com."
+msgstr "Đây không phải là địa chỉ. Một địa chỉ có dạng datenstrecke.example.com."
+
+#: src/main/windows.ts
+msgid "This way to sign in does not work in the app yet"
+msgstr "Cách đăng nhập này chưa dùng được trong ứng dụng"
+
+#: src/main/windows.ts
+msgid "Your changes are lost."
+msgstr "Các thay đổi của bạn sẽ bị mất."
+
+#: src/renderer/ServerList.tsx
+msgid "Your servers"
+msgstr "Máy chủ của bạn"
