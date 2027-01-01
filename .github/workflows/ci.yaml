@@ -48,7 +48,7 @@ jobs:
       - run: just test-frontend
 
   # Each machine takes a quarter of the tests, by the times in .test_durations. A fifth one would bring nothing, because
-  # the example in test_bikeshare.py takes as long to build as a quarter. The machines with ARM are the faster ones.
+  # the example in test_bikeshare.py takes as long to build as a quarter. ARM took 15 seconds less for a part than x64.
   backend-test:
     strategy:
       fail-fast: false
@@ -57,11 +57,16 @@ jobs:
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 15
     steps:
+      # The image of Postgres downloads while the steps below install everything else.
+      - run: docker pull --quiet postgres:18 > /dev/null 2>&1 &
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
         with:
           install_args: just python uv
+      # Compile the libraries once, and not in each process of pytest and of the engine.
       - run: just sync-backend
+        env:
+          UV_COMPILE_BYTECODE: 1
       - run: just test-backend --splits "$PARTS" --group "$PART"
         env:
           PART: ${{ matrix.part }}
