@@ -32,5 +32,21 @@ export default defineConfig({
     sourcemap: true,
     rolldownOptions: { input: "src/app/main.tsx" },
   },
-  test: { include: ["src/**/*.test.{ts,tsx}"], setupFiles: ["src/app/test-setup.ts"] },
+  test: {
+    setupFiles: ["src/app/test-setup.ts"],
+    projects: [
+      // Nearly all of the time went into loading the same modules again for each file. Here a worker loads them once.
+      {
+        extends: true,
+        test: {
+          name: "shared",
+          isolate: false,
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: ["src/**/*.isolated.test.{ts,tsx}"],
+        },
+      },
+      // What mocks a module, or loads it in another language, needs modules of its own.
+      { extends: true, test: { name: "isolated", include: ["src/**/*.isolated.test.{ts,tsx}"] } },
+    ],
+  },
 });

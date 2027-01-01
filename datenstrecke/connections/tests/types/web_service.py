@@ -54,7 +54,8 @@ def serving() -> Generator[Service]:
         def log_message(self, *_: Any) -> None: ...
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    Thread(target=server.serve_forever, daemon=True).start()
+    # `shutdown` waits until the loop looks again, which it does only twice a second by default.
+    Thread(target=server.serve_forever, args=[0.01], daemon=True).start()
     found.url = f"http://127.0.0.1:{server.server_port}/v1"
     yield found
     server.shutdown()

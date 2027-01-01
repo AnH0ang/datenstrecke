@@ -40,7 +40,8 @@ class Inside(BaseHTTPRequestHandler):
 def inside():
     Inside.asked = []
     server = HTTPServer(("127.0.0.1", 0), Inside)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    # `shutdown` waits until the loop looks again, which it does only twice a second by default.
+    threading.Thread(target=server.serve_forever, args=[0.01], daemon=True).start()
     yield server.server_port
     server.shutdown()
 

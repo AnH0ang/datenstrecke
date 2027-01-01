@@ -35,7 +35,8 @@ class Mlflow(BaseHTTPRequestHandler):
 def mlflow(settings, monkeypatch):
     Mlflow.asked = []
     server = HTTPServer(("127.0.0.1", 0), Mlflow)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    # `shutdown` waits until the loop looks again, which it does only twice a second by default.
+    threading.Thread(target=server.serve_forever, args=[0.01], daemon=True).start()
     settings.MLFLOW_TRACKING_URI = f"http://127.0.0.1:{server.server_port}/mlflow"
     monkeypatch.setattr(gateway, "sandbox_active", lambda: True)
     yield Mlflow

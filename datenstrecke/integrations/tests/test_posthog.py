@@ -38,7 +38,8 @@ def sent(settings: Any) -> Iterator[Callable[[], list[dict[str, Any]]]]:
             pass
 
     with HTTPServer(("127.0.0.1", 0), Ingestion) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
+        # `shutdown` waits until the loop looks again, which it does only twice a second by default.
+        Thread(target=server.serve_forever, args=[0.01], daemon=True).start()
         settings.POSTHOG_TOKEN, settings.POSTHOG_HOST = "phc_test", f"http://127.0.0.1:{server.server_port}"
         posthog.client.cache_clear()
 
