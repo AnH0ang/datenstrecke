@@ -11,7 +11,8 @@ from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from datenstrecke.connections.types.base import BaseConnection, Entry
 from datenstrecke.connections.types.empty import EmptyAnswer
-from datenstrecke.connections.types.formats import Format, format_known, format_of
+from datenstrecke.connections.types.file_format import Format
+from datenstrecke.connections.types.formats import format_known, format_of
 from datenstrecke.connections.types.hiding import blanked
 from datenstrecke.connections.types.inside import leaves
 from datenstrecke.connections.types.pages import Page

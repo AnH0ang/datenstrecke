@@ -8,8 +8,9 @@ import logging
 
 import polars as pl
 
+from datenstrecke.connections.types.file_format import WholeFormat
 from datenstrecke.connections.types.files import BaseFileConnection
-from datenstrecke.connections.types.formats import WholeFormat, format_of
+from datenstrecke.connections.types.formats import format_of
 from datenstrecke.connections.types.place import Place
 from datenstrecke.connections.types.reading import FileCount, Reading
 from datenstrecke.core.exceptions import DefinitionError

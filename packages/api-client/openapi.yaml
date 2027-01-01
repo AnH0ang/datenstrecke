@@ -1963,6 +1963,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConnectionDeleteOutput'
           description: ''
+  /projects/{project}/connections/{name}/look:
+    get:
+      operationId: file_look
+      description: What the start of a CSV or Excel file says about how to read it,
+        with its first lines as they stand there.
+      parameters:
+      - in: query
+        name: env
+        schema:
+          type: string
+        description: Environment name
+        required: true
+      - in: query
+        name: kind
+        schema:
+          enum:
+          - parquet
+          - csv
+          - ndjson
+          - ipc
+          - delta
+          - iceberg
+          - lance
+          - lines
+          - json
+          - excel
+          - ods
+          - avro
+          - ''
+          type: string
+          default: ''
+        description: The format. Inferred from the file extension when omitted
+      - in: path
+        name: name
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: path
+        schema:
+          type: string
+          minLength: 1
+        description: A file of the connection. Of a pattern, the first one
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: sheet
+        schema:
+          type: string
+          default: ''
+        description: Of a workbook. Empty is the first one
+      tags:
+      - connections
+      security:
+      - token: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileLookOutput'
+          description: ''
   /projects/{project}/connections/{name}/request:
     post:
       operationId: request_try
@@ -3861,6 +3928,13 @@ paths:
       description: Download the current snapshot of a dataset, or an older one, as
         Parquet, CSV or Excel.
       parameters:
+      - in: query
+        name: decimal_comma
+        schema:
+          type: boolean
+          default: false
+        description: 'Of CSV: 1,5 in the place of 1.5, and semicolons, as Excel reads
+          it in German and most of Europe'
       - in: query
         name: env
         schema:
@@ -8697,6 +8771,56 @@ components:
       - hash
       - path
       - size
+    FileLookOutput:
+      type: object
+      properties:
+        options:
+          type: object
+          additionalProperties: {}
+          description: The options for a dataset that reads it
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/FileLookOutputLines'
+        header:
+          type: integer
+          description: The number of the line with the names of the columns
+        left:
+          type: string
+          description: The letter of the first column of the sheet
+        sheet:
+          type: string
+          description: The sheet that the lines are from
+        sheets:
+          type: array
+          items:
+            type: string
+        unsure:
+          type: array
+          items:
+            type: string
+          description: Columns whose numbers can be read in two ways, such as 1.234
+      required:
+      - header
+      - left
+      - lines
+      - options
+      - sheet
+      - sheets
+      - unsure
+    FileLookOutputLines:
+      type: object
+      properties:
+        number:
+          type: integer
+          description: Where it is in the file, from 1
+        cells:
+          type: array
+          items:
+            type: string
+      required:
+      - cells
+      - number
     FileMergeInputRequest:
       type: object
       properties:
@@ -14184,6 +14308,11 @@ components:
           - $ref: '#/components/schemas/FileEnum'
           default: parquet
           description: The type of the file
+        decimal_comma:
+          type: boolean
+          default: false
+          description: 'Of CSV: 1,5 in the place of 1.5, and semicolons, as Excel
+            reads it in German and most of Europe'
       required:
       - query
     QueryRunInputRequest:

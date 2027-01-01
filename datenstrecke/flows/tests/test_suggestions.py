@@ -59,6 +59,15 @@ def test_a_german_date() -> None:
     assert applied(found(values)[0], values)["x"].max() == date(2026, 12, 31)
 
 
+def test_a_german_number() -> None:
+    values = ["1.234,50", "-89,90", "12"] * 10
+    first = found(values)[0]
+    assert (first.title, first.reason) == ("Change to a number", "Every value is a number such as 1.234,56")
+    assert applied(first, values)["x"].to_list()[:3] == [1234.5, -89.9, 12.0]
+    # Without a comma, nobody knows whether 1.234 is a thousand.
+    assert found(["1.234", "2.500"] * 10)[0].op == {"cast": {"x": "Float64"}}
+
+
 def test_extreme_values_go_and_nulls_stay() -> None:
     values = [*range(38), 10**6, None]
     first = found(values)[0]

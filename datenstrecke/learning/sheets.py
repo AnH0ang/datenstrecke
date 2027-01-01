@@ -7,6 +7,8 @@ from typing import Any
 import polars as pl
 from polars.exceptions import PolarsError
 
+from datenstrecke.connections.types.formats import format_of
+from datenstrecke.connections.types.looks.csv_look import csv_look
 from datenstrecke.core.dtypes import type_parse
 from datenstrecke.core.exceptions import StepError
 from datenstrecke.learning.model import Model
@@ -28,19 +30,11 @@ def sheet_read(content: bytes, ending: str, model: Model) -> pl.DataFrame:
 
 
 def csv_read(content: bytes, texts: dict[str, Any]) -> pl.DataFrame:
-    return pl.read_csv(
-        content,
-        separator=separator_of(content),
-        schema_overrides=texts,
-        try_parse_dates=True,
-        infer_schema_length=10_000,
-    )
-
-
-def separator_of(content: bytes) -> str:
-    """Excel writes a semicolon where the comma belongs to the numbers."""
-    head = content.split(b"\n", 1)[0]
-    return max(",;\t", key=lambda sign: head.count(sign.encode()))
+    """Nobody is asked how the file is written, so that is what a look at it says."""
+    found = csv_look(content).options
+    options = {"try_parse_dates": True, "infer_schema_length": 10_000, **found}
+    options["schema_overrides"] = {**found.get("schema_overrides", {}), **texts}
+    return format_of("rows.csv").read(content, options).collect()
 
 
 def excel_read(content: bytes, texts: dict[str, Any]) -> pl.DataFrame:

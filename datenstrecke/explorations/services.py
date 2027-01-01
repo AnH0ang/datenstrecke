@@ -67,7 +67,7 @@ def request_try(*, project: Project, environment: str, connection: str, **values
 
 
 def query_export(
-    *, project: Project, environment: str, query: str, ending: str
+    *, project: Project, environment: str, query: str, ending: str, decimal_comma: bool = False
 ) -> tuple[dict[str, Any], Iterator[bytes]]:
     """All rows of a query as a file in pieces, with what is known about them."""
     store = store_open(project.folder)
@@ -75,7 +75,7 @@ def query_export(
     try:
         exploration = {"type": "export", "query": query}
         answer = task_run(project=project, environment=environment, task="explore", frame=path, exploration=exploration)
-        chunks = rows_export(store=store, path=path, name="result", ending=ending)
+        chunks = rows_export(store=store, path=path, name="result", ending=ending, decimal_comma=decimal_comma)
     except Exception:
         store.delete(path)
         raise

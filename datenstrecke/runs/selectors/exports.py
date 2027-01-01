@@ -26,6 +26,10 @@ SHEET_ROWS = 1_048_575
 """Rows that fit on a sheet of Excel below the header."""
 CELL_TEXT = 32_767
 """Characters that fit into a cell of Excel."""
+CELL_WIDTH = 60
+"""Characters of the widest column. Longer texts are cut off in the view, and not in the cell."""
+MEASURED = 1_000
+"""How many rows say how wide the columns are."""
 TIMES: dict[type[pl.DataType], str] = {
     pl.Date: "yyyy-mm-dd",
     pl.Datetime: "yyyy-mm-dd hh:mm:ss",
@@ -35,7 +39,7 @@ TIMES: dict[type[pl.DataType], str] = {
 
 
 def snapshot_export(
-    *, project: Project, environment: str, node: str, ending: str, fingerprint: str = ""
+    *, project: Project, environment: str, node: str, ending: str, fingerprint: str = "", decimal_comma: bool = False
 ) -> Iterator[bytes]:
     """The current snapshot, or an older one, in pieces, so that its size does not matter."""
     if fingerprint:
@@ -49,15 +53,17 @@ def snapshot_export(
             values={"node": node, "environment": environment},
         )
     store, manifest = store_open(project.folder), Manifest.model_validate(snapshot.manifest)
-    return rows_export(store=store, path=store.rows_path(manifest), name=node, ending=ending)
+    return rows_export(
+        store=store, path=store.rows_path(manifest), name=node, ending=ending, decimal_comma=decimal_comma
+    )
 
 
-def rows_export(*, store: Store, path: str, name: str, ending: str) -> Iterator[bytes]:
-    """A Parquet file of the store in pieces, as another kind of file."""
+def rows_export(*, store: Store, path: str, name: str, ending: str, decimal_comma: bool = False) -> Iterator[bytes]:
+    """A Parquet file of the store in pieces, as another kind of file. `decimal_comma` is only for CSV."""
     # These are generators, so an error has to come before the answer has started.
     rows = pl.scan_parquet(store.location(path))
     if ending == "csv":
-        return csv_chunks(flat(rows))
+        return csv_chunks(flat(rows), decimal_comma=decimal_comma)
     if ending == "xlsx":
         total = rows.select(pl.len()).collect().item()
         if total > SHEET_ROWS:
@@ -89,10 +95,15 @@ def file_chunks(file: Any) -> Iterator[bytes]:
             yield chunk
 
 
-def csv_chunks(frame: pl.LazyFrame) -> Iterator[bytes]:
-    yield pl.DataFrame(schema=frame.collect_schema()).write_csv().encode()
+def csv_chunks(frame: pl.LazyFrame, *, decimal_comma: bool = False) -> Iterator[bytes]:
+    """With `decimal_comma`, as Excel reads it where people write 1,5: it also wants a semicolon between the values, a
+    mark for UTF-8, and a time without a `T`."""
+    options: dict[str, Any] = {}
+    if decimal_comma:
+        options = {"separator": ";", "decimal_comma": True, "datetime_format": "%Y-%m-%d %H:%M:%S"}
+    yield pl.DataFrame(schema=frame.collect_schema()).write_csv(include_bom=decimal_comma, **options).encode()
     for batch in frame.collect_batches(chunk_size=BATCH, maintain_order=True):
-        yield batch.write_csv(include_header=False).encode()
+        yield batch.write_csv(include_header=False, **options).encode()
 
 
 def xlsx_chunks(*, frame: pl.LazyFrame, name: str) -> Iterator[bytes]:
@@ -116,13 +127,20 @@ def xlsx_chunks(*, frame: pl.LazyFrame, name: str) -> Iterator[bytes]:
         shown = {kind: book.add_format({"num_format": text}) for kind, text in TIMES.items()}
         formats = [shown.get(dtype.base_type()) for dtype in schema.dtypes()]
         texts = [pl.col(name).str.head(CELL_TEXT) for name, dtype in schema.items() if dtype == pl.String]
-        line = 0
+        # The button of the filter takes some room beside the name.
+        widths, line = [len(name) + 3 for name in schema.names()], 0
         for batch in frame.with_columns(texts).collect_batches(chunk_size=BATCH, maintain_order=True):
             for values in batch.iter_rows():
                 line += 1
                 for column, value in enumerate(values):
                     if value is not None:
                         sheet.write(line, column, value, formats[column])
+                        if line <= MEASURED:
+                            widths[column] = max(widths[column], len(str(value)) + 1)
+        for column, width in enumerate(widths):
+            sheet.set_column(column, column, min(width, CELL_WIDTH))
+        if widths:
+            sheet.autofilter(0, 0, line, len(widths) - 1)
         book.close()
         file.seek(0)
         yield from file_chunks(file)

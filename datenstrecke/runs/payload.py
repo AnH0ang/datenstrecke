@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from datenstrecke.connections.types.place import Place
 from datenstrecke.connections.types.shared import SharedSnapshot
 from datenstrecke.explorations.types import BaseExploration
 from datenstrecke.explorations.types.choice import Choice
@@ -47,6 +48,7 @@ class Payload(BaseModel):
         "explore",
         "ask",
         "browse",
+        "look",
         "test",
         "watch",
         "session",
@@ -86,6 +88,8 @@ class Payload(BaseModel):
     """Items of a report that are not saved yet, as they would stand in its file."""
     connection: str = ""
     prefix: str = ""
+    place: Place | None = None
+    """Where the file is that is looked at."""
     trigger: str = ""
     """The trigger whose data is looked at."""
     result: str

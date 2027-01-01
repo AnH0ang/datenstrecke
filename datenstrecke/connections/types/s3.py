@@ -2,8 +2,8 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
+from datenstrecke.connections.types.file_format import Storage
 from datenstrecke.connections.types.files import BaseFileConnection, given
-from datenstrecke.connections.types.formats import Storage
 
 
 class S3(BaseFileConnection):

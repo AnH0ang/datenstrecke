@@ -273,6 +273,7 @@ def test_a_file_is_scored(watched: Folder) -> None:
     rows.with_columns(pl.col("spend").cast(pl.Int64)).write_excel(sheet)
     found = [
         score(watched, rows.write_csv(separator=";").encode(), "csv"),
+        score(watched, rows.write_csv(separator=";", decimal_comma=True).encode("cp1252"), "csv"),
         score(watched, sheet.getvalue(), "xlsx"),
         score(watched, parquet.getvalue(), "parquet"),
     ]

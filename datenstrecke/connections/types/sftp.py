@@ -7,7 +7,7 @@ from pydantic import Field
 
 from datenstrecke.connections.types.fetched import BaseFetchedConnection
 from datenstrecke.connections.types.fields import Multiline
-from datenstrecke.connections.types.formats import Format, Options, Storage
+from datenstrecke.connections.types.file_format import Format, Options, Storage
 from datenstrecke.connections.types.ssh import SshServer
 from datenstrecke.core.exceptions import DefinitionError
 

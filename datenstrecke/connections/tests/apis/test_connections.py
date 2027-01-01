@@ -26,6 +26,32 @@ def test_the_files_of_a_connection_can_be_browsed(shop, owner, client_of, inline
     assert unknown.json()["errors"][0]["code"] == "unknown_ref"
 
 
+def test_a_look_at_a_file_says_how_to_read_it(shop, owner, client_of, inline):
+    client = client_of(owner)
+    uploads = shop.data_folder / "uploads"
+    uploads.mkdir(parents=True, exist_ok=True)
+    (uploads / "sales.csv").write_bytes("Käufer;Umsatz\nMüller;1.234,50\n".encode("cp1252"))
+
+    def look(**query):
+        address = reverse("api:connections:file-look", args=["shop", "project"], query={"env": "work", **query})
+        return client.get(address)
+
+    found = look(path="sales.csv").json()
+    assert found["options"] == {"separator": ";", "encoding": "cp1252", "decimal_comma": True, "thousands": "."}
+    assert found["lines"][1] == {"number": 2, "cells": ["Müller", "1.234,50"]}
+    assert (found["header"], found["sheets"], found["unsure"]) == (1, [], [])
+    assert look(path="none.csv").json()["errors"][0]["detail"] == "No file at none.csv"
+    assert look(path="sales.csv", kind="pdf").status_code == 400
+
+
+def test_only_who_writes_flows_may_look_at_any_file(shop, client_of):
+    user = UserFactory()
+    BindingFactory(user=user, role_name="operator", project=shop)
+    address = reverse("api:connections:file-look", args=["shop", "project"])
+    answer = client_of(user).get(address, {"env": "prod", "path": "sales.csv"})
+    assert answer.status_code == 403
+
+
 def test_a_channel_is_set_and_deleted(shop, owner, client_of):
     client, address = client_of(owner), reverse("api:connections:channel-set", args=["shop", "team"])
     body = {"kind": "email", "target": "team@example.com"}
