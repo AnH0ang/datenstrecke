@@ -57,5 +57,6 @@ def test_every_operation_declares_who_may_call_it():
         "CheckSchemaGetApi", "ReportSchemaGetApi", "TriggerWebhookCallApi", "CatalogSearchApi", "RunOwnListApi",
         "InvitationGetApi", "InvitationAcceptApi", "PasswordChangeApi", "PasswordForgetApi", "PasswordResetApi",
         "SessionConfirmApi", "SecondFactorGetApi", "SecondFactorBeginApi", "SecondFactorConfirmApi",
-        "SecondFactorRemoveApi", "SignUpBeginApi", "SignUpGetApi", "UsageAnswerApi",
+        "SecondFactorRemoveApi", "SignUpBeginApi", "SignUpGetApi", "UsageAnswerApi", "SessionHandOverApi",
+        "SessionRedeemApi",
     }  # fmt: skip

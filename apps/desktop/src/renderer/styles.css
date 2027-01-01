@@ -1,0 +1,12 @@
+@import "@datenstrecke/ui/styles.css";
+@import "@fontsource-variable/dm-sans";
+
+:root {
+  --sans: "DM Sans Variable";
+  --mono: "SF Mono";
+}
+
+/* DM Sans has no Vietnamese letters, and the browser would take each of them out of another font. */
+:root:lang(vi) {
+  --sans: system-ui;
+}

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 08:58+0000\n"
+"POT-Creation-Date: 2027-01-01 16:52+0000\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -303,6 +303,7 @@ msgid "A token cannot change the password"
 msgstr "Token không thể đổi mật khẩu"
 
 #: datenstrecke/authentication/apis/second_factors.py
+#: datenstrecke/authentication/apis/session.py
 msgid "A token cannot change how you sign in"
 msgstr "Token không thể thay đổi cách bạn đăng nhập"
 
@@ -444,6 +445,10 @@ msgstr "Hãy tắt yếu tố của chính bạn ở trang Tài khoản, bằng 
 #: datenstrecke/authentication/services/second_factors.py
 msgid "This took too long. Start again with your password"
 msgstr "Thao tác mất quá nhiều thời gian. Hãy bắt đầu lại bằng mật khẩu"
+
+#: datenstrecke/authentication/services/sign_in_codes.py
+msgid "This sign-in does not work any more. Start again in the app"
+msgstr "Lần đăng nhập này không còn dùng được nữa. Hãy bắt đầu lại trong ứng dụng"
 
 #: datenstrecke/authentication/services/sign_ups.py
 msgid "Nobody can sign up here. Ask an administrator for an invitation"

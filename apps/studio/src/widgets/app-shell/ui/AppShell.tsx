@@ -41,6 +41,7 @@ import {
   SidebarTrigger,
 } from "@datenstrecke/ui/components/sidebar";
 
+import { useDesktopCommands, useDesktopInbox } from "../model/desktop";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { ACTIONS_ID } from "./HeaderActions";
 import { PATH_ID, PathArrow } from "./HeaderPath";
@@ -114,7 +115,12 @@ const inboxWaiting = (inbox: InboxListOutput | undefined) =>
 function Navigation({ groups, project }: { groups: Group[]; project: string }) {
   const { pathname } = useLocation();
   const allowed = useInstanceAllowed();
-  const { data: inbox } = useQuery({ ...inboxListOptions(), refetchInterval: 30_000 });
+  const { data: inbox } = useQuery({
+    ...inboxListOptions(),
+    refetchInterval: 30_000,
+    // The number in the Dock also counts while the window is hidden.
+    refetchIntervalInBackground: Boolean(window.desktop),
+  });
   const waiting = inboxWaiting(inbox);
   return groups.map((group, index) => (
     <SidebarGroup key={group.title ?? index}>
@@ -173,6 +179,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = canvas ? editor : pages;
   const settings = project !== "" && pathname.startsWith(`/projects/${project}/settings`);
   const { data: inbox } = useQuery(inboxListOptions());
+  useDesktopCommands(() => setOpen(!open));
+  useDesktopInbox(inbox && inboxWaiting(inbox));
   const page = [...(settings ? SETTINGS : project ? PROJECT : INSTANCE), ...PERSONAL]
     .flatMap((group) => group.entries)
     .find((entry) => matches(entry, pathname, project));
@@ -180,30 +188,36 @@ export function AppShell({ children }: { children: ReactNode }) {
     <SidebarProvider
       open={open}
       onOpenChange={setOpen}
-      className={cn("h-svh print:block print:h-auto", full && "*:data-[slot=sidebar]:hidden!")}
+      className={cn(
+        "mt-(--title-bar) h-[calc(100svh-var(--title-bar))] min-h-0 print:block print:h-auto",
+        full && "*:data-[slot=sidebar]:hidden!",
+      )}
     >
       <NavigationCommands project={project} />
       <UnsavedFlow />
-      <Sidebar collapsible="icon" className="print:hidden">
+      <Sidebar collapsible="icon" className="top-(--title-bar) h-[calc(100svh-var(--title-bar))] print:hidden">
         <SidebarHeader>
           <SidebarMenu className="gap-2">
             <SidebarMenuItem>
               <ProjectSwitch project={project} />
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                variant="outline"
-                tooltip={t`Find`}
-                className="text-muted-foreground"
-                onClick={() => useCommandRegistry.getState().setOpen(true)}
-              >
-                <SearchIcon />
-                <span className="flex-1">
-                  <Trans>Find…</Trans>
-                </span>
-                <Kbd className="group-data-[collapsible=icon]:hidden">⌘K</Kbd>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {/* The bar of the desktop app has it already. */}
+            {!window.desktop?.titleBar && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  variant="outline"
+                  tooltip={t`Find`}
+                  className="text-muted-foreground"
+                  onClick={() => useCommandRegistry.getState().setOpen(true)}
+                >
+                  <SearchIcon />
+                  <span className="flex-1">
+                    <Trans>Find…</Trans>
+                  </span>
+                  <Kbd className="group-data-[collapsible=icon]:hidden">⌘K</Kbd>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>

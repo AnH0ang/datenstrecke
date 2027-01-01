@@ -123,6 +123,7 @@ gen-api-client: gen-api-schema
 [group('gen')]
 gen-messages:
     pnpm --dir apps/studio messages
+    pnpm --dir apps/desktop messages
     DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py makemessages --locale de --locale es --locale vi --no-wrap --add-location file --ignore node_modules --ignore apps --ignore '*/tests/*'
     DATABASE_URL= DJANGO_DEBUG=on uv run --no-sync python manage.py compilemessages --locale de --locale es --locale vi --ignore .venv --ignore node_modules --ignore apps
 
@@ -203,10 +204,30 @@ e2e *args:
     {{ e2e-compose }} up --build --wait
     uv run --no-sync pytest e2e/studio "$@"
 
+# Run the e2e tests of the desktop app, against the same stack. They open its windows on this computer
+[group('e2e')]
+e2e-desktop *args:
+    {{ e2e-compose }} up --build --wait
+    pnpm --dir apps/desktop build
+    uv run --no-sync pytest e2e/desktop "$@"
+
 # Remove the e2e stack and its volumes
 [group('e2e')]
 e2e-down:
     {{ e2e-compose }} down --volumes
+
+# --- desktop ------------------------------------------------------------
+
+# Run the desktop app from the checkout, with live reload of its own pages
+[group('desktop')]
+desktop *args:
+    pnpm --dir apps/desktop dev "$@"
+
+# Build the desktop app for this Mac to apps/desktop/dist/package
+[group('desktop')]
+desktop-package:
+    pnpm --dir apps/desktop build
+    pnpm --dir apps/desktop run package
 
 # --- docs ---------------------------------------------------------------
 

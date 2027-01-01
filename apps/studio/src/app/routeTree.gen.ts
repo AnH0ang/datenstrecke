@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as AppRouteImport } from "./routes/_app";
+import { Route as DesktopSignInRouteImport } from "./routes/desktop-sign-in";
 import { Route as ForgotPasswordRouteImport } from "./routes/forgot-password";
 import { Route as InvitationRouteImport } from "./routes/invitation";
 import { Route as NewPasswordRouteImport } from "./routes/new-password";
@@ -58,6 +59,11 @@ import { Route as AppProjectsProjectSettingsPythonRouteImport } from "./routes/_
 
 const AppRoute = AppRouteImport.update({
   id: "/_app",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const DesktopSignInRoute = DesktopSignInRouteImport.update({
+  id: "/desktop-sign-in",
+  path: "/desktop-sign-in",
   getParentRoute: () => rootRouteImport,
 } as any);
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -313,6 +319,7 @@ const AppProjectsProjectSettingsPythonRoute =
 
 export interface FileRoutesByFullPath {
   "/": typeof AppIndexRoute;
+  "/desktop-sign-in": typeof DesktopSignInRoute;
   "/forgot-password": typeof ForgotPasswordRoute;
   "/invitation": typeof InvitationRoute;
   "/new-password": typeof NewPasswordRoute;
@@ -359,6 +366,7 @@ export interface FileRoutesByFullPath {
   "/projects/$project/runs/": typeof AppProjectsProjectRunsIndexRoute;
 }
 export interface FileRoutesByTo {
+  "/desktop-sign-in": typeof DesktopSignInRoute;
   "/forgot-password": typeof ForgotPasswordRoute;
   "/invitation": typeof InvitationRoute;
   "/new-password": typeof NewPasswordRoute;
@@ -407,6 +415,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_app": typeof AppRouteWithChildren;
+  "/desktop-sign-in": typeof DesktopSignInRoute;
   "/forgot-password": typeof ForgotPasswordRoute;
   "/invitation": typeof InvitationRoute;
   "/new-password": typeof NewPasswordRoute;
@@ -457,6 +466,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | "/"
+    | "/desktop-sign-in"
     | "/forgot-password"
     | "/invitation"
     | "/new-password"
@@ -503,6 +513,7 @@ export interface FileRouteTypes {
     | "/projects/$project/runs/";
   fileRoutesByTo: FileRoutesByTo;
   to:
+    | "/desktop-sign-in"
     | "/forgot-password"
     | "/invitation"
     | "/new-password"
@@ -550,6 +561,7 @@ export interface FileRouteTypes {
   id:
     | "__root__"
     | "/_app"
+    | "/desktop-sign-in"
     | "/forgot-password"
     | "/invitation"
     | "/new-password"
@@ -599,6 +611,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren;
+  DesktopSignInRoute: typeof DesktopSignInRoute;
   ForgotPasswordRoute: typeof ForgotPasswordRoute;
   InvitationRoute: typeof InvitationRoute;
   NewPasswordRoute: typeof NewPasswordRoute;
@@ -614,6 +627,13 @@ declare module "@tanstack/react-router" {
       path: "";
       fullPath: "/";
       preLoaderRoute: typeof AppRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/desktop-sign-in": {
+      id: "/desktop-sign-in";
+      path: "/desktop-sign-in";
+      fullPath: "/desktop-sign-in";
+      preLoaderRoute: typeof DesktopSignInRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/forgot-password": {
@@ -1039,6 +1059,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  DesktopSignInRoute: DesktopSignInRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   InvitationRoute: InvitationRoute,
   NewPasswordRoute: NewPasswordRoute,

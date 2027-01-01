@@ -1033,6 +1033,10 @@ msgstr "Đã dựng {built, plural, other {# bước}}, dùng lại {reused}"
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, other {# cột}}"
 
+#: src/widgets/app-shell/model/desktop.ts
+msgid "{count, plural, one {# thing waits for you} other {# things wait for you}}"
+msgstr "{count, plural, other {# mục đang chờ bạn}}"
+
 #: src/widgets/assistant/ui/CheckDrafts.tsx
 msgid "{count, plural, one {Add # check} other {Add # checks}}"
 msgstr "{count, plural, other {Thêm # kiểm tra}}"
@@ -3318,6 +3322,7 @@ msgid "Axis"
 msgstr "Trục"
 
 #: src/features/guide/ui/GuideHint.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Back"
 msgstr "Quay lại"
 
@@ -6772,6 +6777,7 @@ msgid "Find what is stale"
 msgstr "Tìm những gì đã cũ"
 
 #: src/widgets/app-shell/ui/AppShell.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Find…"
 msgstr "Tìm…"
 
@@ -6965,6 +6971,10 @@ msgstr "Theo dõi những gì đã chạy"
 msgid "Follows the rules in {0}"
 msgstr "Tuân theo các quy tắc trong {0}"
 
+#: src/pages/sign-in/ui/BrowserButton.tsx
+msgid "For {names}"
+msgstr "Dành cho {names}"
+
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
 msgid "For a gateway that wants more than the key, one per line, such as X-Team: data."
 msgstr "Cho cổng trung gian cần nhiều hơn khóa, mỗi dòng một header, chẳng hạn X-Team: data."
@@ -7076,6 +7086,10 @@ msgstr "Định dạng cho các giá trị còn lại:"
 #: src/widgets/node-form/ui/DateFormats.tsx
 msgid "Formats that fit the values:"
 msgstr "Định dạng khớp với các giá trị:"
+
+#: src/widgets/app-shell/ui/TitleBar.tsx
+msgid "Forward"
+msgstr "Tiến"
 
 #: src/widgets/evaluation-report/ui/ThresholdPanel.tsx
 #: src/widgets/node-form/ui/ProfitField.tsx
@@ -7282,6 +7296,14 @@ msgstr "Cho trước"
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "Go on"
 msgstr "Tiếp tục"
+
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Go on in the app. You can close this page."
+msgstr "Hãy tiếp tục trong ứng dụng. Bạn có thể đóng trang này."
+
+#: src/pages/sign-in/ui/BrowserButton.tsx
+msgid "Go on in your browser. It leads back here."
+msgstr "Hãy tiếp tục trong trình duyệt. Nó sẽ đưa bạn trở lại đây."
 
 #: src/pages/project-list/ui/Welcome.tsx
 msgid "Go on with a project that already exists. It stays in sync with GitHub, GitLab or any other git host."
@@ -7828,6 +7850,7 @@ msgid "In use: {0}"
 msgstr "Đang dùng: {0}"
 
 #: src/pages/inbox/ui/InboxPage.tsx
+#: src/widgets/app-shell/model/desktop.ts
 #: src/widgets/app-shell/ui/AppShell.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Inbox"
@@ -11343,6 +11366,10 @@ msgstr "Mở một lượt để xem mỗi bước mất bao lâu, in ra gì và
 msgid "Open run"
 msgstr "Mở lượt chạy"
 
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Open the app"
+msgstr "Mở ứng dụng"
+
 #: src/pages/inbox/ui/InboxPage.tsx
 msgid "Open the branch"
 msgstr "Mở nhánh"
@@ -13920,6 +13947,14 @@ msgstr "Thanh bên"
 msgid "Sign in"
 msgstr "Đăng nhập"
 
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Sign in to the app"
+msgstr "Đăng nhập vào ứng dụng"
+
+#: src/pages/sign-in/ui/BrowserButton.tsx
+msgid "Sign in with your browser"
+msgstr "Đăng nhập bằng trình duyệt"
+
 #: src/widgets/app-shell/ui/UserMenu.tsx
 msgid "Sign out"
 msgstr "Đăng xuất"
@@ -14557,6 +14592,10 @@ msgstr "hoán đổi hàng và cột nên không theo dõi được"
 msgid "Switch branch"
 msgstr "Chuyển nhánh"
 
+#: src/widgets/app-shell/ui/TitleBar.tsx
+msgid "Switch server"
+msgstr "Đổi máy chủ"
+
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Switch to a branch to add one, then publish it."
 msgstr "Chuyển sang một nhánh để thêm, rồi xuất bản nhánh đó."
@@ -14860,6 +14899,10 @@ msgstr "Phản hồi trống"
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
 msgid "The API of Anthropic, for Claude."
 msgstr "API của Anthropic, dành cho Claude."
+
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "The app on this computer gets the account {account}."
+msgstr "Ứng dụng trên máy tính này sẽ nhận tài khoản {account}."
 
 #: src/pages/flow-editor/ui/Inspector.tsx
 msgid "The assistant can choose checks that fit the rows, and say what each is for."
@@ -16069,6 +16112,10 @@ msgstr "Đây là trang duy nhất"
 msgid "This link is not complete. Copy all of it from the message."
 msgstr "Liên kết này không đầy đủ. Hãy sao chép toàn bộ liên kết từ thư."
 
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "This link is not complete. Start again in the app."
+msgstr "Liên kết này không đầy đủ. Hãy bắt đầu lại trong ứng dụng."
+
 #: src/widgets/assistant/ui/TestDrafts.tsx
 msgid "This model can see rows of your data, so check that none of them stand here."
 msgstr "Mô hình này xem được các hàng dữ liệu của bạn, nên hãy kiểm tra để không có hàng thật nào ở đây."
@@ -16873,6 +16920,10 @@ msgstr "Dùng tệp"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Use a function of the project instead"
 msgstr "Dùng một hàm của dự án"
+
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Use another account"
+msgstr "Dùng tài khoản khác"
 
 #: src/pages/sign-in/ui/LinkSent.tsx
 msgid "Use another address"

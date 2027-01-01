@@ -1,0 +1,5 @@
+{
+  "extends": "@datenstrecke/config/tsconfig.json",
+  "compilerOptions": { "types": ["vite/client", "node"] },
+  "include": ["src", "*.config.ts"]
+}

@@ -1033,6 +1033,10 @@ msgstr "{built, plural, one {# paso construido} other {# pasos construidos}}, re
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, one {# columna} other {# columnas}}"
 
+#: src/widgets/app-shell/model/desktop.ts
+msgid "{count, plural, one {# thing waits for you} other {# things wait for you}}"
+msgstr "{count, plural, one {# cosa te espera} other {# cosas te esperan}}"
+
 #: src/widgets/assistant/ui/CheckDrafts.tsx
 msgid "{count, plural, one {Add # check} other {Add # checks}}"
 msgstr "{count, plural, one {Añadir # comprobación} other {Añadir # comprobaciones}}"
@@ -3318,6 +3322,7 @@ msgid "Axis"
 msgstr "Eje"
 
 #: src/features/guide/ui/GuideHint.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Back"
 msgstr "Atrás"
 
@@ -6772,6 +6777,7 @@ msgid "Find what is stale"
 msgstr "Buscar lo desactualizado"
 
 #: src/widgets/app-shell/ui/AppShell.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Find…"
 msgstr "Buscar…"
 
@@ -6965,6 +6971,10 @@ msgstr "Seguir lo que se ha ejecutado"
 msgid "Follows the rules in {0}"
 msgstr "Sigue las reglas de {0}"
 
+#: src/pages/sign-in/ui/BrowserButton.tsx
+msgid "For {names}"
+msgstr "Para {names}"
+
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
 msgid "For a gateway that wants more than the key, one per line, such as X-Team: data."
 msgstr "Para una puerta de enlace que pide más que la clave, una por línea, por ejemplo X-Team: data."
@@ -7076,6 +7086,10 @@ msgstr "Formatos para los valores que quedan:"
 #: src/widgets/node-form/ui/DateFormats.tsx
 msgid "Formats that fit the values:"
 msgstr "Formatos que encajan con los valores:"
+
+#: src/widgets/app-shell/ui/TitleBar.tsx
+msgid "Forward"
+msgstr "Adelante"
 
 #: src/widgets/evaluation-report/ui/ThresholdPanel.tsx
 #: src/widgets/node-form/ui/ProfitField.tsx
@@ -7282,6 +7296,14 @@ msgstr "Dado"
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "Go on"
 msgstr "Continuar"
+
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Go on in the app. You can close this page."
+msgstr "Continúa en la aplicación. Puedes cerrar esta página."
+
+#: src/pages/sign-in/ui/BrowserButton.tsx
+msgid "Go on in your browser. It leads back here."
+msgstr "Continúa en tu navegador. Te traerá de vuelta aquí."
 
 #: src/pages/project-list/ui/Welcome.tsx
 msgid "Go on with a project that already exists. It stays in sync with GitHub, GitLab or any other git host."
@@ -7828,6 +7850,7 @@ msgid "In use: {0}"
 msgstr "En uso: {0}"
 
 #: src/pages/inbox/ui/InboxPage.tsx
+#: src/widgets/app-shell/model/desktop.ts
 #: src/widgets/app-shell/ui/AppShell.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Inbox"
@@ -11343,6 +11366,10 @@ msgstr "Abre una para ver cuánto tardó cada paso, qué imprimió y por qué fa
 msgid "Open run"
 msgstr "Abrir la ejecución"
 
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Open the app"
+msgstr "Abrir la aplicación"
+
 #: src/pages/inbox/ui/InboxPage.tsx
 msgid "Open the branch"
 msgstr "Abrir la rama"
@@ -13920,6 +13947,14 @@ msgstr "Barra lateral"
 msgid "Sign in"
 msgstr "Iniciar sesión"
 
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Sign in to the app"
+msgstr "Iniciar sesión en la aplicación"
+
+#: src/pages/sign-in/ui/BrowserButton.tsx
+msgid "Sign in with your browser"
+msgstr "Iniciar sesión con tu navegador"
+
 #: src/widgets/app-shell/ui/UserMenu.tsx
 msgid "Sign out"
 msgstr "Cerrar sesión"
@@ -14557,6 +14592,10 @@ msgstr "intercambia filas y columnas, y eso no se sigue"
 msgid "Switch branch"
 msgstr "Cambiar de rama"
 
+#: src/widgets/app-shell/ui/TitleBar.tsx
+msgid "Switch server"
+msgstr "Cambiar de servidor"
+
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "Switch to a branch to add one, then publish it."
 msgstr "Cambia a una rama para añadir uno y después publícala."
@@ -14860,6 +14899,10 @@ msgstr "La respuesta está vacía"
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
 msgid "The API of Anthropic, for Claude."
 msgstr "La API de Anthropic, para Claude."
+
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "The app on this computer gets the account {account}."
+msgstr "La aplicación de este ordenador recibe la cuenta {account}."
 
 #: src/pages/flow-editor/ui/Inspector.tsx
 msgid "The assistant can choose checks that fit the rows, and say what each is for."
@@ -16069,6 +16112,10 @@ msgstr "Esta es la única página"
 msgid "This link is not complete. Copy all of it from the message."
 msgstr "Este enlace no está completo. Cópialo entero del mensaje."
 
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "This link is not complete. Start again in the app."
+msgstr "Este enlace no está completo. Empieza de nuevo en la aplicación."
+
 #: src/widgets/assistant/ui/TestDrafts.tsx
 msgid "This model can see rows of your data, so check that none of them stand here."
 msgstr "Este modelo puede ver filas de tus datos, así que comprueba que aquí no aparezca ninguna."
@@ -16873,6 +16920,10 @@ msgstr "Usar un archivo"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "Use a function of the project instead"
 msgstr "Usar una función del proyecto"
+
+#: src/pages/sign-in/ui/DesktopSignInPage.tsx
+msgid "Use another account"
+msgstr "Usar otra cuenta"
 
 #: src/pages/sign-in/ui/LinkSent.tsx
 msgid "Use another address"
