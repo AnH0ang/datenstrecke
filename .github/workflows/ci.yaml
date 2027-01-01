@@ -26,6 +26,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Compile the libraries once, and not in each of the five processes of pytest.
+      UV_COMPILE_BYTECODE: 1
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
