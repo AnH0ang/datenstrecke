@@ -1,6 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   BoxSelectIcon,
@@ -36,7 +35,7 @@ import {
   WorkflowIcon,
   XIcon,
 } from "lucide-react";
-import { type DragEvent, Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useEnvironment } from "@/entities/environment";
@@ -45,7 +44,7 @@ import { RunBadge } from "@/entities/run";
 import { BranchCreate } from "@/features/branch-switch";
 import { BuildDialog, type BuildRequest } from "@/features/build-start";
 import { useHandover } from "@/features/run-explain";
-import { errorCode, errorText, uploadCreateMutation, uploadListQueryKey } from "@/shared/api";
+import { errorCode, errorText } from "@/shared/api";
 import { NameDialog } from "@/shared/form";
 import { ActionButton, Confirm, EmptyState, ErrorState, IconButton, Page, StatusBadge } from "@/shared/kit";
 import { type Command, useCommands } from "@/shared/lib/commands";
@@ -79,10 +78,12 @@ import { type Filter, filtersRead, type Wanted } from "../model/find";
 import { type Fold, foldOf, foldsRead, foldsReveal } from "../model/folds";
 import { useRenames } from "../model/renames";
 import { useFlowSearch } from "../model/search";
+import { DATA_FILES, useFileDrops } from "../model/use-file-drops";
 import { useFind } from "../model/use-find";
 import { AddPicker } from "./AddPicker";
 import { CanvasTop } from "./CanvasTop";
 import { documentOf } from "./FlowDocument";
+import { FileDropDialog } from "./FileDropDialog";
 import { FindBar } from "./FindBar";
 import { FlowPicker } from "./FlowPicker";
 import { Inspector } from "./Inspector";
@@ -116,8 +117,6 @@ const foldTitle = (side: "before" | "after", hidden: boolean) =>
       ? t`Show what is after the selection`
       : t`Hide what is after the selection`;
 
-const DATA_FILE = /\.(parquet|csv|tsv|ndjson|jsonl|json|xlsx|arrow|ipc|feather|avro)$/i;
-
 export function FlowEditorPage() {
   const document = useOpenDocument();
   if (document.error) {
@@ -139,11 +138,10 @@ export function FlowEditorPage() {
 }
 
 function Editor() {
-  const { project, env, branch, isMain, allowed, locked, path } = useEnvironment();
+  const { project, env, branch, isMain, allowed, locked } = useEnvironment();
   const { search, set } = useFlowSearch();
   const { base, files, past, future, edit, undo, redo } = flows.useFlowDocument();
   const navigate = useNavigate();
-  const client = useQueryClient();
   const narrow = useMedia("(max-width: 1023px)");
   const canvas = useRef<FlowCanvasHandle>(null);
   /** The field of the search is in the toolbar on a wide canvas, and in the bar above it on a narrow one. */
@@ -408,32 +406,14 @@ function Editor() {
     const page = (svg: string) => documentOf({ project, env, flow, graph, check: check.data, states, picture: svg });
     exportSave(kind, name, picture, page).catch((error: unknown) => toast.error(errorText(error)));
   };
-  const upload = useMutation({
-    ...uploadCreateMutation(),
-    onSuccess: async ({ name }) => {
-      await client.invalidateQueries({ queryKey: uploadListQueryKey({ path }) });
-      const title = flows.nameFree(
-        name
-          .replace(/\.[^.]+$/, "")
-          .toLowerCase()
-          .replace(/[^a-z0-9_]+/g, "_")
-          .replace(/^[^a-z]+/, "") || "data",
-        names,
-      );
-      edit((before) => flows.datasetAdd(before, writeTo, title, { connection: "project", path: name }));
-      set({ node: title });
-      toast.success(t`${name} is uploaded and added as a dataset`);
-    },
-    onError: (error) => toast.error(errorText(error)),
+  const drops = useFileDrops({
+    graph,
+    schemas: check.data?.schemas ?? {},
+    file: writeTo,
+    locked,
+    edit,
+    onDataset: (name) => set({ node: name }),
   });
-  const drop = (event: DragEvent) => {
-    event.preventDefault();
-    if (locked) return toast.error(locked);
-    const accepted = [...event.dataTransfer.files].filter((file) => DATA_FILE.test(file.name));
-    if (!accepted.length) return toast.error(t`Drop a data file, such as Parquet, CSV or Excel`);
-    for (const file of accepted) upload.mutate({ path, body: { file } });
-    return undefined;
-  };
   // What was copied elsewhere: nodes as YAML, or the cells of a spreadsheet.
   const pasted = (event: globalThis.ClipboardEvent) => {
     const target = event.target;
@@ -936,7 +916,11 @@ function Editor() {
       {checkBadge}
     </>
   );
-  const noticeView = broken ? (
+  const noticeView = drops.notice ? (
+    <p className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs" role="status">
+      <UploadIcon className="size-4 shrink-0" /> {drops.notice}
+    </p>
+  ) : broken ? (
     <button
       type="button"
       className="flex items-center gap-2 rounded-lg border bg-popover px-3 py-1.5 text-sm shadow-xs hover:bg-accent"
@@ -1014,7 +998,7 @@ function Editor() {
     </>
   );
   const canvasView = (
-    <div className="@container relative h-full min-h-0" onDragOver={(event) => event.preventDefault()} onDrop={drop}>
+    <div className="@container relative h-full min-h-0" {...drops.handlers}>
       <CanvasTop status={statusView} notice={noticeView} panes={panesView} />
       {graph.nodes.length === 0 ? (
         <EmptyFlow
@@ -1022,7 +1006,7 @@ function Editor() {
           onAdd={() => add("dataset")}
           onBranch={() => setBranching(true)}
           onType={() => add("table")}
-          onUpload={(file) => upload.mutate({ path, body: { file } })}
+          onUpload={(file) => void drops.take(file)}
           onDescribe={assistant.denied ? undefined : assist}
         />
       ) : (
@@ -1407,6 +1391,7 @@ function Editor() {
         {menu?.group ? groupItems(menu.group) : menu?.place ? placeItems(menu) : menuItems}
       </DropdownMenu>
       <TableDialog typing={typing} taken={names} onClose={() => setTyping(null)} onSubmit={tableSave} />
+      <FileDropDialog dropped={drops.dropped} onClose={drops.close} onDecide={drops.decide} />
       <ReplaceDialog
         replacing={replacing}
         graph={graph}
@@ -1645,8 +1630,12 @@ function EmptyFlow({
             <input
               ref={field}
               type="file"
+              accept={DATA_FILES}
               hidden
-              onChange={(event) => event.target.files?.[0] && onUpload(event.target.files[0])}
+              onChange={(event) => {
+                if (event.target.files?.[0]) onUpload(event.target.files[0]);
+                event.target.value = "";
+              }}
             />
           </div>
         )

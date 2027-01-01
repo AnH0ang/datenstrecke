@@ -1,5 +1,5 @@
 from datenstrecke.connections.types.excel_format import column_letters
-from datenstrecke.connections.types.looks.look import FileLook, Line, filled, header_find, lines_shown
+from datenstrecke.connections.types.looks.look import WIDTH, FileLook, Line, filled, header_find, lines_shown
 from datenstrecke.core.exceptions import DefinitionError
 
 ROWS = 50
@@ -22,15 +22,15 @@ def sheet_look(content: bytes, *, sheet: str | None = None) -> FileLook:
     header = header_find(lines)
     if header is None:
         return FileLook(options=options, sheet=name, sheets=book.sheet_names)
-    left = min(column.absolute_index for column in found.selected_columns)
+    letters = [column_letters(column.absolute_index) for column in found.selected_columns]
     if header.number > next(line.number for line in lines if filled(line)):
         first = next(index for index, cell in enumerate(header.cells) if cell.strip())
-        options["range"] = f"{column_letters(left + first)}{header.number}"
+        options["range"] = f"{letters[first]}{header.number}"
     return FileLook(
         options=options,
         lines=lines_shown(lines),
         header=header.number,
-        left=column_letters(left),
+        letters=letters[:WIDTH],
         sheet=name,
         sheets=book.sheet_names,
     )

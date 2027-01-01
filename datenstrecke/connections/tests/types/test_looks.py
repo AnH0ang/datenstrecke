@@ -96,7 +96,7 @@ def test_a_sheet_says_where_its_table_starts(tmp_path):
     files = Local(root=str(tmp_path))
     first = file_look(files, Place(path="*.xlsx"))
     assert (first.options, first.sheet, first.sheets) == ({"range": "C5"}, "Oktober", ["Oktober", "November"])
-    assert (first.header, first.left, first.lines[1].cells) == (5, "C", ["Umsatz im Oktober", "", ""])
+    assert (first.header, first.letters, first.lines[1].cells) == (5, ["C", "D", "E"], ["Umsatz im Oktober", "", ""])
     rows = files.scan(Place(path="sales.xlsx", options=first.options)).collect()
     assert rows.columns == ["Kunde", "Datum", "Umsatz"]
     second = file_look(files, Place(path="sales.xlsx", options={"sheet_name": "November"}))

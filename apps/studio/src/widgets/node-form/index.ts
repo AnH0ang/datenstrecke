@@ -6,3 +6,5 @@ export { NodeForm } from "./ui/NodeForm";
 export { OpForm } from "./ui/OpForm";
 export { TableEditor } from "./ui/TableEditor";
 export { SamplePicker, useSample } from "./ui/SamplePicker";
+export { type FileLook, lookApply, lookNotes, namesSeen } from "./model/file-look";
+export { isSeen, useFileLook } from "./model/use-file-look";

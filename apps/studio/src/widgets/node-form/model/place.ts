@@ -1,5 +1,3 @@
-import { t } from "@lingui/core/macro";
-
 import { type Files, nodeSet, type Value } from "@/entities/flow";
 import { textOf } from "@/shared/lib/text";
 
@@ -63,41 +61,13 @@ const suffixOf = (path: string) =>
 /** Whether a path can lead to more than one file. */
 export const isSeveral = (path: string) => /[*?[]/.test(path) || (path !== "" && suffixOf(path) === "");
 
-type FormatOption = { name: string; label: string; hint: string; choices?: Choices };
-type Choices = {
-  /** What counts as long as nothing is chosen. */
-  unset: string;
-  options: { value: string; label: string }[];
-};
-
-const SHEET = { label: t`Sheet`, hint: t`The name of the sheet. Empty is the first one` };
-const DELIMITERS = [
-  { value: ",", label: t`Comma` },
-  { value: ";", label: t`Semicolon` },
-  { value: "\t", label: t`Tab` },
-  { value: "|", label: t`Pipe` },
-];
-
-/** The option of the reader or writer that most files of a format need. It gets a field of its own. */
-export function formatOption(value: Value, written: boolean): FormatOption | undefined {
+/** The format of a file, from its setting or else from its name. A tab stands between the values of `tsv`. */
+export function formatName(value: Value): string {
   const request = (value.request ?? {}) as Value;
   const suffix = suffixOf(textOf(value.path) || textOf(request.path));
   const format = textOf(value.format) || suffix;
-  if (format === "csv" || format === "tsv") {
-    const set = (value.options as Value | undefined)?.separator;
-    const other = typeof set === "string" && !DELIMITERS.some((item) => item.value === set);
-    return {
-      name: "separator",
-      label: t`Delimiter`,
-      hint: t`What stands between two values`,
-      choices: {
-        unset: suffix === "tsv" ? "\t" : ",",
-        options: other ? [...DELIMITERS, { value: set, label: set }] : DELIMITERS,
-      },
-    };
-  }
-  if (["excel", "xlsx", "xls"].includes(format)) return { name: written ? "worksheet" : "sheet_name", ...SHEET };
-  return format === "ods" ? { name: "sheet_name", ...SHEET } : undefined;
+  if (format === "xlsx" || format === "xls") return "excel";
+  return format === "csv" && suffix === "tsv" ? "tsv" : format;
 }
 
 /** A parameter of a request as it is typed. `007` stays a text, because only a number is sent as one. */

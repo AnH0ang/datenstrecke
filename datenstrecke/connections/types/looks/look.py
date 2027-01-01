@@ -26,8 +26,8 @@ class FileLook(BaseModel):
     lines: list[Line] = []
     header: int = 1
     """The number of the line with the names of the columns."""
-    left: str = "A"
-    """The letter of the first column of a sheet that holds anything."""
+    letters: list[str] = []
+    """What the columns of a sheet are called, from the first one that holds anything."""
     sheet: str = ""
     """The sheet that the lines are from."""
     sheets: list[str] = []

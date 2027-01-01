@@ -40,7 +40,9 @@ class FileLookApi(BaseApi):
             },
         )
         header = serializers.IntegerField(help_text="The number of the line with the names of the columns")
-        left = serializers.CharField(help_text="The letter of the first column of the sheet")
+        letters = serializers.ListField(
+            child=serializers.CharField(), help_text="What the columns of a sheet are called, such as A"
+        )
         sheet = serializers.CharField(help_text="The sheet that the lines are from", allow_blank=True)
         sheets = serializers.ListField(child=serializers.CharField())
         unsure = serializers.ListField(

@@ -1,21 +1,32 @@
 /** The numbers of a tile as a file for a spreadsheet: what the tile shows, and no more. */
 import type { Answer } from "./use-report";
 
-const cell = (value: unknown): string => {
+/** How a file is written. Excel wants the second way where people write 1,5, and a mark to see that it is UTF-8. */
+const WAYS = {
+  plain: { separator: ",", decimal: ".", mark: "" },
+  excel: { separator: ";", decimal: ",", mark: "\uFEFF" },
+};
+export type CsvWay = keyof typeof WAYS;
+
+const cell = (value: unknown, { separator, decimal }: (typeof WAYS)[CsvWay]): string => {
   const text =
     value === null || value === undefined
       ? ""
-      : typeof value === "object"
-        ? JSON.stringify(value)
-        : `${value as string}`;
+      : typeof value === "number"
+        ? String(value).replace(".", decimal)
+        : typeof value === "object"
+          ? JSON.stringify(value)
+          : `${value as string}`;
   // A spreadsheet runs what starts like a formula. A negative number is none.
-  const safe = /^[=+\-@\t\r]/.test(text) && !Number.isFinite(Number(text)) ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  const safe =
+    typeof value !== "number" && /^[=+\-@\t\r]/.test(text) && !Number.isFinite(Number(text)) ? `'${text}` : text;
+  return /["\n\r]/.test(safe) || safe.includes(separator) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 
-const lines = (rows: unknown[][]) => `${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
-
-export function csvOf({ table, chart }: Pick<Answer, "table" | "chart">): string {
+export function csvOf({ table, chart }: Pick<Answer, "table" | "chart">, way: CsvWay = "plain"): string {
+  const written = WAYS[way];
+  const lines = (rows: unknown[][]) =>
+    `${written.mark}${rows.map((row) => row.map((value) => cell(value, written)).join(written.separator)).join("\r\n")}\r\n`;
   if (table) return lines([table.columns.map((column) => column.name), ...table.rows]);
   if (!chart) return "";
   const box = chart.points.some((point) => point.low !== null);

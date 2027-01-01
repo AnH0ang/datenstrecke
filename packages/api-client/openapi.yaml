@@ -8785,9 +8785,11 @@ components:
         header:
           type: integer
           description: The number of the line with the names of the columns
-        left:
-          type: string
-          description: The letter of the first column of the sheet
+        letters:
+          type: array
+          items:
+            type: string
+          description: What the columns of a sheet are called, such as A
         sheet:
           type: string
           description: The sheet that the lines are from
@@ -8802,7 +8804,7 @@ components:
           description: Columns whose numbers can be read in two ways, such as 1.234
       required:
       - header
-      - left
+      - letters
       - lines
       - options
       - sheet
