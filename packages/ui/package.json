@@ -14,8 +14,7 @@
   "scripts": {
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "lint": "oxlint",
-    "typecheck": "tsc --noEmit"
+    "lint": "oxlint"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -36,6 +35,7 @@
     "eslint-plugin-better-tailwindcss": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:"

@@ -7,7 +7,6 @@
     "dev": { "dependsOn": ["^generate"], "cache": false, "persistent": true },
     "test": { "dependsOn": ["^generate"] },
     "lint": { "dependsOn": ["^generate"] },
-    "typecheck": { "dependsOn": ["^generate"] },
     "layers": {},
     "messages:check": {},
     "format:check": {},

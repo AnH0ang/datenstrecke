@@ -26,8 +26,16 @@ install: && sync
 
 # Install dependencies from the lockfiles and generate the typed client
 [group('deps')]
-sync:
-    uv sync --extra ml --extra xgboost --extra catboost --extra notebooks --extra server --extra lakes --extra databases --extra files --extra mcp --locked
+sync: sync-backend sync-frontend
+
+# Install the Python dependencies from the lockfile, without 200 MB that XGBoost needs only on several GPUs
+[group('deps')]
+sync-backend:
+    uv sync --extra ml --extra xgboost --extra catboost --extra notebooks --extra server --extra lakes --extra databases --extra files --extra mcp --locked --no-install-package nvidia-nccl-cu13
+
+# Install the Node dependencies from the lockfile and generate the typed client
+[group('deps')]
+sync-frontend:
     pnpm install --frozen-lockfile
     pnpm generate
 
@@ -146,11 +154,21 @@ typecheck *args:
 imports *args:
     uv run --no-sync lint-imports "$@"
 
-# Check lint, types, imports and formatting, and that no function or class is private, as CI does
+# Check everything that needs no test, as CI does
 [group('lint')]
-verify: lint typecheck imports verify-chart
+verify: verify-backend verify-frontend verify-chart
+
+# Check lint, types, imports and formatting of Python, and that no function or class is private
+[group('lint')]
+verify-backend: typecheck imports
+    uv run --no-sync ruff check
     uv run --no-sync ruff format --check
     ! grep -rnE '^\s*(def|class) _[a-z]' datenstrecke --include='*.py'
+
+# Check lint, types, layers, formatting and translations of the TypeScript
+[group('lint')]
+verify-frontend:
+    pnpm lint
 
 # Check the Helm chart against the schemas of Kubernetes, with the default values and with every option
 [group('lint')]

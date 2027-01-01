@@ -12,7 +12,7 @@
     "generate": "turbo run generate",
     "build": "turbo run build",
     "test": "turbo run test",
-    "lint": "turbo run format:check lint layers typecheck messages:check --continue",
+    "lint": "turbo run format:check lint layers messages:check --continue",
     "format": "turbo run format"
   },
   "devDependencies": {
