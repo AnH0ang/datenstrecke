@@ -4,7 +4,8 @@ export default {
   plugins: ["typescript", "react", "jsx-a11y", "import", "unicorn", "oxc"],
   jsPlugins: ["eslint-plugin-better-tailwindcss"],
   categories: { correctness: "error" },
-  options: { typeAware: true },
+  // The type errors of TypeScript as well, so that nothing has to run tsc.
+  options: { typeAware: true, typeCheck: true },
   env: { browser: true, es2024: true },
   rules: {
     // The same check as the suggestCanonicalClasses hint of Tailwind CSS IntelliSense.
