@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 18:02+0000\n"
+"POT-Creation-Date: 2027-01-01 08:58+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -185,43 +185,43 @@ msgstr "Todos los permisos en la instancia y en todos los proyectos"
 msgid "What the built-in trigger account needs"
 msgstr "Lo que necesita la cuenta integrada de los disparadores"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/bindings.py
 #, python-brace-format
 msgid "You do not hold {scope}, so you cannot grant it"
 msgstr "No tienes {scope}, así que no puedes concederlo"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/bindings.py
 #, python-brace-format
 msgid "{name} is a role of the instance"
 msgstr "{name} es un rol de la instancia"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/bindings.py
 #, python-brace-format
 msgid "{name} is a role of an organization"
 msgstr "{name} es un rol de organización"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/bindings.py
 msgid "A service account belongs to one project"
 msgstr "Una cuenta de servicio pertenece a un solo proyecto"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/bindings.py
 msgid "This is the last instance administrator"
 msgstr "Este es el último administrador de la instancia"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/roles.py
 #, python-brace-format
 msgid "Unknown scope {value}"
 msgstr "Permiso desconocido {value}"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/roles.py
 msgid "Preset roles cannot be edited"
 msgstr "Los roles predefinidos no se pueden editar"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/roles.py
 msgid "Preset roles cannot be deleted"
 msgstr "Los roles predefinidos no se pueden eliminar"
 
-#: datenstrecke/access/services.py
+#: datenstrecke/access/services/roles.py
 msgid "The role is still in use. Remove its bindings first"
 msgstr "El rol aún está en uso. Quita primero sus vinculaciones"
 
@@ -305,10 +305,6 @@ msgstr "Un token no puede cambiar la contraseña"
 #: datenstrecke/authentication/apis/second_factors.py
 msgid "A token cannot change how you sign in"
 msgstr "Un token no puede cambiar cómo inicias sesión"
-
-#: datenstrecke/authentication/apis/second_factors.py
-msgid "Turn your own one off on the Account page, with a code"
-msgstr "Desactiva el tuyo en la página Cuenta, con un código"
 
 #: datenstrecke/authentication/apis/session.py
 #: datenstrecke/authentication/services/passwords.py
@@ -442,6 +438,10 @@ msgid "Your account has no second factor"
 msgstr "Tu cuenta no tiene un segundo factor"
 
 #: datenstrecke/authentication/services/second_factors.py
+msgid "Turn your own one off on the Account page, with a code"
+msgstr "Desactiva el tuyo en la página Cuenta, con un código"
+
+#: datenstrecke/authentication/services/second_factors.py
 msgid "This took too long. Start again with your password"
 msgstr "Ha tardado demasiado. Empieza de nuevo con tu contraseña"
 
@@ -509,7 +509,8 @@ msgstr "No tienes {scope} en todos los sitios donde lo tiene {label}"
 msgid "This project may no longer use the shared connection {name}"
 msgstr "Este proyecto ya no puede usar la conexión compartida {name}"
 
-#: datenstrecke/connections/models.py datenstrecke/connections/services.py
+#: datenstrecke/connections/models.py
+#: datenstrecke/connections/services/connections.py
 #, python-brace-format
 msgid "The shared connection {name} has nothing for {kind}"
 msgstr "La conexión compartida {name} no tiene nada para {kind}"
@@ -518,64 +519,64 @@ msgstr "La conexión compartida {name} no tiene nada para {kind}"
 msgid "Create a branch first. Dev bindings are used on branches"
 msgstr "Crea primero una rama. Las vinculaciones dev se usan en las ramas"
 
-#: datenstrecke/connections/services.py
-msgid "`project` is built in. Upload files to it instead"
-msgstr "`project` está integrada. Sube archivos a ella en su lugar"
-
-#: datenstrecke/connections/services.py
-#, python-brace-format
-msgid "This project may use no shared connection {name}"
-msgstr "Este proyecto no puede usar ninguna conexión compartida {name}"
-
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/bindings.py
 #, python-brace-format
 msgid "Unknown connection type {type_name}{value}"
 msgstr "Tipo de conexión desconocido {type_name}{value}"
 
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/bindings.py
 msgid "Everybody can see the address. The password belongs into the field for it, which is encrypted"
 msgstr "Todo el mundo puede ver la dirección. La contraseña va en su propio campo, que está cifrado"
 
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/bindings.py
 #, python-brace-format
 msgid "The connection leads somewhere else now, so its secrets have to be given again: {again}"
 msgstr "La conexión lleva ahora a otro lugar, así que hay que volver a dar sus secretos: {again}"
 
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/channels.py
+msgid "Give an e-mail address"
+msgstr "Indica una dirección de correo"
+
+#: datenstrecke/connections/services/channels.py
+msgid "Give the address of the webhook"
+msgstr "Indica la dirección del webhook"
+
+#: datenstrecke/connections/services/connections.py
+msgid "`project` is built in. Upload files to it instead"
+msgstr "`project` está integrada. Sube archivos a ella en su lugar"
+
+#: datenstrecke/connections/services/connections.py
+#, python-brace-format
+msgid "This project may use no shared connection {name}"
+msgstr "Este proyecto no puede usar ninguna conexión compartida {name}"
+
+#: datenstrecke/connections/services/connections.py
 msgid "The folder must stay inside the data folder of the project"
 msgstr "La carpeta tiene que estar dentro de la carpeta de datos del proyecto"
 
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/shared_connections.py
 #, python-brace-format
 msgid "No project {unknown}"
 msgstr "No existe el proyecto {unknown}"
 
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/shared_connections.py
 msgid "A folder on the server belongs to one project"
 msgstr "Una carpeta del servidor pertenece a un solo proyecto"
 
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/shared_connections.py
 #, python-brace-format
 msgid "{projects} would lose this connection"
 msgstr "Esto quitaría esta conexión a {projects}"
 
-#: datenstrecke/connections/services.py
+#: datenstrecke/connections/services/shared_connections.py
 msgid "Let a project use it first, because a test runs in the Python environment of a project"
 msgstr "Permite primero que un proyecto la use, porque una prueba se ejecuta en el entorno de Python de un proyecto"
 
-#: datenstrecke/connections/services.py
-msgid "Give an e-mail address"
-msgstr "Indica una dirección de correo"
-
-#: datenstrecke/connections/services.py
-msgid "Give the address of the webhook"
-msgstr "Indica la dirección del webhook"
-
-#: datenstrecke/explorations/apis/explorations.py
+#: datenstrecke/explorations/apis/charts.py
 msgid "Give either node or query"
 msgstr "Indica node o query"
 
-#: datenstrecke/explorations/apis/explorations.py
+#: datenstrecke/explorations/apis/charts.py
 msgid "A query reads the current snapshots"
 msgstr "Una consulta lee las instantáneas actuales"
 
@@ -592,7 +593,7 @@ msgstr "Solo se pueden probar antes de guardarlos los flujos y el manifiesto"
 msgid "{node} has errors. Fix them to see its code"
 msgstr "{node} tiene errores. Corrígelos para ver su código"
 
-#: datenstrecke/flows/services.py
+#: datenstrecke/flows/services/tasks.py
 msgid "The interactive pool is offline, so previews and checks do not work"
 msgstr "El pool interactivo está sin conexión, así que las vistas previas y las comprobaciones no funcionan"
 
@@ -604,26 +605,26 @@ msgstr "La comprobación de que eres una persona no responde. Inténtalo de nuev
 msgid "Show once more that you are a person"
 msgstr "Demuestra otra vez que eres una persona"
 
+#: datenstrecke/integrations/environments.py
+msgid "The project has no uv.lock. Lock its dependencies first"
+msgstr "El proyecto no tiene uv.lock. Fija primero sus dependencias"
+
+#: datenstrecke/integrations/environments.py
+#, python-brace-format
+msgid "The Python environment cannot be installed: {reason}"
+msgstr "No se puede instalar el entorno de Python: {reason}"
+
 #: datenstrecke/integrations/outgoing.py
 #, python-brace-format
 msgid "{host} is in a network that is closed to projects"
 msgstr "{host} está en una red cerrada para los proyectos"
 
-#: datenstrecke/integrations/runtime.py
-msgid "The project has no uv.lock. Lock its dependencies first"
-msgstr "El proyecto no tiene uv.lock. Fija primero sus dependencias"
-
-#: datenstrecke/integrations/runtime.py
-#, python-brace-format
-msgid "The Python environment cannot be installed: {reason}"
-msgstr "No se puede instalar el entorno de Python: {reason}"
-
-#: datenstrecke/integrations/runtime.py
+#: datenstrecke/integrations/processes.py
 #, python-brace-format
 msgid "This took longer than {minutes} minutes, which is the limit, and was stopped"
 msgstr "Ha tardado más de {minutes} minutos, que es el límite, y se ha detenido"
 
-#: datenstrecke/integrations/runtime.py
+#: datenstrecke/integrations/processes.py
 #, python-brace-format
 msgid "This needed more than {size} GB of memory, which is the limit, and was stopped"
 msgstr "Ha necesitado más de {size} GB de memoria, que es el límite, y se ha detenido"
@@ -648,12 +649,12 @@ msgstr "Ha tardado demasiado y se ha detenido"
 msgid "The run has already ended"
 msgstr "La ejecución ya ha terminado"
 
-#: datenstrecke/notebooks/services.py
+#: datenstrecke/notebooks/services/sessions.py
 #, python-brace-format
 msgid "{name} may have {limit} notebook sessions at once. Stop one of them first"
 msgstr "{name} puede tener {limit} sesiones de notebook a la vez. Detén antes una de ellas"
 
-#: datenstrecke/notebooks/services.py
+#: datenstrecke/notebooks/services/sessions.py
 msgid "The session has already stopped"
 msgstr "La sesión ya se ha detenido"
 
@@ -715,33 +716,34 @@ msgstr "{name} está en pyproject.toml de una forma que solo puede cambiar una p
 msgid "The project has no {manifest}"
 msgstr "El proyecto no tiene {manifest}"
 
-#: datenstrecke/packages/services.py
+#: datenstrecke/packages/services/changes.py
 msgid "The version of datenstrecke comes from the server"
 msgstr "La versión de datenstrecke viene del servidor"
 
-#: datenstrecke/packages/services.py
+#: datenstrecke/packages/services/changes.py
 msgid "The project runs on datenstrecke, so it can't be removed"
 msgstr "El proyecto se ejecuta con datenstrecke, así que no se puede quitar"
 
-#: datenstrecke/packages/services.py datenstrecke/projects/services/commits.py
+#: datenstrecke/packages/services/changes.py
+#: datenstrecke/projects/services/commits.py
 msgid "main changes only through a publish. Edit on a branch"
 msgstr "main solo cambia al publicar. Edita en una rama"
 
-#: datenstrecke/packages/services.py
+#: datenstrecke/packages/services/changes.py
 #, python-brace-format
 msgid "{manifest} on {branch} does not name {name}"
 msgstr "{manifest} en {branch} no nombra {name}"
 
-#: datenstrecke/packages/services.py
+#: datenstrecke/packages/services/changes.py
 #, python-brace-format
 msgid "Another change of the packages is still running on {branch}. Wait until it has ended"
 msgstr "Aún hay otro cambio de los paquetes en marcha en {branch}. Espera a que termine"
 
-#: datenstrecke/packages/services.py
+#: datenstrecke/packages/services/changes.py
 msgid "The interactive pool is offline, so packages can't be changed"
 msgstr "El pool interactivo está sin conexión, así que no se pueden cambiar los paquetes"
 
-#: datenstrecke/packages/services.py
+#: datenstrecke/packages/services/execution.py
 #, python-brace-format
 msgid "{name} is gone"
 msgstr "{name} ya no está"
@@ -751,85 +753,77 @@ msgstr "{name} ya no está"
 msgid "Write {project} to delete the project"
 msgstr "Escribe {project} para eliminar el proyecto"
 
-#: datenstrecke/projects/repositories.py
-#, python-brace-format
-msgid "Cannot clone {url}: {error}"
-msgstr "No se puede clonar {url}: {error}"
-
-#: datenstrecke/projects/repositories.py
-#, python-brace-format
-msgid "{url} has no commits yet"
-msgstr "{url} aún no tiene commits"
-
-#: datenstrecke/projects/repositories.py
+#: datenstrecke/projects/repositories/branches.py
 #, python-brace-format
 msgid "{name} is not a valid branch name"
 msgstr "{name} no es un nombre de rama válido"
 
-#: datenstrecke/projects/repositories.py
-#, python-brace-format
-msgid "No branch or commit {ref}"
-msgstr "No existe la rama o el commit {ref}"
-
-#: datenstrecke/projects/repositories.py
-#: datenstrecke/projects/services/commits.py
-msgid "{path!r} is not a valid path"
-msgstr "{path!r} no es una ruta válida"
-
-#: datenstrecke/projects/repositories.py
-#, python-brace-format
-msgid "No file {path} on {ref}"
-msgstr "No existe el archivo {path} en {ref}"
-
-#: datenstrecke/projects/repositories.py
-#, python-brace-format
-msgid "{path} is not a text file"
-msgstr "{path} no es un archivo de texto"
-
-#: datenstrecke/projects/repositories.py
-msgid "The branch has a newer commit. Load it and try again"
-msgstr "La rama tiene un commit más reciente. Cárgalo e inténtalo de nuevo"
-
-#: datenstrecke/projects/repositories.py
-#, python-brace-format
-msgid "The branch {name} exists already"
-msgstr "La rama {name} ya existe"
-
-#: datenstrecke/projects/repositories.py
-#, python-brace-format
-msgid "Cannot create {name}: {error}"
-msgstr "No se puede crear {name}: {error}"
-
-#: datenstrecke/projects/repositories.py
+#: datenstrecke/projects/repositories/branches.py
+#: datenstrecke/projects/selectors/branches.py
 #, python-brace-format
 msgid "No branch {name}"
 msgstr "No existe la rama {name}"
 
-#: datenstrecke/projects/repositories.py
+#: datenstrecke/projects/repositories/branches.py
+#, python-brace-format
+msgid "The branch {name} exists already"
+msgstr "La rama {name} ya existe"
+
+#: datenstrecke/projects/repositories/branches.py
+#, python-brace-format
+msgid "Cannot create {name}: {error}"
+msgstr "No se puede crear {name}: {error}"
+
+#: datenstrecke/projects/repositories/commits.py
+#, python-brace-format
+msgid "No branch or commit {ref}"
+msgstr "No existe la rama o el commit {ref}"
+
+#: datenstrecke/projects/repositories/commits.py
 #, python-brace-format
 msgid "{one} and {other} have no common history"
 msgstr "{one} y {other} no tienen un historial común"
 
-#: datenstrecke/projects/repositories.py
+#: datenstrecke/projects/repositories/files.py
+#: datenstrecke/projects/services/commits.py
+msgid "{path!r} is not a valid path"
+msgstr "{path!r} no es una ruta válida"
+
+#: datenstrecke/projects/repositories/files.py
+#, python-brace-format
+msgid "No file {path} on {ref}"
+msgstr "No existe el archivo {path} en {ref}"
+
+#: datenstrecke/projects/repositories/files.py
+#, python-brace-format
+msgid "{path} is not a text file"
+msgstr "{path} no es un archivo de texto"
+
+#: datenstrecke/projects/repositories/remotes.py
+#, python-brace-format
+msgid "Cannot clone {url}: {error}"
+msgstr "No se puede clonar {url}: {error}"
+
+#: datenstrecke/projects/repositories/remotes.py
+#, python-brace-format
+msgid "{url} has no commits yet"
+msgstr "{url} aún no tiene commits"
+
+#: datenstrecke/projects/repositories/writing.py
+msgid "The branch has a newer commit. Load it and try again"
+msgstr "La rama tiene un commit más reciente. Cárgalo e inténtalo de nuevo"
+
+#: datenstrecke/projects/repositories/writing.py
 msgid "The first commit cannot be reverted, because nothing came before it"
 msgstr "El primer commit no se puede revertir, porque no hay nada antes de él"
 
-#: datenstrecke/projects/repositories.py
+#: datenstrecke/projects/repositories/writing.py
 msgid "Later commits changed the same lines. Edit the files instead"
 msgstr "Commits posteriores han cambiado las mismas líneas. Edita los archivos"
 
-#: datenstrecke/projects/repositories.py
+#: datenstrecke/projects/repositories/writing.py
 msgid "Nothing is left to revert"
 msgstr "No queda nada que revertir"
-
-#: datenstrecke/projects/selectors/changes.py
-#: datenstrecke/projects/services/merge_requests.py
-#: datenstrecke/projects/services/reviews.py
-#: datenstrecke/runs/services/contracts.py
-#: datenstrecke/runs/services/publishing.py
-#, python-brace-format
-msgid "No branch {branch}"
-msgstr "No existe la rama {branch}"
 
 #: datenstrecke/projects/services/branches.py
 msgid "main cannot be deleted"
@@ -980,7 +974,7 @@ msgstr "Sube un archivo CSV, Excel (.xlsx) o Parquet"
 msgid "The file is larger than {value} MB. Score it with a predict transform"
 msgstr "El archivo supera los {value} MB. Puntúalo con una transformación predict"
 
-#: datenstrecke/reports/apis.py
+#: datenstrecke/reports/apis/reports.py
 msgid "This is no JSON"
 msgstr "Esto no es JSON"
 
@@ -1066,6 +1060,10 @@ msgstr "Todas las instalaciones necesitan este pool"
 msgid "{branch} needs the approval of somebody who has no commit on it"
 msgstr "{branch} necesita la aprobación de alguien que no tenga commits en ella"
 
+#: datenstrecke/runs/services/remote_checks.py
+msgid "This project asks for a second person before a publish, so publish the branch in the Studio"
+msgstr "Este proyecto pide una segunda persona antes de publicar, así que publica la rama en el Studio"
+
 #: datenstrecke/runs/services/remote_sync.py
 msgid "The repository on the git host has another history. Connect an empty one, or make a project of it"
 msgstr "El repositorio del servidor de Git tiene otro historial. Conecta uno vacío o crea un proyecto a partir de él"
@@ -1079,10 +1077,6 @@ msgstr "{branch} tiene en el servidor de Git commits que no están aquí. Activa
 #, python-brace-format
 msgid "{branch} was changed here and on the git host, in the same lines of {paths}"
 msgstr "{branch} cambió aquí y en el servidor de Git, en las mismas líneas de {paths}"
-
-#: datenstrecke/runs/services/remote_sync.py
-msgid "This project asks for a second person before a publish, so publish the branch in the Studio"
-msgstr "Este proyecto pide una segunda persona antes de publicar, así que publica la rama en el Studio"
 
 #: datenstrecke/runs/services/triggers.py
 #, python-brace-format
@@ -1102,3 +1096,7 @@ msgstr "El disparador {name} no tiene `webhook: true` en main"
 #: datenstrecke/users/services.py
 msgid "Triggers need this account"
 msgstr "Los disparadores necesitan esta cuenta"
+
+#, python-brace-format
+#~ msgid "No branch {branch}"
+#~ msgstr "No existe la rama {branch}"

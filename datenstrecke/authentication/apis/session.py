@@ -4,7 +4,7 @@ from django.utils.translation import gettext_noop as _
 from rest_framework import serializers
 from rest_framework.response import Response
 
-from datenstrecke.access.selectors import scopes_outside
+from datenstrecke.access.selectors.places import scopes_outside
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.throttling import ClientThrottle, RecoveryThrottle

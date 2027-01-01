@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 
-from datenstrecke.flows.services import plan_create
+from datenstrecke.flows.services.plans import plan_create
 from datenstrecke.runs.models import NodeExecution
 from datenstrecke.runs.services.publishing import branch_publish
 from datenstrecke.runs.tests.factories import NodeExecutionFactory

@@ -5,7 +5,8 @@ import pytest
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import sandbox
-from datenstrecke.integrations.runtime import Tenancy, answer_read, process_wait, project_room
+from datenstrecke.integrations.processes import process_wait
+from datenstrecke.integrations.runtime import Tenancy, answer_read, project_room
 from datenstrecke.integrations.sandbox import Limits, Room, config_write, jailed, sandbox_active
 
 

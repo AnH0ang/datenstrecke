@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.access.models import RoleBinding
-from datenstrecke.access.services import binding_delete
+from datenstrecke.access.services.bindings import binding_delete
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.users.models import User

@@ -7,8 +7,8 @@ from django.utils import timezone
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import CheckResult, Run
 from datenstrecke.runs.selectors.snapshots import snapshot_current
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.snapshots.proposals import Proposal, proposals
-from datenstrecke.snapshots.store import Manifest
 
 
 def checks_latest(*, project: Project, environment: str, node: str = "") -> dict[str, list[CheckResult]]:

@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from datenstrecke.notebooks.services import marimo_configure
+from datenstrecke.notebooks.services.serving import marimo_configure
 
 
 @pytest.mark.parametrize(

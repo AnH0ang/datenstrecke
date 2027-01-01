@@ -4,7 +4,7 @@ import pytest
 from django.utils import timezone
 from pygit2 import GitError
 
-from datenstrecke.integrations.runtime import environment_name
+from datenstrecke.integrations.environments import environment_name
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.factories import ProjectFactory
 from datenstrecke.projects.tests.utils import folder_of

@@ -1,7 +1,7 @@
 import pytest
 
-from datenstrecke.access.selectors import audit_list
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.selectors.audit import audit_list
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.tests.factories import ProjectFactory
 

@@ -16,9 +16,10 @@ from datenstrecke.projects.tests.folders import DAY, Folder
 from datenstrecke.runs.payload import PreviewRequest
 from datenstrecke.runs.verify import aggregate
 from datenstrecke.snapshots.history import KEPT, Build
+from datenstrecke.snapshots.manifest import Manifest, Output, Parts
 from datenstrecke.snapshots.proposals import Proposal, proposals
 from datenstrecke.snapshots.statistics import statistics
-from datenstrecke.snapshots.store import Manifest, Output, Parts, Store
+from datenstrecke.snapshots.store import Store
 
 CONTEXT = Context(DAY)
 PEOPLE = pl.LazyFrame(

@@ -5,7 +5,6 @@ from datenstrecke.projects.hosts.base import NAME, BaseHost, Verdict
 
 
 class GitHub(BaseHost):
-    kind: ClassVar[str] = "github"
     known: ClassVar[tuple[str, ...]] = ("github.com",)
 
     @property

@@ -15,7 +15,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop as _
 from zipstream import ZipStream
 
-from datenstrecke.access.selectors import audit_list, binding_list
+from datenstrecke.access.selectors.audit import audit_list
+from datenstrecke.access.selectors.bindings import binding_list
 from datenstrecke.connections.selectors import connections_described
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.mlflow import model_download
@@ -25,7 +26,7 @@ from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.models import Approval, CheckResult, NodeExecution, Pointer, Run, Snapshot
 from datenstrecke.runs.selectors.exports import file_chunks
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 logger = structlog.get_logger(__name__)
 
@@ -62,9 +63,9 @@ def project_export(*, project: Project) -> Iterator[bytes]:
 
 def archive_make(*, project: Project, folder: Path) -> Iterator[bytes]:
     archive = ZipStream(compress_type=ZIP_DEFLATED)
-    tree_add(archive, repositories.repository_path(project.folder), "repository.git")
-    tree_add(archive, project.data_folder, "data")
-    missing = snapshots_add(archive, project=project, folder=folder)
+    tree_add(archive=archive, root=repositories.repository_path(project.folder), name="repository.git")
+    tree_add(archive=archive, root=project.data_folder, name="data")
+    missing = snapshots_add(archive=archive, project=project, folder=folder)
     archive.add(json_of(project_describe_all(project=project), indent=2), "project.json")
     for name, rows in records_of(project=project).items():
         archive.add(lines_of(rows), f"{name}.jsonl")
@@ -73,14 +74,14 @@ def archive_make(*, project: Project, folder: Path) -> Iterator[bytes]:
     yield from archive
 
 
-def tree_add(archive: ZipStream, root: Path, name: str) -> None:
+def tree_add(*, archive: ZipStream, root: Path, name: str) -> None:
     """The files of a folder. A link is left out, because it could lead to what belongs to somebody else."""
     for file in sorted(root.rglob("*")):
         if file.is_file() and not file.is_symlink() and file.resolve().is_relative_to(root.resolve()):
             archive.add_path(str(file), f"{name}/{file.relative_to(root).as_posix()}")
 
 
-def snapshots_add(archive: ZipStream, *, project: Project, folder: Path) -> list[str]:
+def snapshots_add(*, archive: ZipStream, project: Project, folder: Path) -> list[str]:
     """What every environment points at. Returns what could not be read, because the rest is still worth having."""
     store, missing = store_open(project.folder), []
     for pointer in Pointer.objects.filter(project=project).select_related("snapshot").order_by("environment", "node"):
@@ -90,7 +91,7 @@ def snapshots_add(archive: ZipStream, *, project: Project, folder: Path) -> list
         if pointer.snapshot.kind == Snapshot.Kind.MODEL:
             target = folder / place
             if manifest.model and model_download(workspace=project.folder, uri=manifest.model.uri, folder=target):
-                tree_add(archive, target, f"models/{place}")
+                tree_add(archive=archive, root=target, name=f"models/{place}")
             else:
                 missing.append(f"the model {place}")
         elif manifest.output:

@@ -12,7 +12,7 @@ from datenstrecke.projects.local import LocalProject
 from datenstrecke.runs.executor import plan_run
 from datenstrecke.runs.plan import Plan, plan_create
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 EXAMPLES = Path(__file__).parents[3] / "examples"
 DAY = date(2026, 12, 26)

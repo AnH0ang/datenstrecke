@@ -3,7 +3,7 @@ from django.db import connection as database
 from django.urls import reverse
 
 from datenstrecke.connections.models import Binding
-from datenstrecke.connections.services import connection_set
+from datenstrecke.connections.services.connections import connection_set
 from datenstrecke.core.exceptions import ApplicationError
 
 S3 = {"type": "s3", "bucket": "lake", "region": "eu-central-1", "access_key_id": "AK", "secret_access_key": "hush"}

@@ -33,9 +33,10 @@ def files_read(workspace: Workspace, dataset: str, *, whole: bool = False) -> tu
     before = None if whole else reading_before(workspace, dataset, way)
     if before:
         kept = {name for name, version in files.items() if before.files.get(name) == version}
-        count = FileCount(read=len(files) - len(kept), kept=len(kept), gone=len(before.files.keys() - files.keys()))
-        frame = kept and frame_joined(workspace, dataset, connection, place, sorted(files), kept)
-        if isinstance(frame, pl.LazyFrame):
+        frame = frame_joined(workspace, dataset, connection, place, sorted(files), kept) if kept else None
+        if frame is not None:
+            gone = before.files.keys() - files.keys()
+            count = FileCount(read=len(files) - len(kept), kept=len(kept), gone=len(gone))
             logger.info("%s: read %s of %s files", dataset, count.read, len(files))
             return frame, Reading(way=way, files=files, count=count)
     logger.info("%s: read all %s files", dataset, len(files))

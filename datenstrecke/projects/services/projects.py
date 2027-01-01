@@ -10,12 +10,12 @@ from django.db import transaction
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import Role, RoleBinding
-from datenstrecke.access.selectors import instance_admin
-from datenstrecke.access.services import binding_set
+from datenstrecke.access.selectors.scopes import instance_admin
+from datenstrecke.access.services.bindings import binding_set
 from datenstrecke.catalog.selectors.offers import key_awaited
 from datenstrecke.catalog.selectors.sharing import reader_list
 from datenstrecke.common.services import model_update
-from datenstrecke.connections.services import connection_set
+from datenstrecke.connections.services.connections import connection_set
 from datenstrecke.core.documents import document_dump, document_load
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.core.formatting import document_format
@@ -24,7 +24,7 @@ from datenstrecke.flows.loading import project_load
 from datenstrecke.integrations.mlflow import models_delete
 from datenstrecke.integrations.store import store_open
 from datenstrecke.organizations.models import Organization
-from datenstrecke.organizations.selectors.organizations import organization_default
+from datenstrecke.organizations.services.default_organization import organization_default_ensure
 from datenstrecke.organizations.services.limits import limit_projects_check
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
@@ -49,7 +49,7 @@ def project_create(
     demo: bool = False,
     organization: Organization | None = None,
 ) -> Project:
-    owner = organization or organization_default()
+    owner = organization or organization_default_ensure()
     limit_projects_check(organization=owner)
     project = Project(
         slug=slug_free(slug=slug, organization=owner),

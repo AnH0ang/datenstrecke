@@ -1,7 +1,6 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_noop as _
 
@@ -9,7 +8,7 @@ from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.explorations.types.statement import tables_named
 from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects.models import MAIN, PROD, Project, branch_of
-from datenstrecke.projects.selectors.projects import definition_get
+from datenstrecke.projects.selectors.projects import definition_get, page_link
 from datenstrecke.reports.items.base_data import BaseDataItem
 from datenstrecke.reports.loading import reports_load
 from datenstrecke.reports.report import Report
@@ -66,8 +65,8 @@ def report_for_viewers(*, project: Project, environment: str, name: str) -> bool
 
 
 def report_link(*, project: Project, name: str) -> str:
-    """The page of a report in `prod`. Empty when the installation does not know its address."""
-    return f"{settings.STUDIO_URL}/projects/{project.slug}/reports/{name}?env={PROD}" if settings.STUDIO_URL else ""
+    """The page of a report in `prod`."""
+    return page_link(project=project, page=f"reports/{name}?env={PROD}")
 
 
 def report_datasets(*, report: Report, definition: Definition) -> set[str]:

@@ -7,8 +7,6 @@ from datenstrecke.connections.channels.base import BaseWebhookKind, Message
 class Discord(BaseWebhookKind):
     """The webhook of a channel in Discord."""
 
-    name = "discord"
-
     def body(self, message: Message) -> dict[str, Any]:
         card = {"title": message.title[:256], "description": escaped(message.text[:2_000])}
         # Nobody is called, whatever the text of an error says.

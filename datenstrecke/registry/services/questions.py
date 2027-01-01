@@ -10,7 +10,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.flows.services import task_run
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.integrations.store import store_open, upload_path
 from datenstrecke.learning.sheets import separator_of
 from datenstrecke.projects.models import Project
@@ -40,11 +40,18 @@ def counterfactuals_search(
     **values: Any,
 ) -> dict[str, Any]:
     """The smallest changes of a row that lead to an outcome, or into a range."""
-    wish = {"outcome": outcome, "min": min, "max": max}
-    if all(value is None for value in wish.values()):
+    if outcome is None and min is None and max is None:
         raise ApplicationError(_("Say what is wanted: an outcome, or min or max"), code="no_wish")
-    values = {**wish, **values}
-    return snapshot_ask(project=project, environment=environment, snapshot=snapshot, type="counterfactual", **values)
+    return snapshot_ask(
+        project=project,
+        environment=environment,
+        snapshot=snapshot,
+        type="counterfactual",
+        outcome=outcome,
+        min=min,
+        max=max,
+        **values,
+    )
 
 
 def drift_measure(*, project: Project, environment: str, node: str, snapshot: Snapshot) -> dict[str, Any]:
@@ -91,8 +98,16 @@ def file_score(
     try:
         sent = file.read()
         store.write(place, sent)
-        question = {"file": place, "ending": ending, "into": into, "threshold": threshold}
-        snapshot_ask(project=project, environment=environment, snapshot=snapshot, type="score_file", **question)
+        snapshot_ask(
+            project=project,
+            environment=environment,
+            snapshot=snapshot,
+            type="score_file",
+            file=place,
+            ending=ending,
+            into=into,
+            threshold=threshold,
+        )
         content = store.files.cat_file(into)
     finally:
         store.delete(place)
@@ -101,5 +116,5 @@ def file_score(
     if ending == "csv":
         content = rows.collect().write_csv(separator=separator_of(sent)).encode()
     elif ending == "xlsx":
-        content = b"".join(xlsx_chunks(rows, snapshot.node))
+        content = b"".join(xlsx_chunks(frame=rows, name=snapshot.node))
     return f"{name.stem}-scored.{ending}", content

@@ -7,8 +7,8 @@ from django.db import models
 from datenstrecke.common.models import BaseModel
 from datenstrecke.learning.metrics import metrics_sort
 from datenstrecke.projects.models import Project
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.snapshots.statistics import ColumnStats
-from datenstrecke.snapshots.store import Manifest
 from datenstrecke.users.models import User
 
 

@@ -11,7 +11,7 @@ from django.db import transaction
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.core.hashing import digest
-from datenstrecke.flows.services import task_execute
+from datenstrecke.flows.services.tasks import task_execute
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.selectors.projects import environment_commit

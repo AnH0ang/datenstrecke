@@ -1,6 +1,6 @@
 import pytest
 
-from datenstrecke.connections.services import channel_set
+from datenstrecke.connections.services.channels import channel_set
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import NodeExecution, Run

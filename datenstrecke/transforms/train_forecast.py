@@ -1,8 +1,7 @@
 import logging
 import time
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
-from typing import Annotated, Any, ClassVar, Literal, Self
+from typing import Annotated, ClassVar, Literal, Self
 
 import polars as pl
 from pydantic import Field, NonNegativeInt, PositiveInt, model_validator
@@ -26,6 +25,7 @@ from datenstrecke.learning.forecasting.forecasters import (
 )
 from datenstrecke.learning.forecasting.paces import Step
 from datenstrecke.learning.forecasting.panel import Panel, panel_build
+from datenstrecke.learning.forecasting.presets import PRESETS, preset_options
 from datenstrecke.learning.forecasting.ranges import range_learn
 from datenstrecke.learning.forecasting.report import forecasting_describe, window_measure
 from datenstrecke.learning.forecasting.timeline import Aggregate, Missing, Timeline
@@ -45,43 +45,6 @@ from datenstrecke.transforms.ports import DATA, Port
 
 SAMPLE = 100_000
 """How many of the last rows are kept beside the model, so that its page can go on with every series."""
-
-
-@dataclass(frozen=True)
-class Preset:
-    label: str
-    hint: str
-    algorithms: list[ForecasterName]
-    trials: int = 0
-    blend: bool = False
-
-
-PRESETS = {
-    "quick": Preset(
-        "Quick",
-        "Two algorithms that learn from all series, against the last season. A first answer in seconds",
-        ["seasonal_naive", "linear", "lightgbm"],
-    ),
-    "statistical": Preset(
-        "Statistical",
-        "What has been used for decades. Each series is looked at alone, so no other column counts",
-        ["seasonal_naive", "ets", "arima", "theta", "croston"],
-    ),
-    "best": Preset(
-        "Best",
-        "Every algorithm with a search, and the best three together. This can take long",
-        [
-            "seasonal_naive", "ets", "arima", "theta", "croston", "linear", "random_forest", "lightgbm", "xgboost",
-            "catboost",
-        ],
-        trials=10,
-        blend=True,
-    ),
-}  # fmt: skip
-
-
-def preset_options() -> list[Any]:
-    return [{"value": name, **asdict(preset)} for name, preset in PRESETS.items()]
 
 
 class TrainForecast(BaseTransform):

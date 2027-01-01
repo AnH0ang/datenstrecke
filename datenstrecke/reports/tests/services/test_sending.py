@@ -5,7 +5,7 @@ import re
 import pytest
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.connections.services import channel_set
+from datenstrecke.connections.services.channels import channel_set
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories

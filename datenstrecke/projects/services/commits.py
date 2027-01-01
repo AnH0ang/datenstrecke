@@ -101,10 +101,7 @@ def files_validate(*, before: dict[str, str], writes: dict[str, str | None]) -> 
     if wrong:
         first = wrong[0]
         shown = f"{first.file}:{first.line}: {f'{first.node}: ' if first.node else ''}{first.message}"
-        rest = [
-            {"code": item.code, "detail": f"{item.file}:{item.line}: {item.message}", "attr": item.node}
-            for item in wrong[1:20]
-        ]
+        rest = [{"code": item.code, "detail": item.located, "attr": item.node} for item in wrong[1:20]]
         raise ApplicationError(shown, code="invalid_definition", extra=rest)
     if writes.get("pyproject.toml"):
         try:

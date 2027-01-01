@@ -1,15 +1,12 @@
 from django.urls import path
 
+from datenstrecke.explorations.apis.charts import ChartCreateApi
 from datenstrecke.explorations.apis.comparisons import ComparisonCreateApi, DataChangeListApi, DifferenceListApi
-from datenstrecke.explorations.apis.explorations import (
-    ChartCreateApi,
-    ProfileGetApi,
-    QueryExportApi,
-    QueryRunApi,
-    RelationListApi,
-    RequestTryApi,
-    RowListApi,
-)
+from datenstrecke.explorations.apis.profiles import ProfileGetApi
+from datenstrecke.explorations.apis.queries import QueryExportApi, QueryRunApi
+from datenstrecke.explorations.apis.relations import RelationListApi
+from datenstrecke.explorations.apis.requests import RequestTryApi
+from datenstrecke.explorations.apis.rows import RowListApi
 
 NODE = "projects/<slug:project>/nodes/<slug:node>"
 

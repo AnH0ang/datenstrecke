@@ -14,19 +14,27 @@ from datenstrecke.runs.selectors.snapshots import pointers_get
 
 
 def payload_get(
-    *, project: Project, environment: str, commit: str, tested: dict[str, str] | None = None, **values: Any
+    *,
+    project: Project,
+    environment: str,
+    commit: str,
+    tested: dict[str, str] | None = None,
+    plan: dict[str, Any] | None = None,
+    overrides: dict[str, str] | None = None,
+    **values: Any,
 ) -> tuple[dict[str, Any], dict[str, dict[str, str]]]:
     """The payload of a runtime task, and beside it the secrets of each connection.
 
-    `tested` names a shared connection that is tried out, and then the payload holds no other one.
+    `tested` names a shared connection that is tried out, and then the payload holds no other one. `values` are any
+    other fields of `Payload`.
     """
     if tested:
         bindings, secrets = shared_binding_resolve(**tested)
     else:
         bindings, secrets = connection_resolve(project=project, environment=environment)
     # A step reads the snapshots that its plan has found. Any other task looks for the current ones.
-    pinned = values["plan"]["shared"] if values.get("plan") else None
-    named = pinned or shared_paths(project=project, commit=commit, overrides=values.get("overrides", {}))
+    pinned = plan["shared"] if plan else None
+    named = pinned or shared_paths(project=project, commit=commit, overrides=overrides or {})
     payload = {
         "project": project.slug,
         "folder": project.folder,
@@ -38,6 +46,8 @@ def payload_get(
         "tracking_uri": settings.MLFLOW_TRACKING_URI,
         "workspace": project.folder,
         "commit": commit,
+        "plan": plan,
+        "overrides": overrides or {},
         "run_date": timezone.localdate().isoformat(),
         **values,
     }

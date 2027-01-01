@@ -68,6 +68,12 @@ class ModelManifest(ModelSpec):
     recipe: Recipe | None = None
     """How it was fitted. None for a model that a python step returned."""
 
+    @property
+    def learned_from(self) -> tuple[str, str]:
+        """The dataset of the training data and the fingerprint of its snapshot. Both are empty when nobody knows."""
+        dataset, _, fingerprint = self.trained_on.partition("@")
+        return dataset, fingerprint
+
 
 @dataclass
 class Model:

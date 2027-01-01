@@ -5,7 +5,7 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from datenstrecke.connections.services import connection_set
+from datenstrecke.connections.services.connections import connection_set
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.verification import installation_verify
 from datenstrecke.runs.tests.utils import build

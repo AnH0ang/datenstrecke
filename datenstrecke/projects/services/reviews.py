@@ -5,13 +5,13 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_noop as _
 
-from datenstrecke.access.selectors import colleague_list
+from datenstrecke.access.selectors.colleagues import colleague_list
 from datenstrecke.authentication.services.invitations import giver_name
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.mail import person_tell
-from datenstrecke.projects import repositories
-from datenstrecke.projects.models import MAIN, BranchApproval, Project, ReviewRequest
+from datenstrecke.projects.models import BranchApproval, Project, ReviewRequest
+from datenstrecke.projects.selectors.branches import branch_get
 from datenstrecke.projects.selectors.projects import changes_link
 from datenstrecke.projects.selectors.reviews import author_is, branch_review_get
 from datenstrecke.users.models import User
@@ -19,14 +19,17 @@ from datenstrecke.users.models import User
 logger = structlog.get_logger(__name__)
 
 
-def branch_approve(*, project: Project, branch: str, commit: str, comment: str, actor: User) -> BranchApproval:
-    """Say that a branch may be published as it is at a commit, which is the one that the reviewer has looked at."""
-    if branch == MAIN or not repositories.branch_exists(project.folder, branch):
-        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
-    if commit != repositories.commit_get(project.folder, branch).id:
+def commit_check(*, project: Project, branch: str, commit: str) -> None:
+    """An answer is about the commit that somebody has looked at, so that has to be the last one of the branch."""
+    if commit != branch_get(project=project, branch=branch).commit.id:
         raise ApplicationError(
             _("{branch} has a newer commit. Look at it first"), code="stale_branch", values={"branch": branch}
         )
+
+
+def branch_approve(*, project: Project, branch: str, commit: str, comment: str, actor: User) -> BranchApproval:
+    """Say that a branch may be published as it is at a commit, which is the one that the reviewer has looked at."""
+    commit_check(project=project, branch=branch, commit=commit)
     review = branch_review_get(project=project, branch=branch, commit=commit)
     if not review.authors:
         raise ApplicationError(_("The branch changes nothing"), code="nothing_to_do")
@@ -55,9 +58,7 @@ def branch_approve(*, project: Project, branch: str, commit: str, comment: str, 
 @transaction.atomic
 def review_ask(*, project: Project, branch: str, reviewers: list[UUID], message: str, actor: User) -> None:
     """Ask people to look at a branch. Whoever was asked before is asked once more, about how it is now."""
-    if branch == MAIN or not repositories.branch_exists(project.folder, branch):
-        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
-    commit = repositories.commit_get(project.folder, branch).id
+    commit = branch_get(project=project, branch=branch).commit.id
     review = branch_review_get(project=project, branch=branch, commit=commit)
     if not review.authors:
         raise ApplicationError(_("The branch changes nothing"), code="nothing_to_do")
@@ -99,12 +100,7 @@ def review_withdraw(*, project: Project, branch: str, reviewer: UUID) -> None:
 @transaction.atomic
 def review_refuse(*, project: Project, branch: str, commit: str, comment: str, actor: User) -> ReviewRequest:
     """Ask for changes. It takes an approval back that the same person gave before."""
-    if branch == MAIN or not repositories.branch_exists(project.folder, branch):
-        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
-    if commit != repositories.commit_get(project.folder, branch).id:
-        raise ApplicationError(
-            _("{branch} has a newer commit. Look at it first"), code="stale_branch", values={"branch": branch}
-        )
+    commit_check(project=project, branch=branch, commit=commit)
     request = project.review_requests.select_related("asked_by").filter(branch=branch, reviewer=actor).first()
     if request is None:
         raise ApplicationError(_("Nobody has asked you to review {branch}"), values={"branch": branch})

@@ -1,35 +1,24 @@
 """Starts `datenstrecke.runs.runtime` in the environment of a project. Nothing else runs project code."""
 
-import fcntl
-import hashlib
 import json
 import os
-import signal
-import subprocess
 import tempfile
-import time
-from collections.abc import Callable, Generator, Mapping
-from contextlib import ExitStack, contextmanager, suppress
+from collections.abc import Callable, Mapping
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO, Any
+from typing import Any
 
-import psutil
-import structlog
 from django.conf import settings
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.environments import environment_open
 from datenstrecke.integrations.gateway import gateway_open
-from datenstrecke.integrations.sandbox import Limits, Room, jailed, sandbox_active
-from datenstrecke.integrations.uv import problem_of
+from datenstrecke.integrations.processes import last_line, nothing, process_wait
+from datenstrecke.integrations.sandbox import Limits, Room, sandbox_active
+from datenstrecke.integrations.spaces import space_folder
 from datenstrecke.runs.payload import PAYLOAD, secrets_write
-
-logger = structlog.get_logger(__name__)
-
-READY = ".ready"
-"""Marks an environment that is complete. Its time says when somebody needed the environment last."""
-
 
 ANSWER_SIZE = 100 * 1024**2
 
@@ -44,246 +33,6 @@ class Tenancy:
 
 class InfrastructureError(Exception):
     """The process, the disk or the network failed. Temporal tries again."""
-
-
-def nothing(*_: Any) -> None:
-    return None
-
-
-@contextmanager
-def file_lock(path: Path, beat: Callable[[], None], *, shared: bool = False) -> Generator[None]:
-    """One process at a time, or many that share it. The others wait, and say that they are alive."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w") as file:
-        while True:
-            try:
-                fcntl.flock(file, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                beat()
-                time.sleep(0.5)
-        yield
-
-
-UV_NEEDS = {"PATH", "HOME", "LANG", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
-UV_PROXIES = {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"}
-
-
-UV_FILES = ("SSL_CERT_FILE", "SSL_CERT_DIR", "UV_CONFIG_FILE")
-"""Settings that name a file, which a jail has to show."""
-
-
-def space_folder(space: str) -> Path:
-    """What the projects of one organisation share on a worker: installed packages and compiled modules."""
-    return settings.ENVIRONMENTS_DIR / "spaces" / space
-
-
-def uv_environment(folder: Path, space: str = "") -> dict[str, str]:
-    """What uv sees: its own settings and the way to the network. `folder` is where it installs a project.
-
-    Building a package runs code of that package with the same variables, so nothing else of the server is passed on.
-    Such code can also write to the cache of uv, so each space has its own.
-    """
-    given = {
-        name: value
-        for name, value in os.environ.items()
-        if name in UV_NEEDS or name.upper() in UV_PROXIES or name.startswith("UV_")
-    }
-    if space and sandbox_active():
-        given["UV_CACHE_DIR"] = str(uv_cache(space))
-    return {**given, "UV_PROJECT_ENVIRONMENT": str(folder)}
-
-
-def uv_cache(space: str) -> Path:
-    folder = space_folder(space) / "cache"
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
-
-
-def uv_room(space: str, *, read: tuple[Path, ...] = (), write: tuple[Path, ...] = ()) -> Room:
-    """Where uv runs, because building a package runs foreign code."""
-    files = [Path(os.environ[name]) for name in UV_FILES if os.environ.get(name)]
-    return Room(read=(*files, *read), write=(uv_cache(space), *write), links=True)
-
-
-def environment_name(lock: bytes) -> str:
-    """Environments are cached by the hash of the lockfile."""
-    return hashlib.blake2b(lock, digest_size=8).hexdigest()
-
-
-def environment_use(folder: Path) -> bool:
-    """Whether an environment is complete. What is needed now is not old, so nobody deletes it soon."""
-    try:
-        os.utime(folder / READY)
-    except FileNotFoundError:
-        return False
-    return True
-
-
-def environment_folder(lock: bytes, space: str) -> Path:
-    """Where the environment of a lockfile is. The server installs those of its templates itself, for everybody.
-
-    Any other one belongs to a space, because the packages in it may have been built from the files of a project.
-    """
-    name = environment_name(lock)
-    common = settings.ENVIRONMENTS_DIR / name
-    if not space or not sandbox_active() or environment_use(common):
-        return common
-    return space_folder(space) / name
-
-
-def environment_ensure(
-    checkout: Path,
-    beat: Callable[[], None] = nothing,
-    output: Callable[[str], None] = nothing,
-    *,
-    space: str = "",
-) -> Path:
-    """The Python of the project's environment, which is installed first if it is not there.
-
-    Without a space, the server installs it for itself, and the files have to be its own.
-    """
-    lock = checkout / "uv.lock"
-    if not lock.exists():
-        raise ApplicationError(_("The project has no uv.lock. Lock its dependencies first"), code="no_lock")
-    folder = environment_folder(lock.read_bytes(), space)
-    if not environment_use(folder):
-        with file_lock(folder.with_suffix(".lock"), beat):
-            if not environment_use(folder):
-                # The engine comes from the server, and everything it needs from the lockfile.
-                command = ["uv", "sync", "--frozen", "--no-dev", "--no-install-package", "datenstrecke"]
-                folder.mkdir(parents=True, exist_ok=True)
-                room = uv_room(space, read=(checkout,), write=(folder,)) if space else None
-                code, printed = process_wait(command, checkout, uv_environment(folder, space), beat, output, room=room)
-                if code:
-                    reason = problem_of(printed)
-                    raise ApplicationError(
-                        _("The Python environment cannot be installed: {reason}"),
-                        code="environment",
-                        values={"reason": reason},
-                    )
-                (folder / READY).touch()
-    return folder / "bin" / "python"
-
-
-@contextmanager
-def environment_open(checkout: Path, beat: Callable[[], None] = nothing, *, space: str = "") -> Generator[Path]:
-    """The Python of the project's environment, for as long as a process uses it. Nobody deletes it meanwhile."""
-    while True:
-        python = environment_ensure(checkout, beat, space=space)
-        folder = environment_folder((checkout / "uv.lock").read_bytes(), space)
-        with file_lock(folder.with_suffix(".lock"), beat, shared=True):
-            # It may have been deleted just before.
-            if python.exists():
-                yield python
-                return
-
-
-def last_line(text: str) -> str:
-    """Where a program says what went wrong."""
-    return text.strip().rsplit("\n", 1)[-1]
-
-
-def process_kill(process: subprocess.Popen) -> None:
-    """The process and everything it started. One that has ended may have left others behind."""
-    for sign in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.killpg(process.pid, sign)
-        except ProcessLookupError:
-            return
-        try:
-            process.wait(5)
-            return
-        except subprocess.TimeoutExpired:
-            continue
-
-
-def memory_used(process: subprocess.Popen) -> int:
-    """What a process and everything it started hold in memory. Files that are only mapped are left out, because the
-    system can drop those."""
-    used = 0
-    with suppress(psutil.Error):
-        started = psutil.Process(process.pid)
-        for item in (started, *started.children(recursive=True)):
-            with suppress(psutil.Error):
-                held = item.memory_info()
-                used += held.rss - getattr(held, "shared", 0)
-    return used
-
-
-def limits_check(process: subprocess.Popen, limits: Limits, seconds: float) -> None:
-    if limits.seconds and seconds > limits.seconds:
-        raise ApplicationError(
-            _("This took longer than {minutes} minutes, which is the limit, and was stopped"),
-            code="limit_seconds",
-            values={"minutes": round(limits.seconds / 60)},
-        )
-    if limits.memory and memory_used(process) > limits.memory:
-        raise ApplicationError(
-            _("This needed more than {size} GB of memory, which is the limit, and was stopped"),
-            code="limit_memory",
-            values={"size": round(limits.memory / 1024**3, 1)},
-        )
-
-
-@contextmanager
-def process_open(
-    command: list[str], *, folder: Path, environment: dict[str, str], log: IO[bytes], room: Room | None
-) -> Generator[subprocess.Popen]:
-    """A process with everything it starts. It is gone at the end, whatever happens.
-
-    Without a room it is a program of the server, and everything else runs in a jail.
-    """
-    with ExitStack() as held:
-        if room:
-            command, environment = held.enter_context(
-                jailed(command, folder=folder, environment=environment, room=room)
-            )
-        process = subprocess.Popen(
-            command, cwd=folder, env=environment, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
-        )
-        try:
-            yield process
-        finally:
-            process_kill(process)
-
-
-def process_wait(
-    command: list[str],
-    folder: Path,
-    environment: dict[str, str],
-    beat: Callable[[], None],
-    output: Callable[[str], None],
-    *,
-    room: Room | None = None,
-) -> tuple[int, str]:
-    """Run a process to its end. `beat` may raise, which kills the process."""
-    with (
-        tempfile.TemporaryFile() as log,
-        process_open(command, folder=folder, environment=environment, log=log, room=room) as process,
-    ):
-        read, started = 0, time.monotonic()
-        last = started
-
-        def flush() -> None:
-            nonlocal read
-            size = os.fstat(log.fileno()).st_size
-            if size > read:
-                output(os.pread(log.fileno(), size - read, read).decode(errors="replace"))
-                read = size
-
-        try:
-            while process.poll() is None:
-                time.sleep(0.1)
-                if room:
-                    limits_check(process, room.limits, time.monotonic() - started)
-                if time.monotonic() - last > 2:
-                    beat()
-                    flush()
-                    last = time.monotonic()
-        finally:
-            flush()
-        return process.returncode, os.pread(log.fileno(), 100_000, max(read - 100_000, 0)).decode(errors="replace")
 
 
 def caches_folder(space: str) -> Path:

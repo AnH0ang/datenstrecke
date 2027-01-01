@@ -3,7 +3,9 @@ from rest_framework.response import Response
 
 from datenstrecke.access.models import Role, RoleBinding
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import binding_list, principal_list, role_list
+from datenstrecke.access.selectors.bindings import binding_list
+from datenstrecke.access.selectors.principals import principal_list
+from datenstrecke.access.selectors.roles import role_list
 from datenstrecke.api.base import BaseApi
 from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer

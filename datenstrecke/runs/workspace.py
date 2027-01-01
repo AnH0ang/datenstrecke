@@ -13,7 +13,8 @@ from datenstrecke.core.hashing import short
 from datenstrecke.flows.project import Project
 from datenstrecke.learning.model import Model
 from datenstrecke.learning.tracking import Tracker
-from datenstrecke.snapshots.store import Manifest, Store
+from datenstrecke.snapshots.manifest import Manifest
+from datenstrecke.snapshots.store import Store
 from datenstrecke.transforms import BaseLazyTransform
 
 

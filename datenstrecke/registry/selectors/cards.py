@@ -53,7 +53,7 @@ def model_card_document(*, project: Project, node: str, fingerprint: str) -> Doc
         sections=[
             Section("Purpose", card.purpose or "Nobody has written it down yet."),
             Section("Limitations", card.limitations or "Nobody has written them down yet."),
-            Section("Facts", table=Table(["What", "Value"], facts(project, version, card))),
+            Section("Facts", table=Table(["What", "Value"], facts(project=project, version=version, card=card))),
             Section("Parameters", table=Table(["Name", "Value"], [*map(list, manifest["model"]["params"].items())])),
             Section("Metrics", table=metrics(version)),
             Section("Clusters", table=clusters(version)),
@@ -70,7 +70,7 @@ def model_card_document(*, project: Project, node: str, fingerprint: str) -> Doc
     )
 
 
-def facts(project: Project, version: Version, card: ModelCard) -> list[list[Any]]:
+def facts(*, project: Project, version: Version, card: ModelCard) -> list[list[Any]]:
     snapshot, model = version.snapshot, version.snapshot.manifest["model"]
     timeline = Timeline.model_validate(model["timeline"]) if model.get("timeline") else None
     found = {

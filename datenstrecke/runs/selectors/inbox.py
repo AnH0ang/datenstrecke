@@ -5,7 +5,8 @@ from django.db.models import QuerySet
 from django.utils.translation import gettext
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import project_list_granted, project_list_readable, scope_granted
+from datenstrecke.access.selectors.places import project_list_granted, project_list_readable
+from datenstrecke.access.selectors.scopes import scope_granted
 from datenstrecke.projects.models import PROD, Project, ReviewRequest
 from datenstrecke.projects.selectors.reviews import review_request_list_for
 from datenstrecke.runs.models import Alert, Approval, NodeExecution, Run
@@ -77,7 +78,7 @@ def approval_items(*, user: User, projects: QuerySet[Project]) -> list[InboxItem
 def review_items(*, user: User, projects: QuerySet[Project]) -> list[InboxItem]:
     """Branches that the user should look at, and their own ones that somebody wants changed."""
     items = []
-    for request, _head in review_request_list_for(user=user, projects=projects):
+    for request in review_request_list_for(user=user, projects=projects):
         changes = request.answer == ReviewRequest.Answer.CHANGES
         items.append(
             InboxItem(

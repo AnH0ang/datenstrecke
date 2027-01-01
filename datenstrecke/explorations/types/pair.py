@@ -115,7 +115,7 @@ def common(old: pl.DataType, new: pl.DataType) -> pl.DataType:
         return pl.Int128()
     if old.is_numeric() and new.is_numeric():
         return pl.Float64()
-    if all(dtype == pl.Date or isinstance(dtype, pl.Datetime) for dtype in (old, new)):
+    if all(dtype in (pl.Date, pl.Datetime) for dtype in (old, new)):
         return pl.Datetime("us")
     return pl.String()
 

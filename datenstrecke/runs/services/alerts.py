@@ -6,7 +6,7 @@ import structlog
 from django.db import transaction
 from django.utils.translation import gettext_noop as _
 
-from datenstrecke.access.selectors import colleague_list
+from datenstrecke.access.selectors.colleagues import colleague_list
 from datenstrecke.authentication.services.invitations import giver_name
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError

@@ -6,7 +6,8 @@ import structlog
 from django.core.management.base import BaseCommand, CommandParser
 
 from datenstrecke.integrations.sandbox import sandbox_active
-from datenstrecke.integrations.temporal import DEFAULT, INTERACTIVE, worker_run
+from datenstrecke.integrations.temporal import DEFAULT, INTERACTIVE
+from datenstrecke.integrations.worker import worker_run
 from datenstrecke.releases.services import release_schedule
 from datenstrecke.runs.services.environments import environments_warm, environments_watch
 from datenstrecke.runs.services.lateness import lateness_schedule

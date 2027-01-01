@@ -3,7 +3,8 @@ import pytest
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.notebooks.models import NotebookSession
-from datenstrecke.notebooks.services import notebook_create, notebook_keep
+from datenstrecke.notebooks.services.keeping import notebook_keep
+from datenstrecke.notebooks.services.notebooks import notebook_create
 from datenstrecke.notebooks.tests.factories import NotebookSessionFactory
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.utils import folder_of, save
@@ -59,6 +60,20 @@ def test_a_conflict_goes_to_a_file_of_its_own(edited):
     assert repositories.file_read(folder_of("shop"), "work", PATH)[0].endswith("# theirs\n")
     copy = f"notebooks/explore_{str(session.id)[-6:]}.py"
     assert repositories.file_read(folder_of("shop"), "work", copy)[0].endswith("# mine\n")
+
+
+def test_a_session_ends_although_its_branch_is_gone(shop, edited, monkeypatch):
+    """Otherwise it would count as active for ever."""
+    read = repositories.files_read
+
+    def deleted_meanwhile(folder, commit):
+        repositories.branch_delete(folder, "work")
+        return read(folder, commit)
+
+    monkeypatch.setattr(repositories, "files_read", deleted_meanwhile)
+    session = edited()
+    assert (session.status, session.commit) == ("stopped", "")
+    assert session.error == "The changes were not saved: No branch or commit work"
 
 
 def test_who_may_not_write_code_saves_nothing(shop, edited):

@@ -1,7 +1,7 @@
 from django.urls import reverse
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 
 
 def test_what_a_request_names_is_cut_to_what_fits(owner):

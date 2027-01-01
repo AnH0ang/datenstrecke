@@ -9,8 +9,6 @@ LENGTH, LINES = 5_000, 50
 class Teams(BaseWebhookKind):
     """The webhook of a workflow in Microsoft Teams, which posts an adaptive card."""
 
-    name = "teams"
-
     def body(self, message: Message) -> dict[str, Any]:
         title = {"type": "TextBlock", "text": message.title, "weight": "Bolder", "size": "Medium", "wrap": True}
         # A TextBlock would read the underscores in the name of a step as Markdown.

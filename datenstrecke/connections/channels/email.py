@@ -4,8 +4,6 @@ from datenstrecke.connections.channels.base import BaseChannelKind, Message
 
 
 class Email(BaseChannelKind):
-    name = "email"
-
     def send(self, *, target: str, url: str, message: Message) -> None:
         if "default" not in mailers:
             raise OSError("No mail server is set up. An administrator can set MAIL_PROVIDER or SMTP_HOST")

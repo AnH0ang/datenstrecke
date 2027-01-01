@@ -4,7 +4,8 @@ from typing import Any
 
 import pytest
 
-from datenstrecke.connections.services import connection_set, shared_connection_set
+from datenstrecke.connections.services.connections import connection_set
+from datenstrecke.connections.services.shared_connections import shared_connection_set
 from datenstrecke.connections.types import BaseConnection
 from datenstrecke.core.exceptions import ApplicationError
 

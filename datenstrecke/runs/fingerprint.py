@@ -7,7 +7,7 @@ from datenstrecke.core.expressions import variables_in
 from datenstrecke.core.hashing import short
 from datenstrecke.flows.project import Project
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Parts
+from datenstrecke.snapshots.manifest import Parts
 
 
 def parts_of(workspace: Workspace, name: str, inputs: dict[str, str], now: datetime) -> Parts:

@@ -2,7 +2,7 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.authentication.selectors import second_factor_list
 from datenstrecke.authentication.services.second_factors import second_factor_remove
 from datenstrecke.common.utils import email_normalize

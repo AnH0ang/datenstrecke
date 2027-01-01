@@ -1,5 +1,4 @@
 import uuid
-from fnmatch import fnmatchcase
 
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
@@ -8,7 +7,7 @@ from django.db.models import Q
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
-from datenstrecke.access.scopes import INSTANCE_SCOPES, ORGANIZATION_SCOPES
+from datenstrecke.access.scopes import INSTANCE_SCOPES, ORGANIZATION_SCOPES, scope_matches
 from datenstrecke.common.models import BaseModel
 from datenstrecke.organizations.models import Organization
 from datenstrecke.projects.models import Project
@@ -31,10 +30,14 @@ class Role(BaseModel):
         """The description. The ones of the preset roles are in the language of whoever reads them."""
         return gettext(self.description) if self.preset and self.description else self.description
 
+    def grants(self, scope: str) -> bool:
+        """Whether it holds a scope, by its name or through a pattern."""
+        return scope_matches(scope=scope, patterns=self.scopes)
+
     @property
     def instance(self) -> bool:
         """Whether it holds a scope that only exists on the instance."""
-        return any(fnmatchcase(scope, pattern) for scope in INSTANCE_SCOPES for pattern in self.scopes)
+        return any(self.grants(scope) for scope in INSTANCE_SCOPES)
 
     @property
     def level(self) -> str:

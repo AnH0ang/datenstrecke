@@ -9,7 +9,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext
 from django.utils.translation import gettext_noop as _
 
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.authentication.services.notices import owner_tell
 from datenstrecke.authentication.services.tokens import token_revoke_all
 from datenstrecke.common.services import model_update

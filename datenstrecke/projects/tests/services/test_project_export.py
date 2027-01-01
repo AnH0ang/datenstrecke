@@ -9,7 +9,7 @@ import pytest
 from django.urls import reverse
 
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.connections.services import connection_set
+from datenstrecke.connections.services.connections import connection_set
 from datenstrecke.projects.services import exports
 from datenstrecke.runs.tests.utils import build
 from datenstrecke.users.tests.factories import UserFactory

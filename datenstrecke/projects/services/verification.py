@@ -9,7 +9,7 @@ from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, Project
 from datenstrecke.runs.models import Pointer
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 ENCRYPTED = "gAAAA"
 """How everything starts that Fernet has encrypted."""

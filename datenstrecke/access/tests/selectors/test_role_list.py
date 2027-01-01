@@ -1,5 +1,6 @@
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import role_list, scope_list
+from datenstrecke.access.selectors.roles import role_list
+from datenstrecke.access.selectors.scopes import scope_list
 
 
 def test_roles_of_the_instance_are_listed_on_request(roles):

@@ -15,6 +15,7 @@ from datenstrecke.core.durations import duration_parse
 from datenstrecke.core.exceptions import ApplicationError, DefinitionError
 from datenstrecke.integrations import temporal
 from datenstrecke.integrations.posthog import usage_record
+from datenstrecke.integrations.processes import nothing
 from datenstrecke.integrations.runtime import runtime_run
 from datenstrecke.organizations.models import UsageRecord
 from datenstrecke.organizations.services.limits import limit_compute_check, limit_storage_check
@@ -62,8 +63,7 @@ def run_create(
     commit = environment_commit(project=project, environment=environment)
     definition = definition_get(project=project, ref=commit)
     if definition.errors:
-        first = definition.errors[0]
-        raise ApplicationError(f"{first.file}:{first.line}: {first.message}", code="invalid_definition")
+        raise ApplicationError(definition.errors[0].located, code="invalid_definition")
     chosen = targets or []
     try:
         if include:
@@ -115,7 +115,7 @@ def run_cancel(*, run: Run) -> Run:
 
 
 def run_task(
-    *, run: Run, task: str, beat: Callable[[], None], output: Callable[[str], None] = lambda text: None, **values: Any
+    *, run: Run, task: str, beat: Callable[[], None], output: Callable[[str], None] = nothing, **values: Any
 ) -> dict[str, Any]:
     """Run one task of the engine with the files, the parameters and the connections of a run."""
     payload, secrets = payload_get(

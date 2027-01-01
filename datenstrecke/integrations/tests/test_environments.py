@@ -5,9 +5,9 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from datenstrecke.integrations import environments
-from datenstrecke.integrations.environments import environments_delete
-from datenstrecke.integrations.runtime import environment_name, environment_open
+from datenstrecke.integrations import cleaning
+from datenstrecke.integrations.cleaning import environments_delete
+from datenstrecke.integrations.environments import environment_name, environment_open
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def cleaned(root, monkeypatch):
         commands.append(command[3:])
         return 0, ""
 
-    monkeypatch.setattr(environments, "process_wait", ran)
+    monkeypatch.setattr(cleaning, "process_wait", ran)
     return commands
 
 
@@ -96,7 +96,7 @@ def test_an_environment_that_goes_away_at_the_last_moment_is_installed_again(roo
             installed(root, folder.name)
         return folder / "bin/python"
 
-    monkeypatch.setattr("datenstrecke.integrations.runtime.environment_ensure", ensure)
+    monkeypatch.setattr("datenstrecke.integrations.environments.environment_ensure", ensure)
     with environment_open(checkout) as python:
         assert python.exists()
     assert len(asked) == 2

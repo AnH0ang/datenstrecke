@@ -1,10 +1,8 @@
 """Messages about `prod` to the channels that the rules in the manifest name."""
 
-from django.conf import settings
-
-from datenstrecke.connections.services import channel_send
+from datenstrecke.connections.services.channels import channel_send
 from datenstrecke.projects.models import PROD, Project
-from datenstrecke.projects.selectors.projects import manifest_get
+from datenstrecke.projects.selectors.projects import manifest_get, page_link, run_link
 from datenstrecke.runs.models import Alert, CheckResult, NodeExecution, Run, Snapshot
 from datenstrecke.runs.notify import Notify
 from datenstrecke.runs.selectors.alerts import FAILURES, build_subject
@@ -46,8 +44,7 @@ def event_send(
     The message links to the run, or else to a `page` of the project.
     """
     title = f"{project.slug}: {TITLES[event].format(subject=subject)}"
-    page = f"runs/{run}?env={PROD}" if run else page
-    link = f"{settings.STUDIO_URL}/projects/{project.slug}/{page}" if settings.STUDIO_URL else ""
+    link = run_link(project=project, run=run) if run else page_link(project=project, page=page)
     body = {
         "event": event,
         "project": project.slug,

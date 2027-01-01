@@ -17,8 +17,9 @@ from requests.adapters import BaseAdapter
 from rest_framework.test import APIClient
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.access.selectors import scopes_effective, scopes_outside
-from datenstrecke.access.services import instance_admin_setup
+from datenstrecke.access.selectors.places import scopes_outside
+from datenstrecke.access.selectors.scopes import scopes_effective
+from datenstrecke.access.services.administrators import instance_admin_setup
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.models import SecondFactor
 from datenstrecke.authentication.services.sign_ups import SALT, account_create

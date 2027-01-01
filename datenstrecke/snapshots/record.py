@@ -9,7 +9,7 @@ from datenstrecke.drift import ColumnDrift
 from datenstrecke.snapshots.history import Build
 
 if TYPE_CHECKING:
-    from datenstrecke.snapshots.store import Manifest
+    from datenstrecke.snapshots.manifest import Manifest
 
 SAID = ("prediction", "probability", "score")
 """How the names of the columns start that a prediction adds."""

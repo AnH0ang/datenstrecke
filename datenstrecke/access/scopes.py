@@ -1,3 +1,6 @@
+from collections.abc import Iterable
+from fnmatch import fnmatchcase
+
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import gettext_noop
@@ -42,6 +45,10 @@ class Scope(models.TextChoices):
     ROLE_WRITE = "role:write", _("Create and change custom roles")
     POOL_WRITE = "pool:write", _("Name and describe pools")
     INSTANCE_ADMIN = "instance:admin", _("Administer the instance")
+
+
+def scope_matches(*, scope: str, patterns: Iterable[str]) -> bool:
+    return any(fnmatchcase(scope, pattern) for pattern in patterns)
 
 
 INSTANCE_SCOPES = {Scope.ROLE_WRITE, Scope.POOL_WRITE, Scope.INSTANCE_ADMIN}

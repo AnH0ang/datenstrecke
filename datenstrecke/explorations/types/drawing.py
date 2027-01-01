@@ -148,7 +148,7 @@ class Drawing(BaseSpec):
             found = frame.select(value=pl.col(self.y or schema.names()[0])).select(value).collect()
             return self.answer(Axis("category", pl.lit("")), [], found, [""], frame, left_out=0)
         dtype = schema[self.trend]
-        if not (dtype == pl.Date or isinstance(dtype, pl.Datetime)):
+        if dtype not in (pl.Date, pl.Datetime):
             raise DefinitionError(f"A trend needs dates, and {self.trend} is of the type {dtype}", field="trend")
         frame = frame.drop_nulls(self.trend)
         axis = axis_of(frame, self.trend, bins=self.bins, every=self.every, spaced=True)
@@ -208,8 +208,7 @@ class Drawing(BaseSpec):
 
     def scatter(self, frame: pl.LazyFrame, schema: pl.Schema) -> ChartAnswer:
         """Single rows. Of many, every tenth or hundredth is drawn."""
-        dtype = schema[self.x]
-        timed = dtype == pl.Date or isinstance(dtype, pl.Datetime)
+        timed = schema[self.x] in (pl.Date, pl.Datetime)
         if not timed:
             numbers_only(schema, self.x, "A scatter chart", field="x")
         numbers_only(schema, self.y, "A scatter chart", field="y")

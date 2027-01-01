@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, ClassVar
+from typing import Any
 
 import httpx
 
@@ -21,14 +21,6 @@ class Message:
 
 class BaseChannelKind(ABC):
     """How a message gets to one kind of channel."""
-
-    registry: ClassVar[dict[str, "BaseChannelKind"]] = {}
-    name: ClassVar[str]
-    """As in `Channel.Kind`."""
-
-    def __init_subclass__(cls) -> None:
-        if hasattr(cls, "name"):
-            cls.registry[cls.name] = cls()
 
     @abstractmethod
     def send(self, *, target: str, url: str, message: Message) -> None:

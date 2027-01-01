@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from datenstrecke.connections.services import channel_set
+from datenstrecke.connections.services.channels import channel_set
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
@@ -14,13 +14,7 @@ from datenstrecke.runs.models import Run, TriggerState
 from datenstrecke.runs.selectors.triggers import trigger_list
 from datenstrecke.runs.services import notifications
 from datenstrecke.runs.services.alerts import alert_open
-from datenstrecke.runs.services.triggers import (
-    trigger_fire,
-    trigger_follow,
-    trigger_pause,
-    trigger_start,
-    trigger_sync,
-)
+from datenstrecke.runs.services.triggers import trigger_fire, trigger_follow, trigger_pause, trigger_start, trigger_sync
 from datenstrecke.runs.services.webhooks import trigger_webhook_create
 from datenstrecke.runs.tests.factories import RunFactory
 from datenstrecke.runs.tests.utils import manifest_add

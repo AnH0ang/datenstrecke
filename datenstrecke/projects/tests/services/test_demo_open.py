@@ -1,6 +1,6 @@
 import pytest
 
-from datenstrecke.access.selectors import scopes_effective
+from datenstrecke.access.selectors.scopes import scopes_effective
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.services import demos

@@ -19,7 +19,7 @@ from datenstrecke.runs.plan import Plan, Step
 from datenstrecke.runs.rereading import files_read
 from datenstrecke.runs.verify import checks_run
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.transforms import Execution, Outcome
 
 type Status = Literal["built", "reused", "kept", "inlined", "waiting", "failed", "skipped"]

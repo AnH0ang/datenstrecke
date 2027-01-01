@@ -7,7 +7,6 @@ STATES = {"pending": "running", "success": "success", "failure": "failed"}
 
 
 class GitLab(BaseHost):
-    kind: ClassVar[str] = "gitlab"
     known: ClassVar[tuple[str, ...]] = ("gitlab.com",)
     longest: ClassVar[int] = 255
 

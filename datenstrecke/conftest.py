@@ -52,7 +52,7 @@ def django_db_modify_db_settings() -> Iterator[None]:
 @pytest.fixture(scope="session")
 def django_db_setup(django_db_setup: None, django_db_blocker: Any) -> None:
     """The preset roles are the same for every test, so each worker writes them once, outside of any transaction."""
-    from datenstrecke.access.services import roles_setup
+    from datenstrecke.access.services.roles import roles_setup
 
     with django_db_blocker.unblock():
         roles_setup()
@@ -65,7 +65,7 @@ def roles(db: None) -> None:
 
 @pytest.fixture
 def owner(roles: None) -> "User":
-    from datenstrecke.access.services import instance_admin_ensure
+    from datenstrecke.access.services.administrators import instance_admin_ensure
     from datenstrecke.users.tests.factories import UserFactory
 
     user = UserFactory(email="owner@example.com", first_name="Olga")
@@ -107,7 +107,7 @@ def server(settings: Any, tmp_path: Path, environments: Path) -> Path:
 @pytest.fixture
 def shop(server: Path, owner: "User") -> "Project":
     """A project that reads a file, sums it up and writes the sums to a file, with a branch called `work`."""
-    from datenstrecke.connections.services import connection_set
+    from datenstrecke.connections.services.connections import connection_set
     from datenstrecke.projects import repositories
     from datenstrecke.projects.services.branches import branch_create
     from datenstrecke.projects.services.projects import project_create
@@ -187,12 +187,12 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Callable[[str], str]:
     """Temporal replaced by plain calls."""
-    from datenstrecke.flows import services as flows
-    from datenstrecke.integrations import runtime, temporal
+    from datenstrecke.flows.services import tasks
+    from datenstrecke.integrations import environments, runtime, temporal
     from datenstrecke.runs.services import nodes, remote_sync, runs
 
     schedules: dict[str, dict[str, Any]] = {}
-    monkeypatch.setattr(runtime, "environment_ensure", lambda checkout, beat=None, **_: Path(sys.executable))
+    monkeypatch.setattr(environments, "environment_ensure", lambda checkout, beat=None, **_: Path(sys.executable))
     # The process gets nothing of this environment, so coverage has to be told to measure it as well.
     environment = runtime.process_environment
     coverage = {name: value for name, value in os.environ.items() if name == "COVERAGE_PROCESS_CONFIG"}
@@ -207,7 +207,7 @@ def inline(monkeypatch: pytest.MonkeyPatch, server: Path, engine: None) -> Calla
     def workflow_run(name: str, *args: Any, **options: Any) -> Any:
         if name == "remote_sync":
             return remote_sync.remote_sync(project_id=args[0], again=args[1])
-        return flows.task_execute(request=args[0], beat=lambda: None)
+        return tasks.task_execute(request=args[0], beat=lambda: None)
 
     monkeypatch.setattr(temporal, "workflow_run", workflow_run)
     monkeypatch.setattr(temporal, "workflow_wait", lambda id, **options: None)

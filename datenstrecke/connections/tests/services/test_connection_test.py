@@ -1,8 +1,8 @@
 import pytest
 
-from datenstrecke.connections import services
 from datenstrecke.connections.selectors import connection_get
-from datenstrecke.connections.services import connection_test
+from datenstrecke.connections.services import connections
+from datenstrecke.connections.services.connections import connection_test
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.services.branches import branch_delete
 
@@ -28,14 +28,14 @@ def test_a_listing_is_counted_and_remembered(files, inline):
 
 
 def test_an_error_of_the_connection_is_remembered(files, monkeypatch):
-    monkeypatch.setattr(services, "task_run", fail_with("project_error"))
+    monkeypatch.setattr(connections, "task_run", fail_with("project_error"))
     assert connection_test(connection=files, kind="prod").error == "It does not work"
     assert files.bindings.get(kind="prod").test_error == "It does not work"
 
 
 @pytest.mark.parametrize("code", ["pool_offline", "temporal_offline"])
 def test_an_offline_worker_says_nothing_about_the_connection(files, monkeypatch, code):
-    monkeypatch.setattr(services, "task_run", fail_with(code))
+    monkeypatch.setattr(connections, "task_run", fail_with(code))
     with pytest.raises(ApplicationError):
         connection_test(connection=files, kind="prod")
     assert files.bindings.get(kind="prod").tested_at is None

@@ -1,7 +1,7 @@
 import httpx
 from django.core.mail.backends.locmem import EmailBackend
 
-from datenstrecke.connections.services import channel_send, channel_set
+from datenstrecke.connections.services.channels import channel_send, channel_set
 
 
 def test_an_error_of_a_webhook_does_not_show_its_address(shop, monkeypatch):

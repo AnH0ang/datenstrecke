@@ -12,7 +12,8 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import Project
 from datenstrecke.runs.selectors.snapshots import snapshot_current, snapshot_get
-from datenstrecke.snapshots.store import Manifest, Store
+from datenstrecke.snapshots.manifest import Manifest
+from datenstrecke.snapshots.store import Store
 
 EXPORTS = {
     "parquet": "application/vnd.apache.parquet",
@@ -25,7 +26,7 @@ SHEET_ROWS = 1_048_575
 """Rows that fit on a sheet of Excel below the header."""
 CELL_TEXT = 32_767
 """Characters that fit into a cell of Excel."""
-TIMES = {
+TIMES: dict[type[pl.DataType], str] = {
     pl.Date: "yyyy-mm-dd",
     pl.Datetime: "yyyy-mm-dd hh:mm:ss",
     pl.Time: "hh:mm:ss",
@@ -65,7 +66,7 @@ def rows_export(*, store: Store, path: str, name: str, ending: str) -> Iterator[
                 code="too_many_rows",
                 values={"name": name, "total": total, "sheet_rows": SHEET_ROWS},
             )
-        return xlsx_chunks(flat(rows), name)
+        return xlsx_chunks(frame=flat(rows), name=name)
     return file_chunks(store.files.open(path, "rb"))
 
 
@@ -94,7 +95,7 @@ def csv_chunks(frame: pl.LazyFrame) -> Iterator[bytes]:
         yield batch.write_csv(include_header=False).encode()
 
 
-def xlsx_chunks(frame: pl.LazyFrame, name: str) -> Iterator[bytes]:
+def xlsx_chunks(*, frame: pl.LazyFrame, name: str) -> Iterator[bytes]:
     """One sheet, written row by row to the disk, because Excel files are too large for the memory."""
     options = {
         "constant_memory": True,
@@ -113,7 +114,7 @@ def xlsx_chunks(frame: pl.LazyFrame, name: str) -> Iterator[bytes]:
         sheet.write_row(0, 0, schema.names(), book.add_format({"bold": True}))
         # Excel stores a time as a number, which only a format turns back into a time.
         shown = {kind: book.add_format({"num_format": text}) for kind, text in TIMES.items()}
-        formats = [next((shown[kind] for kind in TIMES if dtype == kind), None) for dtype in schema.dtypes()]
+        formats = [shown.get(dtype.base_type()) for dtype in schema.dtypes()]
         texts = [pl.col(name).str.head(CELL_TEXT) for name, dtype in schema.items() if dtype == pl.String]
         line = 0
         for batch in frame.with_columns(texts).collect_batches(chunk_size=BATCH, maintain_order=True):

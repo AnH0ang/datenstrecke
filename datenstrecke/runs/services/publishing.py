@@ -7,8 +7,8 @@ from django.utils.translation import gettext_noop as _
 
 from datenstrecke.catalog.selectors.offers import projects_missing
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.projects import repositories
-from datenstrecke.projects.models import MAIN, PROD, Project
+from datenstrecke.projects.models import PROD, Project
+from datenstrecke.projects.selectors.branches import branch_get
 from datenstrecke.projects.selectors.reviews import branch_review_get
 from datenstrecke.projects.services.branches import branch_merge
 from datenstrecke.projects.services.remotes import remote_sync_start
@@ -38,9 +38,7 @@ def branch_publish(*, project: Project, branch: str, build: bool, actor: User, u
     `unreviewed` goes on without the approval that the project or a certified dataset asks for. The caller checks who
     may do that.
     """
-    current = next((item for item in repositories.branch_list(project.folder) if item.name == branch), None)
-    if current is None or branch == MAIN:
-        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
+    current = branch_get(project=project, branch=branch)
     if current.behind:
         raise ApplicationError(_("main has newer commits. Update the branch first"), code="behind_main")
     if not current.ahead:

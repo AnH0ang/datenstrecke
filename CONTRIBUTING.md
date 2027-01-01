@@ -76,9 +76,9 @@ The assistant saves and builds nothing. **Try it on this branch** does both for 
 
 What the model drafts goes through `review` of `model/desk.ts` and is shown before anything happens, exactly as it would be saved. Checks come from the suggestions of the engine (`model/checks.ts`), flow tests run first (`model/test-drafts.ts`), and the rows of a query card come from the API (`model/queries.ts`).
 
-A kind of channel for notifications is a class in `datenstrecke/connections/channels` that derives from `BaseWebhookKind`, or from `BaseChannelKind` when it takes no JSON. Name it in `Channel.Kind`, in `config/settings/rest.py` and in the Studio's `channel-kinds.ts`. An event that a rule can name is in `runs/notify.py`, with its title in `runs/services/notifications.py` and in the Studio's `rules.ts`.
+A kind of channel for notifications is a class in `datenstrecke/connections/channels` that derives from `BaseWebhookKind`, or from `BaseChannelKind` when it takes no JSON. Name it in `Channel.Kind`, in `KINDS` of `connections/channels/__init__.py`, in `config/settings/rest.py` and in the Studio's `channel-kinds.ts`. An event that a rule can name is in `runs/notify.py`, with its title in `runs/services/notifications.py` and in the Studio's `rules.ts`.
 
-A git host that shows the check of a branch on its pull request is a class in `projects/hosts` that derives from `BaseHost`. Name it in `Project.RemoteKind` and in the Studio's `RemoteSection.tsx`. What happens to a branch that is not the same on both sides is decided by `act_choose` in `runs/services/remote_sync.py`, from three states: here, there, and when both last had the same.
+A git host that shows the check of a branch on its pull request is a class in `projects/hosts` that derives from `BaseHost`. Name it in `Project.RemoteKind`, in `HOSTS` of `projects/hosts/__init__.py` and in the Studio's `RemoteSection.tsx`. What happens to a branch that is not the same on both sides is decided by `act_choose` in `runs/services/remote_sync.py`, from three states: here, there, and when both last had the same.
 
 A public provider for the sign-in, such as Google, is an app in `config/settings/oidc.py`, its keys in `docker-compose.yml` and its logo in the Studio's `ProviderIcon.tsx`. It must say whether an address is verified, because members are added by their address. To try one with `just dev`, start the stack with `PORTLESS=0`: Google takes `http://localhost:8080` for a redirect URI, but no name that ends in `.localhost`.
 
@@ -145,7 +145,7 @@ The engine is what runs in the environment of a project: on a worker of the serv
 | `catalog`            | What a deprecated dataset means for its readers (`labels.py`)                                                                                                                                 |
 | `projects`           | A project folder on a laptop (`local.py`), the templates and the rules of a review                                                                                                            |
 
-- **It never imports the server, and not Django either.** A worker runs it with the lockfile of the project, and nothing of the server is in there. What an app holds beside its part of the engine belongs to the server: the modules that the guide names (`models`, `services`, `selectors`, `apis`, `urls`, `admin` and `filters`), `activities`, `workflows` and `tracing` for Temporal, and a few of its own, such as `projects/repositories.py`, `registry/documents`, `reports/email` and `connections/channels`.
+- **It never imports the server, and not Django either.** A worker runs it with the lockfile of the project, and nothing of the server is in there. What an app holds beside its part of the engine belongs to the server: the modules that the guide names (`models`, `services`, `selectors`, `apis`, `urls`, `admin` and `filters`), `activities`, `workflows` and `tracing` for Temporal, and a few of its own, such as `projects/repositories`, `registry/documents`, `reports/email` and `connections/channels`.
 - **The [import contracts](#import-contracts) hold the line.** They fail when a module of the engine reaches Django or another library of the server, and when one of the lower apps imports a higher one.
 - **From `core` to `transforms`, an app knows only the ones above it in the table,** except that checks read the numbers that `snapshots` keeps. From `flows` on, the apps know each other, because a flow names something of every app and the runtime answers for all of them. Plugins are loaded when `flows` is imported, so an app that flows build on would break that by importing `flows`.
 - **It may not need a new library,** because it runs with the lockfile of each project. A library that only some projects need is an extra in `pyproject.toml` and is imported inside the function that uses it.
@@ -188,7 +188,8 @@ They follow the [HackSoft Django Styleguide](https://github.com/HackSoftware/Dja
 - **Django admin:** what has rules or belongs in the audit log is read-only there (`BaseReadOnlyAdmin`).
 - **URLs** have a name: `reverse("api:runs:run-cancel", …)`.
 - **Tests** mirror the modules: `tests/services`, `tests/selectors` and `tests/apis`, plus `tests/flows` for what goes through several services. The factories of a model are in the `tests/factories.py` of its app. The fixture `inline` replaces Temporal and runs the engine in the process of the test. Only `runs/tests/flows/test_process.py` starts the engine as a worker does.
-- A module that covers several entities becomes a package with one module per entity, such as `runs/services`.
+- **Small modules:** one that covers several entities becomes a package with one module per entity, such as `runs/services`, and every importer names the module. Only `projects/repositories` lists its functions in `__init__.py`: as `repositories.branch_create`, they stay apart from the services with the same names.
+- **Explicit code:** a few repeated lines are better than a helper that takes `**values`, a base class that only collects what its members share, or a name that is put together from a text.
 
 Where the project differs on purpose:
 

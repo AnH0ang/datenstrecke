@@ -10,12 +10,8 @@ import pytest
 from django.db import connection as database
 from django.urls import reverse
 
-from datenstrecke.connections.services import (
-    connection_set,
-    connection_test,
-    shared_connection_set,
-    shared_connection_test,
-)
+from datenstrecke.connections.services.connections import connection_set, connection_test
+from datenstrecke.connections.services.shared_connections import shared_connection_set, shared_connection_test
 from datenstrecke.connections.tests.types import account, dav_server, library, sftp_server, spreadsheet
 from datenstrecke.connections.tests.types.web_service import serving
 from datenstrecke.connections.types import BaseConnection

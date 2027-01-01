@@ -1,5 +1,6 @@
 """What is known about the columns that reach the estimator of a pipeline."""
 
+from collections.abc import Iterable
 from typing import Any
 
 
@@ -13,6 +14,15 @@ def columns_prepared(pipeline: Any, features: list[str]) -> list[str]:
         return [name if name in features else name.removesuffix(".0") for name in names]
     except (AttributeError, ValueError):
         return []
+
+
+def feature_of(column: str, features: Iterable[str]) -> str:
+    """The feature that a prepared column was made of, such as plan of plan_pro, and signup of signup (month).
+
+    The longest one that fits counts, because a feature can be called like the start of another one.
+    """
+    made = [name for name in features if column == name or column.startswith((f"{name}_", f"{name} ("))]
+    return max(made, key=len, default="")
 
 
 def categories_prepared(pipeline: Any) -> dict[str, dict[int, str]]:

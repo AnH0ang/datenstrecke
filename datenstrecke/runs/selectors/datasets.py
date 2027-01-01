@@ -13,7 +13,7 @@ from datenstrecke.runs.models import CheckResult, Snapshot
 from datenstrecke.runs.selectors.checks import check_history
 from datenstrecke.runs.selectors.nodes import NodeState, node_state_list
 from datenstrecke.runs.selectors.snapshots import snapshot_history
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.transforms.base_train import BaseTrain
 from datenstrecke.transforms.ports import DATA
 from datenstrecke.transforms.train_forecast import TrainForecast

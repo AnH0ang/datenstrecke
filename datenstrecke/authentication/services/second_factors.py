@@ -23,7 +23,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.translation import gettext_noop as _
 
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.authentication.models import SecondFactor
 from datenstrecke.authentication.selectors import second_factor_get
 from datenstrecke.authentication.services.notices import owner_tell
@@ -203,6 +203,14 @@ def second_factor_remove(*, user: User) -> None:
     SecondFactor.objects.filter(user=user).delete()
     owner_tell(user=user, what="Your second factor was turned off")
     logger.info("second factor turned off", user=str(user.id))
+
+
+def second_factor_take(*, user: User, actor: User) -> None:
+    """Take it away from somebody who has lost it."""
+    if user == actor:
+        # Otherwise a session that somebody has left open would be enough.
+        raise ApplicationError(_("Turn your own one off on the Account page, with a code"), code="own_second_factor")
+    second_factor_remove(user=user)
 
 
 def sign_in_halve(*, session: MutableMapping[str, Any], user: User) -> None:

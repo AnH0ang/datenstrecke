@@ -83,9 +83,9 @@ def review_request_list(*, project: Project) -> QuerySet[ReviewRequest]:
     return project.review_requests.select_related("reviewer", "asked_by").order_by("asked_at", "id")
 
 
-def review_request_list_for(*, user: User, projects: QuerySet[Project]) -> list[tuple[ReviewRequest, str]]:
-    """What a person should do about reviews: look at a branch, or change one of theirs. With the last commit of each
-    branch. A branch that is gone, or that has nothing new for `main`, needs nobody."""
+def review_request_list_for(*, user: User, projects: QuerySet[Project]) -> list[ReviewRequest]:
+    """What a person should do about reviews: look at a branch, or change one of theirs. A branch that is gone, or that
+    has nothing new for `main`, needs nobody."""
     waiting = Q(reviewer=user, answer=ReviewRequest.Answer.NONE)
     answered = Q(asked_by=user, answer=ReviewRequest.Answer.CHANGES)
     found = []
@@ -98,5 +98,5 @@ def review_request_list_for(*, user: User, projects: QuerySet[Project]) -> list[
         # Whoever has a newer commit on it has done something about the answer.
         done = item.answer and item.commit != head
         if not done and not repositories.contained(folder, head, MAIN):
-            found.append((item, head))
+            found.append(item)
     return found

@@ -11,7 +11,7 @@ from datenstrecke.explorations.types.choice import Choice
 from datenstrecke.explorations.types.condition import Condition
 from datenstrecke.explorations.types.statement import statement_run, tables_named, tables_read
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 
 class Found(NamedTuple):

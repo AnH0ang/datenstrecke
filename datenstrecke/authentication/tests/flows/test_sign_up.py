@@ -10,7 +10,7 @@ from django.core.management import call_command
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from datenstrecke.access.selectors import scopes_effective
+from datenstrecke.access.selectors.scopes import scopes_effective
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.services import sign_ups
 from datenstrecke.users.models import User

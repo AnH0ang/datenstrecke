@@ -2,7 +2,7 @@ import pytest
 from django.urls import reverse
 
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.registry.apis import questions as apis
+from datenstrecke.registry.apis import evaluations
 from datenstrecke.registry.services import questions
 from datenstrecke.registry.tests.factories import EvaluationFactory, ModelFactory
 from datenstrecke.users.tests.factories import UserFactory
@@ -80,4 +80,4 @@ def test_seeing_rows_takes_the_scope_for_rows(shop, client_of, asked):
     ):
         assert refused.status_code == 403
     assert len(asked) == 1
-    assert apis.EvaluationRowListApi.scope == "dataset:preview"
+    assert evaluations.EvaluationRowListApi.scope == "dataset:preview"

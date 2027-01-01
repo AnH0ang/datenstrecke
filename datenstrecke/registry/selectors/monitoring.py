@@ -12,8 +12,8 @@ from datenstrecke.projects.models import Project, branch_of
 from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.models import CheckResult, Snapshot
 from datenstrecke.runs.selectors.snapshots import snapshot_history
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.snapshots.record import Record
-from datenstrecke.snapshots.store import Manifest
 
 
 @dataclass(frozen=True)
@@ -65,11 +65,19 @@ def model_drift_list(*, project: Project, environment: str, node: str) -> list[W
         for name, dataset in definition.datasets.items()
         if any(isinstance(check, Drift) and check.drift.against == node for check in dataset.checks)
     }
-    names = [name for name in definition.datasets if name in checked | datasets_read(definition, node, "table")]
+    names = [
+        name
+        for name in definition.datasets
+        if name in checked | datasets_read(definition=definition, node=node, kind="table")
+    ]
     # What has a check comes first, because there is more to see.
     names.sort(key=lambda name: name not in checked)
     return [
-        WatchedDataset(name, builds_watched(project, environment, name, node), checked=name in checked)
+        WatchedDataset(
+            name,
+            builds_watched(project=project, environment=environment, dataset=name, model=node),
+            checked=name in checked,
+        )
         for name in names
     ]
 
@@ -77,12 +85,16 @@ def model_drift_list(*, project: Project, environment: str, node: str) -> list[W
 def model_quality_list(*, project: Project, environment: str, node: str) -> list[WatchedDataset]:
     """The evaluations of a model, with the metrics of every build."""
     definition = definition_get(project=project, ref=branch_of(environment))
-    names = datasets_read(definition, node, "evaluation")
+    names = datasets_read(definition=definition, node=node, kind="evaluation")
     recorded = {name for name in names if getattr(definition.transforms[definition.step_of(name)], "recorded", False)}
     # What was said about real rows says more than what is said about the ones that were held out.
     ordered = sorted((name for name in definition.datasets if name in names), key=lambda name: name not in recorded)
     return [
-        WatchedDataset(name, builds_watched(project, environment, name, node), recorded=name in recorded)
+        WatchedDataset(
+            name,
+            builds_watched(project=project, environment=environment, dataset=name, model=node),
+            recorded=name in recorded,
+        )
         for name in ordered
     ]
 
@@ -91,13 +103,13 @@ def table_get(*, project: Project, node: str, fingerprint: str) -> Snapshot:
     return get_object(Snapshot, project=project, node=node, kind=Snapshot.Kind.TABLE, fingerprint=fingerprint)
 
 
-def datasets_read(definition: Definition, node: str, kind: str) -> set[str]:
+def datasets_read(*, definition: Definition, node: str, kind: str) -> set[str]:
     """What the transforms write that read a model."""
     readers = [name for name, transform in definition.transforms.items() if node in transform.inputs.values()]
     return {output for name in readers for output in definition.outputs(name) if definition.kinds.get(output) == kind}
 
 
-def builds_watched(project: Project, environment: str, dataset: str, model: str) -> list[Watched]:
+def builds_watched(*, project: Project, environment: str, dataset: str, model: str) -> list[Watched]:
     """Every build of a dataset that an environment remembers, the newest last."""
     records = store_open(project.folder).history_list(environment, dataset)
     snapshots = snapshot_history(project=project, environment=environment, node=dataset)

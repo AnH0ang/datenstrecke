@@ -1,15 +1,17 @@
 import pytest
 
-from datenstrecke.access.selectors import organization_list_granted, scopes_effective
+from datenstrecke.access.selectors.places import organization_list_granted
+from datenstrecke.access.selectors.scopes import scopes_effective
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.services.accounts import account_welcome
 from datenstrecke.catalog.selectors.sharing import shared_list
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.notebooks.models import NotebookSession
-from datenstrecke.notebooks.services import session_limits_check
+from datenstrecke.notebooks.services.sessions import session_limits_check
 from datenstrecke.organizations.limits import limits_get
 from datenstrecke.organizations.models import Organization, UsageRecord
-from datenstrecke.organizations.selectors.organizations import month_end, month_start, organization_default
+from datenstrecke.organizations.selectors.organizations import month_end, month_start
+from datenstrecke.organizations.services.default_organization import organization_default_ensure
 from datenstrecke.organizations.services.limits import limit_tokens_check
 from datenstrecke.organizations.services.organizations import organization_limits_set, project_move
 from datenstrecke.organizations.services.usage import storage_measure, usage_add
@@ -159,7 +161,7 @@ def test_whoever_signs_up_gets_an_organization_of_their_own(settings, roles):
 def test_without_that_everybody_comes_into_the_first_one(roles):
     user = UserFactory()
     account_welcome(user=user)
-    first = organization_default()
+    first = organization_default_ensure()
     assert [*organization_list_granted(user=user, scope="project:create")] == [first]
     assert "member:write" not in scopes_effective(user=user, project="", environment="", organization=first.slug)
 

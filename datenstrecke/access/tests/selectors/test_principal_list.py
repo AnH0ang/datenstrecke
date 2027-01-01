@@ -1,6 +1,6 @@
 from django.contrib.auth.models import Group
 
-from datenstrecke.access.selectors import principal_list
+from datenstrecke.access.selectors.principals import principal_list
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.projects.tests.factories import ProjectFactory

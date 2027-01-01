@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.access.models import Role
-from datenstrecke.access.services import role_set
+from datenstrecke.access.services.roles import role_set
 from datenstrecke.core.exceptions import ApplicationError
 
 

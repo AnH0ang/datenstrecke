@@ -1,83 +1,109 @@
-"""Deletes the Python environments of projects that nobody needs any more. Every lockfile leaves one of about 1 GB."""
+"""The Python environments of projects, which uv installs from their lockfiles."""
 
 import fcntl
-import re
-import shutil
-import uuid
-from datetime import datetime
+import hashlib
+import os
+import time
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from pathlib import Path
 
-import structlog
 from django.conf import settings
+from django.utils.translation import gettext_noop as _
 
-from datenstrecke.integrations.runtime import READY, nothing, process_wait, uv_environment, uv_room
+from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.integrations.processes import nothing, process_wait
+from datenstrecke.integrations.sandbox import sandbox_active
+from datenstrecke.integrations.spaces import space_folder
+from datenstrecke.integrations.uv import problem_of, uv_environment, uv_room
 
-logger = structlog.get_logger(__name__)
-
-TRASH = ".trash"
-
-
-def environments_delete(*, keep: set[str], unused_since: datetime) -> list[str]:
-    """Delete every environment on this machine that is not kept, that has not been needed since a time, and that no
-    process uses now. Returns their names."""
-    root = settings.ENVIRONMENTS_DIR
-    spaces = {folder: folder.name for folder in (root / "spaces").glob("*") if folder.is_dir()}
-    deleted = []
-    for folder, space in {root: "", **spaces}.items():
-        deleted += folder_clean(folder, space=space, keep=keep, unused_since=unused_since)
-    if deleted:
-        logger.info("environments deleted", names=deleted)
-    return deleted
+READY = ".ready"
+"""Marks an environment that is complete. Its time says when somebody needed the environment last."""
 
 
-def folder_clean(root: Path, *, space: str, keep: set[str], unused_since: datetime) -> list[str]:
-    """The environments in one folder: those of the server, or those of a space."""
-    deleted, packages = [], set()
-    folders = [folder for folder in root.glob("*") if re.fullmatch(r"[0-9a-f]{16}", folder.name)]
-    for folder in folders:
-        if folder.name not in keep and environment_retire(folder, unused_since):
-            deleted.append(folder.name)
-    for folder in (root / TRASH).glob("*"):
-        packages |= packages_in(folder)
-        shutil.rmtree(folder, ignore_errors=True)
-    for name in deleted:
-        compiled = root / "bytecode" / (root / name).relative_to(root.anchor)
-        shutil.rmtree(compiled, ignore_errors=True)
-    left = {package for folder in folders for package in packages_in(folder)}
-    cache_clean({package.rsplit("-", 1)[0] for package in packages - left}, space=space)
-    return deleted
+@contextmanager
+def file_lock(path: Path, beat: Callable[[], None], *, shared: bool = False) -> Generator[None]:
+    """One process at a time, or many that share it. The others wait, and say that they are alive."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w") as file:
+        while True:
+            try:
+                fcntl.flock(file, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                beat()
+                time.sleep(0.5)
+        yield
 
 
-def environment_retire(folder: Path, unused_since: datetime) -> bool:
-    """Take an environment out of use, unless somebody has it open or needed it lately."""
-    with folder.with_suffix(".lock").open("w") as lock:
-        try:
-            # Whoever uses or installs it holds this lock.
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return False
-        # An environment that could not be installed has no mark.
-        mark = next((path for path in (folder / READY, folder) if path.exists()), None)
-        if mark is None or mark.stat().st_mtime >= unused_since.timestamp():
-            return False
-        # In one step, so that nobody finds half of an environment.
-        trash = folder.parent / TRASH
-        trash.mkdir(exist_ok=True)
-        folder.rename(trash / uuid.uuid4().hex)
+def environment_name(lock: bytes) -> str:
+    """Environments are cached by the hash of the lockfile."""
+    return hashlib.blake2b(lock, digest_size=8).hexdigest()
+
+
+def environment_use(folder: Path) -> bool:
+    """Whether an environment is complete. What is needed now is not old, so nobody deletes it soon."""
+    try:
+        os.utime(folder / READY)
+    except FileNotFoundError:
+        return False
     return True
 
 
-def packages_in(folder: Path) -> set[str]:
-    """Such as `numpy-2.4.0`."""
-    return {path.stem for path in folder.glob("lib/python*/site-packages/*.dist-info")}
+def environment_folder(lock: bytes, space: str) -> Path:
+    """Where the environment of a lockfile is. The server installs those of its templates itself, for everybody.
+
+    Any other one belongs to a space, because the packages in it may have been built from the files of a project.
+    """
+    name = environment_name(lock)
+    common = settings.ENVIRONMENTS_DIR / name
+    if not space or not sandbox_active() or environment_use(common):
+        return common
+    return space_folder(space) / name
 
 
-def cache_clean(names: set[str], *, space: str) -> None:
-    """The files of an environment are links into the cache of uv, so the space is free only once it forgets them."""
-    if names:
-        command = ["uv", "cache", "clean", *sorted(names)]
-        # Packages of projects could have left links in the cache of a space, which must lead nowhere either.
-        room = uv_room(space) if space else None
-        code, printed = process_wait(command, Path("/"), uv_environment(Path(), space), nothing, nothing, room=room)
-        if code:
-            logger.warning("the cache of uv was not cleaned", error=printed[-500:])
+def environment_ensure(
+    checkout: Path,
+    beat: Callable[[], None] = nothing,
+    output: Callable[[str], None] = nothing,
+    *,
+    space: str = "",
+) -> Path:
+    """The Python of the project's environment, which is installed first if it is not there.
+
+    Without a space, the server installs it for itself, and the files have to be its own.
+    """
+    lock = checkout / "uv.lock"
+    if not lock.exists():
+        raise ApplicationError(_("The project has no uv.lock. Lock its dependencies first"), code="no_lock")
+    folder = environment_folder(lock.read_bytes(), space)
+    if not environment_use(folder):
+        with file_lock(folder.with_suffix(".lock"), beat):
+            if not environment_use(folder):
+                # The engine comes from the server, and everything it needs from the lockfile.
+                command = ["uv", "sync", "--frozen", "--no-dev", "--no-install-package", "datenstrecke"]
+                folder.mkdir(parents=True, exist_ok=True)
+                room = uv_room(space, read=(checkout,), write=(folder,)) if space else None
+                code, printed = process_wait(command, checkout, uv_environment(folder, space), beat, output, room=room)
+                if code:
+                    reason = problem_of(printed)
+                    raise ApplicationError(
+                        _("The Python environment cannot be installed: {reason}"),
+                        code="environment",
+                        values={"reason": reason},
+                    )
+                (folder / READY).touch()
+    return folder / "bin" / "python"
+
+
+@contextmanager
+def environment_open(checkout: Path, beat: Callable[[], None] = nothing, *, space: str = "") -> Generator[Path]:
+    """The Python of the project's environment, for as long as a process uses it. Nobody deletes it meanwhile."""
+    while True:
+        python = environment_ensure(checkout, beat, space=space)
+        folder = environment_folder((checkout / "uv.lock").read_bytes(), space)
+        with file_lock(folder.with_suffix(".lock"), beat, shared=True):
+            # It may have been deleted just before.
+            if python.exists():
+                yield python
+                return

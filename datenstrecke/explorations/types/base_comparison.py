@@ -9,8 +9,8 @@ from datenstrecke.explorations.types.base import BaseExploration
 from datenstrecke.explorations.types.pair import ROWS, Pair
 from datenstrecke.flows.dataset import Dataset
 from datenstrecke.runs.workspace import Workspace
+from datenstrecke.snapshots.manifest import Manifest, Output
 from datenstrecke.snapshots.statistics import EXACT
-from datenstrecke.snapshots.store import Manifest, Output
 
 
 class BaseComparison(BaseExploration, ABC):

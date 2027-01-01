@@ -13,12 +13,13 @@ from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
 from datenstrecke.projects.hosts import Verdict, github
 from datenstrecke.projects.models import MAIN
+from datenstrecke.projects.selectors.projects import changes_link
 from datenstrecke.projects.selectors.remotes import remote_get, remote_side_get
 from datenstrecke.projects.services.branches import branch_create, branch_delete, branch_update
 from datenstrecke.projects.services.projects import project_update
 from datenstrecke.projects.services.remotes import remote_forget
 from datenstrecke.runs.models import Pointer
-from datenstrecke.runs.services import remote_sync
+from datenstrecke.runs.services import remote_checks, remote_sync
 from datenstrecke.runs.services.publishing import branch_publish
 from datenstrecke.runs.tests.utils import build, edit
 
@@ -200,7 +201,7 @@ def test_main_from_there_has_to_pass_what_a_publish_has_to(shop, owner, host, mo
     assert "The check in prod failed" in problems(shop)[MAIN]
     # It is not checked again and again, but when a person asks for it.
     asked = []
-    monkeypatch.setattr(remote_sync, "gate_check", lambda **values: asked.append(values["commit"]) or 0)
+    monkeypatch.setattr(remote_checks, "gate_check", lambda **values: asked.append(values["commit"]) or 0)
     sync(shop)
     assert not asked
     sync(shop, again=True)
@@ -215,7 +216,7 @@ def test_what_says_nothing_about_the_commit_is_tried_again(shop, host, monkeypat
         raise ApplicationError("The interactive pool is offline", code="pool_offline")
 
     with monkeypatch.context() as patch:
-        patch.setattr(remote_sync, "gate_check", offline)
+        patch.setattr(remote_checks, "gate_check", offline)
         sync(shop)
     assert "offline" in problems(shop)[MAIN]
     sync(shop)
@@ -331,7 +332,9 @@ def test_other_settings_of_the_host_start_anew(shop, host):
 def told(shop, monkeypatch):
     """What GitHub hears about commits."""
     found = []
-    monkeypatch.setattr(remote_sync, "host_of", lambda project: github.GitHub("https://github.com/acme/shop.git", "t"))
+    monkeypatch.setattr(
+        remote_checks, "host_of", lambda project: github.GitHub("https://github.com/acme/shop.git", "t")
+    )
     monkeypatch.setattr(
         github.GitHub, "verdict_send", lambda self, commit, verdict: found.append((commit, verdict.state, verdict.text))
     )
@@ -347,7 +350,7 @@ def test_each_new_commit_of_a_branch_is_checked_once(shop, owner, host, told, mo
     commit = host.commit("work", {"README.md": "Look\n"})
     sync(shop)
     assert started == [("remote_check", "work", commit)]
-    remote_sync.remote_check(project_id=str(shop.id), branch="work", commit=commit)
+    remote_checks.remote_check(project_id=str(shop.id), branch="work", commit=commit)
     assert told == [(commit, "pending", "The check is running"), (commit, "success", "The check for prod passed")]
     sync(shop)
     assert len(started) == 1
@@ -356,7 +359,7 @@ def test_each_new_commit_of_a_branch_is_checked_once(shop, owner, host, told, mo
 def test_the_check_of_a_pull_request_says_what_is_wrong(shop, owner, host, told):
     def verdict(commit):
         sync(shop)
-        remote_sync.remote_check(project_id=str(shop.id), branch="work", commit=commit)
+        remote_checks.remote_check(project_id=str(shop.id), branch="work", commit=commit)
         return told[-1][1:]
 
     text = flow(shop)
@@ -375,10 +378,10 @@ def test_a_token_that_may_not_say_it_is_a_problem_of_the_branch(shop, host, monk
 
     monkeypatch.setattr(github.GitHub, "verdict_send", refuse)
     checked = []
-    monkeypatch.setattr(remote_sync, "gate_check", lambda **values: checked.append(1) or 0)
+    monkeypatch.setattr(remote_checks, "gate_check", lambda **values: checked.append(1) or 0)
     commit = host.commit("work", {"README.md": "Look\n"})
     sync(shop)
-    remote_sync.remote_check(project_id=str(shop.id), branch="work", commit=commit)
+    remote_checks.remote_check(project_id=str(shop.id), branch="work", commit=commit)
     assert (
         "answered 403 Forbidden. Its token has to be allowed"
         in remote_side_get(project=shop, branch="work").check_error
@@ -399,5 +402,5 @@ def test_a_path_out_of_a_checkout_is_refused(shop, host):
 
 
 def test_a_verdict_has_a_link(shop, host):
-    link = remote_sync.changes_link(project=shop, branch="work")
+    link = changes_link(project=shop, branch="work")
     assert Verdict("success", "", link).link == "https://studio.test/projects/shop/changes?env=work"

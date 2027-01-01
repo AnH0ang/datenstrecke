@@ -14,7 +14,7 @@ from datenstrecke.learning.numbers import rounded
 from datenstrecke.registry.questions.base import BaseQuestion, model_open
 from datenstrecke.registry.questions.opening import evaluated_rows
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.transforms.evaluate import EVALUATION, Evaluate
 
 MOST = 50_000

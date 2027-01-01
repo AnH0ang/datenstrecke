@@ -24,7 +24,7 @@ from datenstrecke.learning.notebook import notebook_write
 from datenstrecke.learning.report import Report
 from datenstrecke.projects.tests.folders import Folder
 from datenstrecke.registry.questions import BaseQuestion
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.transforms import Execution
 from datenstrecke.transforms.train_forecast import TrainForecast
 
@@ -216,6 +216,14 @@ def test_an_evaluation_forecasts_each_week_since_the_training(shops: Folder) -> 
     assert again.metrics["mase"] < 0.4
     assert 0.6 < again.metrics["interval_coverage"] <= 1
     assert {group.value for group in again.report.groups[0].groups} == {"harbour", "mall"}
+
+
+def test_the_largest_errors_of_a_forecast_come_without_reasons(shops: Folder) -> None:
+    judge = "  judge: {type: evaluate, inputs: {model: m, data: sales}, outputs: {evaluation: e}}\n"
+    built(shops, learn() + judge, ["m", "e"])
+    question = {"type": "rows", "node": "e", "fingerprint": shops.local().current()["e"], "limit": 3}
+    answer = BaseQuestion.parse(question).answer(shops.workspace())
+    assert [row["reasons"] for row in answer["rows"]] == [[], [], []]
 
 
 def test_versions_are_compared_from_the_same_day_on(shops: Folder) -> None:

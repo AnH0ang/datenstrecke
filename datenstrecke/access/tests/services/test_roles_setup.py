@@ -1,6 +1,6 @@
 from datenstrecke.access.models import Role
 from datenstrecke.access.scopes import PRESET_ROLES
-from datenstrecke.access.services import roles_setup
+from datenstrecke.access.services.roles import roles_setup
 
 
 def test_preset_roles_follow_the_version(roles):
