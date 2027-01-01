@@ -5,7 +5,8 @@ export default {
   appId: "com.datenstrecke.desktop",
   productName: "datenstrecke",
   copyright: "An Hoang and contributors, Apache-2.0",
-  artifactName: "${productName}-${version}-${arch}.${ext}",
+  // Without the version, so that the address of the newest release stays the same.
+  artifactName: "${productName}-${os}-${arch}.${ext}",
   directories: { output: "dist/package" },
   files: ["dist/main", "dist/preload", "dist/renderer", "package.json"],
   npmRebuild: false,
@@ -16,7 +17,8 @@ export default {
     category: "public.app-category.developer-tools",
     icon: "resources/icon.png",
     target: [{ target: "dmg", arch: "arm64" }],
-    // Signed for this computer only. Others need a certificate of Apple, the hardened runtime and a notarization.
+    // Signed without a certificate of Apple, which costs money each year. Whoever downloads the app has to allow it once
+    // in the settings of the Mac. With a certificate, it also needs the hardened runtime and a notarization.
     identity: "-",
     hardenedRuntime: false,
     gatekeeperAssess: false,
