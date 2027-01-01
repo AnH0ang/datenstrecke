@@ -1,12 +1,10 @@
 from dataclasses import dataclass, field
 
-from django.utils.translation import gettext_noop as _
-
-from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.loading import project_load
 from datenstrecke.flows.project import Project as Definition
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
+from datenstrecke.projects.selectors.merge_requests import merge_request_open
 from datenstrecke.projects.selectors.remotes import RemoteSide, remote_side_get
 from datenstrecke.projects.selectors.reviews import BranchReview, branch_review_get
 
@@ -76,10 +74,8 @@ def node_role(*, definition: Definition, name: str) -> tuple[str, str]:
 
 def change_get(*, project: Project, branch: str) -> Change:
     folder = project.folder
-    if not repositories.branch_exists(folder, branch):
-        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
-    base, head = repositories.merge_base(folder, MAIN, branch), repositories.commit_get(folder, branch).id
-    current = next(item for item in repositories.branch_list(folder) if item.name == branch)
+    current = repositories.branch_get(folder, branch)
+    base, head = repositories.merge_base(folder, MAIN, branch), current.commit.id
     old, new = repositories.files_read(folder, base), repositories.files_read(folder, head)
     files = [
         FileChange(
@@ -100,9 +96,7 @@ def change_get(*, project: Project, branch: str) -> Change:
         files=files,
         nodes=node_changes(before=project_load(old), after=project_load(new)),
         conflicts=repositories.merge_preview(folder, source=MAIN, target=branch) if current.behind else {},
-        request=MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN)
-        .select_related("author")
-        .first(),
+        request=merge_request_open(project=project, branch=branch),
         review=branch_review_get(project=project, branch=branch, commit=head),
         remote=remote_side_get(project=project, branch=branch),
     )

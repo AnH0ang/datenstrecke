@@ -1,5 +1,5 @@
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import scope_granted
+from datenstrecke.access.selectors.scopes import scope_granted
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.users.tests.factories import UserFactory
 

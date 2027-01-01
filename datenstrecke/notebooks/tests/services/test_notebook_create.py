@@ -2,7 +2,7 @@ import pytest
 
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.notebooks.selectors import notebook_list
-from datenstrecke.notebooks.services import notebook_create
+from datenstrecke.notebooks.services.notebooks import notebook_create
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.utils import folder_of
 

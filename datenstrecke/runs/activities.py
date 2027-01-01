@@ -6,7 +6,17 @@ from temporalio.exceptions import CancelledError
 
 from datenstrecke.organizations.services import usage
 from datenstrecke.projects.models import Project
-from datenstrecke.runs.services import approvals, lateness, nodes, remote_sync, runs, snapshots, triggers, watches
+from datenstrecke.runs.services import (
+    approvals,
+    lateness,
+    nodes,
+    remote_checks,
+    remote_sync,
+    runs,
+    snapshots,
+    triggers,
+    watches,
+)
 from datenstrecke.runs.services.runs import Step
 from datenstrecke.runs.services.watches import Look
 
@@ -86,7 +96,7 @@ def remote_sync_run(project_id: str, again: bool) -> None:
 
 @activity.defn
 def remote_check(project_id: str, branch: str, commit: str) -> None:
-    remote_sync.remote_check(project_id=project_id, branch=branch, commit=commit)
+    remote_checks.remote_check(project_id=project_id, branch=branch, commit=commit)
 
 
 ACTIVITIES: list[Callable] = [

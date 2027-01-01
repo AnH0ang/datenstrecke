@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from datenstrecke.connections.services import channel_set
+from datenstrecke.connections.services.channels import channel_set
 from datenstrecke.integrations import temporal
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.factories import ProjectFactory

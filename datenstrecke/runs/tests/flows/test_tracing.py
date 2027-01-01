@@ -233,8 +233,8 @@ import sys, django
 django.setup()
 from django.core.wsgi import get_wsgi_application
 get_wsgi_application()
-from datenstrecke.integrations import temporal
-temporal.collected("workflows", "WORKFLOWS"), temporal.collected("activities", "ACTIVITIES")
+from datenstrecke.integrations.worker import collected
+collected("workflows", "WORKFLOWS"), collected("activities", "ACTIVITIES")
 import structlog
 structlog.get_logger("x").info("a line")
 print(any(name.startswith("opentelemetry") for name in sys.modules))

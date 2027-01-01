@@ -14,7 +14,8 @@ from datenstrecke.catalog.selectors.sharing import Reader, reader_list, shared_l
 from datenstrecke.catalog.tests.utils import READS, commit, problems, rows, shared
 from datenstrecke.connections.types.shared import SharedDatasets
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.flows.services import plan_create, task_run
+from datenstrecke.flows.services.plans import plan_create
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.copies import project_copy

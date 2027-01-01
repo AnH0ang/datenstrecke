@@ -76,7 +76,7 @@ def test_a_csv_file_holds_nested_values_as_json():
 
 
 def test_an_excel_file_keeps_text_as_text():
-    book = zipfile.ZipFile(io.BytesIO(b"".join(xlsx_chunks(flat(ROWS), "rows"))))
+    book = zipfile.ZipFile(io.BytesIO(b"".join(xlsx_chunks(frame=flat(ROWS), name="rows"))))
     sheet = book.read("xl/worksheets/sheet1.xml").decode()
     assert "<f>" not in sheet.replace("<f>1/0</f>", "")
     assert "=1+1" in sheet

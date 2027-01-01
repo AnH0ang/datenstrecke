@@ -11,7 +11,7 @@ from datenstrecke.core.exceptions import StepError
 from datenstrecke.projects.tests.folders import Folder
 from datenstrecke.registry.questions import BaseQuestion
 from datenstrecke.runs.executor import plan_run
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 GUESTS = "datasets:\n  guests: {connection: files, path: guests.parquet}\ntransforms:\n"
 FIELDS = "exclude: [guest]"

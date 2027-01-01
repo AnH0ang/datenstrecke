@@ -1,29 +1,23 @@
 from django.urls import path
 
 from datenstrecke.projects.apis.branches import BranchCreateApi, BranchDeleteApi, BranchListApi, BranchUpdateApi
-from datenstrecke.projects.apis.changes import (
-    BranchApproveApi,
-    ChangeGetApi,
-    MergeRequestSetApi,
-    ReviewAskApi,
-    ReviewRefuseApi,
-    ReviewWithdrawApi,
-)
+from datenstrecke.projects.apis.changes import ChangeGetApi
 from datenstrecke.projects.apis.commits import CommitCreateApi, CommitListApi, CommitRevertApi
+from datenstrecke.projects.apis.copies import ProjectCopyApi
+from datenstrecke.projects.apis.demos import DemoOpenApi
+from datenstrecke.projects.apis.exports import ProjectExportApi
 from datenstrecke.projects.apis.files import AgentsFileGetApi, FileGetApi, FileListApi, FileMergeApi, FlowFileListApi
+from datenstrecke.projects.apis.health import HealthGetApi
+from datenstrecke.projects.apis.merge_requests import MergeRequestSetApi
 from datenstrecke.projects.apis.projects import (
-    DemoOpenApi,
-    HealthGetApi,
-    ProjectCopyApi,
     ProjectCreateApi,
     ProjectDeleteApi,
-    ProjectExportApi,
     ProjectGetApi,
     ProjectListApi,
-    ProjectSyncApi,
     ProjectUpdateApi,
-    RemoteGetApi,
 )
+from datenstrecke.projects.apis.remotes import ProjectSyncApi, RemoteGetApi
+from datenstrecke.projects.apis.reviews import BranchApproveApi, ReviewAskApi, ReviewRefuseApi, ReviewWithdrawApi
 from datenstrecke.projects.apis.uploads import UploadCreateApi, UploadDeleteApi, UploadListApi
 
 urlpatterns = [

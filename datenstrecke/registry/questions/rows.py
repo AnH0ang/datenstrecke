@@ -39,8 +39,10 @@ class ShowRows(BaseQuestion):
         found = found.with_columns(pl.Series("off", self.off(answers)[found["place"].to_numpy()], dtype=pl.Float64))
         chosen = found.sort("off", descending=True).head(self.limit)
         rows = frame[chosen["place"]]
+        # A forecast is about a whole series, so a single row has no reasons.
         known = model.sample is not None and all(name in rows.columns for name in model.features)
-        reasons = [] if not known or rows.is_empty() else reasons_give(model, rows, 3).to_list()
+        explained = known and not model.timeline and not rows.is_empty()
+        reasons = reasons_give(model, rows, 3).to_list() if explained else []
         outputs = answers.outputs[chosen["place"].to_numpy()] if rows.height else []
         return {
             "total": found.height,

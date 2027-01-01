@@ -171,13 +171,18 @@ class Project:
         """Everything that a node comes from, datasets and transforms alike."""
         return reached(name, self.needs)
 
-    def descendants(self, name: str) -> set[str]:
-        """Everything that comes from a node."""
-        readers: dict[str, list[str]] = {}
+    @cached_property
+    def readers(self) -> dict[str, list[str]]:
+        """Every node to what is made from it, which is `needs` the other way round."""
+        found: dict[str, list[str]] = {}
         for node, needs in self.needs.items():
             for need in needs:
-                readers.setdefault(need, []).append(node)
-        return reached(name, readers)
+                found.setdefault(need, []).append(node)
+        return found
+
+    def descendants(self, name: str) -> set[str]:
+        """Everything that comes from a node."""
+        return reached(name, self.readers)
 
     # -------------------------------------------------------------- where things are written
 

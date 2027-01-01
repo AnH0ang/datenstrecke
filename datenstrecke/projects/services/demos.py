@@ -8,7 +8,7 @@ from django.utils.translation import gettext_noop as _
 from datenstrecke.catalog.selectors.offers import key_awaited
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.organizations.models import Organization
-from datenstrecke.organizations.selectors.organizations import organization_default
+from datenstrecke.organizations.services.default_organization import organization_default_ensure
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.projects.services.projects import project_create
 from datenstrecke.runs.services.runs import run_create
@@ -28,7 +28,7 @@ def demo_open(*, actor: User, organization: Organization | None = None) -> Proje
     person = user_lock(user=actor)
     if found := Project.objects.filter(created_by=person, demo=True).first():
         return found
-    project = demo_create(actor=person, organization=organization or organization_default())
+    project = demo_create(actor=person, organization=organization or organization_default_ensure())
     run_create(project=project, environment=PROD, actor=person)
     logger.info("demo project created", project=project.slug, user=str(person.id))
     return project

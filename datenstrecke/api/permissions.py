@@ -4,7 +4,7 @@ from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 from rest_framework.permissions import BasePermission
 
-from datenstrecke.access.selectors import scope_granted
+from datenstrecke.access.selectors.scopes import scope_granted
 from datenstrecke.api.request import Request
 from datenstrecke.authentication.models import Token
 from datenstrecke.users.models import User

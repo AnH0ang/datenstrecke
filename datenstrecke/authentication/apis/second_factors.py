@@ -19,6 +19,7 @@ from datenstrecke.authentication.services.second_factors import (
     second_factor_check,
     second_factor_confirm,
     second_factor_remove,
+    second_factor_take,
 )
 from datenstrecke.common.utils import get_object
 from datenstrecke.core.exceptions import ApplicationError
@@ -140,13 +141,8 @@ class SecondFactorTakeApi(BaseApi):
         removed = serializers.BooleanField()
 
     def post(self, request: Request, account: str) -> Response:
-        user = get_object(SecondFactor.objects.select_related("user"), user_id=account).user
+        user = get_object(SecondFactor, user_id=account).user
         self.audit_target = user.email
-        if user == request.user:
-            # Otherwise a session that somebody has left open would be enough.
-            raise ApplicationError(
-                _("Turn your own one off on the Account page, with a code"), code="own_second_factor"
-            )
-        second_factor_remove(user=user)
+        second_factor_take(user=user, actor=request.user)
         data = self.OutputSerializer({"removed": True}).data
         return Response(data)

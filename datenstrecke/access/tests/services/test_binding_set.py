@@ -3,7 +3,8 @@ from contextlib import nullcontext
 import pytest
 
 from datenstrecke.access.models import Role, RoleBinding
-from datenstrecke.access.services import binding_set, role_set
+from datenstrecke.access.services.bindings import binding_set
+from datenstrecke.access.services.roles import role_set
 from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
 from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.core.exceptions import ApplicationError

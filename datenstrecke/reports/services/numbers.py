@@ -1,6 +1,6 @@
 from typing import Any
 
-from datenstrecke.flows.services import task_run
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.projects.models import Project
 
 

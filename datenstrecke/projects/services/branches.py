@@ -6,6 +6,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import MAIN, MergeRequest, Project
+from datenstrecke.projects.selectors.merge_requests import merge_request_open
 from datenstrecke.projects.services.commits import file_format, path_check
 from datenstrecke.projects.services.projects import project_describe
 from datenstrecke.projects.services.remotes import remote_sync_start
@@ -86,7 +87,7 @@ def branch_merge(*, project: Project, branch: str, commit: str, actor: User) -> 
     """Merge a commit of a branch into `main`: the one that the caller has checked, also if there is a newer one now."""
     if branch == MAIN:
         raise ApplicationError(_("Publish a branch, not main"), code="protected_branch")
-    request = MergeRequest.objects.filter(project=project, branch=branch, status=MergeRequest.Status.OPEN).first()
+    request = merge_request_open(project=project, branch=branch)
     title = request.title if request else f"Publish {branch}"
     message = f"{title}\n\n{request.description}".strip() if request else title
     merged = repositories.merge(

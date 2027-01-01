@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from datenstrecke.access.selectors import project_list_readable
+from datenstrecke.access.selectors.places import project_list_readable
 from datenstrecke.authentication.models import Token
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.models import Approval, Run

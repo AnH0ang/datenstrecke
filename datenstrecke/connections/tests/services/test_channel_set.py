@@ -1,6 +1,6 @@
 import pytest
 
-from datenstrecke.connections.services import channel_set
+from datenstrecke.connections.services.channels import channel_set
 from datenstrecke.core.exceptions import ApplicationError
 
 

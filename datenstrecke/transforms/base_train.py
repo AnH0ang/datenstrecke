@@ -139,9 +139,9 @@ class BaseTrain(BaseTransform, ABC):
         for name in self.rule.columns:
             if name not in schema:
                 raise DefinitionError(column_missing(name, schema.names()), field="validation")
-        reserved = [name for name in self.reserved() if name != self.target and name not in self.exclude]
-        exclude = self.exclude if self.features else [*self.exclude, *reserved]
-        return features_choose(schema, self.target, self.features, exclude)
+        # A missing one is no mistake in `exclude`. The setting that names it says so.
+        reserved = [] if self.features else [name for name in self.reserved() if name in schema]
+        return features_choose(schema, self.target, self.features, [*self.exclude, *reserved])
 
     def judge(self, context: Context) -> Judge:
         usual = "roc_auc" if self.learns() == "classification" else "rmse"
@@ -176,14 +176,12 @@ class BaseTrain(BaseTransform, ABC):
         if rows.is_empty():
             raise StepError(f"No row has a value in {self.target}")
         recipe, judge, fit = self.recipe(features, context), self.judge(context), partial(self.fit, context)
-        parts: list[Part] = []
-        comparing: list[Part] = []
+        # The best of many is also the luckiest one, so the rows that chose it cannot measure it. With folds, one is
+        # kept away from the search, because a search for each of them would take that many times as long.
+        parts = self.parts(rows, execution)[:1] if self.competitive else []
+        comparing = self.divide(parts[0][0]) if self.competitive else []
         contest = Contest(lambda tried: self.answers(fit, tried, comparing), judge, self.seed)
         if self.competitive:
-            # The best of many is also the luckiest one, so the rows that chose it cannot measure it. With folds, one
-            # is kept away from the search, because a search for each of them would take that many times as long.
-            parts = self.parts(rows, execution)[:1]
-            comparing += self.divide(parts[0][0])
             self.compete(contest, recipe, parts[0][0])
             recipe = contest.winner(recipe)
         # The version that is kept learns from every row. Its metrics come from rows it did not see.

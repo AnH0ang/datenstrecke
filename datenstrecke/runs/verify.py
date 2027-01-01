@@ -8,7 +8,7 @@ import polars as pl
 from datenstrecke.checks import BaseCheck, CheckResult, Subject
 from datenstrecke.core.expressions import Context
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 
 def checks_keyed(workspace: Workspace, dataset: str) -> dict[str, BaseCheck]:
@@ -93,7 +93,7 @@ def reference_frames(workspace: Workspace, dataset: str, checks: Iterable[BaseCh
     for reference in filter(None, {check.reference() for check in checks}):
         manifest = workspace.snapshot(dataset if reference == "previous" else reference)
         if manifest and manifest.model:
-            trained, _, fingerprint = manifest.model.trained_on.partition("@")
+            trained, fingerprint = manifest.model.learned_from
             manifest = workspace.store.manifest_get(trained, fingerprint)
         if manifest and manifest.output:
             found[reference] = workspace.store.scan(manifest)
@@ -118,7 +118,7 @@ def reference_absent(workspace: Workspace, name: str) -> str:
 
 def training_absent(workspace: Workspace, model: Manifest) -> str:
     """Why the rows that a version learned from are not there. Empty when they are."""
-    rows, _, fingerprint = model.model.trained_on.partition("@") if model.model else ("", "", "")
+    rows, fingerprint = model.model.learned_from if model.model else ("", "")
     if not rows:
         return f"{model.node} does not say which rows it learned from"
     if workspace.store.manifest_get(rows, fingerprint):

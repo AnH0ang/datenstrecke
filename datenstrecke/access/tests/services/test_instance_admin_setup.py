@@ -1,8 +1,8 @@
 from allauth.socialaccount.models import SocialAccount
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.access.selectors import scopes_effective
-from datenstrecke.access.services import instance_admin_setup
+from datenstrecke.access.selectors.scopes import scopes_effective
+from datenstrecke.access.services.administrators import instance_admin_setup
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.users.services import user_create, user_password_choose

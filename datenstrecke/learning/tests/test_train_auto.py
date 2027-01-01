@@ -10,7 +10,7 @@ from datenstrecke.learning.judge import Judge
 from datenstrecke.learning.model import Model
 from datenstrecke.learning.recipe import Member, Recipe
 from datenstrecke.projects.tests.folders import LAB, SCORE, Folder, train
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.transforms import train_auto
 from datenstrecke.transforms.train import Train
 
@@ -265,6 +265,13 @@ def test_static_check(lab: Folder, flow: str, message: str) -> None:
     lab.write("steps/metrics.py", METRICS)
     lab.write("flows/main.yaml", LAB + flow)
     assert message in lab.check().diagnostics[0].message
+
+
+@pytest.mark.parametrize("fields", ["target: ok, weight: w", "target: ok, features: [x], weight: w"])
+def test_a_weight_that_is_not_there_is_shown_where_it_is_named(lab: Folder, fields: str) -> None:
+    lab.write("flows/main.yaml", LAB + tree(fields))
+    [found] = lab.check().diagnostics
+    assert (found.field, found.message.split(".")[0]) == ("weight", "Column w not found")
 
 
 def test_an_algorithm_that_is_not_installed(lab: Folder, monkeypatch: pytest.MonkeyPatch) -> None:

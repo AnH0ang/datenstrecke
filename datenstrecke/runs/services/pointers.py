@@ -2,7 +2,7 @@
 
 from django.db import transaction
 
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.integrations.mlflow import model_alias_set
 from datenstrecke.projects.models import Project, environment_of
 from datenstrecke.runs.models import Pointer, Snapshot

@@ -17,7 +17,7 @@ from datenstrecke.flows.dataset import Dataset
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects.models import PROD, Project
 from datenstrecke.runs.models import Pointer, Snapshot
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 
 def shared_snapshots(*, project: Project, paths: Iterable[str]) -> dict[str, Snapshot]:

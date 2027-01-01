@@ -3,7 +3,8 @@ from typing import Any
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from datenstrecke.access.services import instance_admin_setup, roles_setup
+from datenstrecke.access.services.administrators import instance_admin_setup
+from datenstrecke.access.services.roles import roles_setup
 from datenstrecke.runs.services.pools import pools_setup
 
 

@@ -29,7 +29,7 @@ def forecasting_write(name: str, manifest: ModelManifest, recipe: Recipe) -> str
         "schema = {name: str(rows.schema[name]) for name in timeline.needed}",
         f"return Training(panel_build(timeline, rows), schema, seed={recipe.seed})",
     ]
-    dataset = manifest.trained_on.partition("@")[0]
+    dataset, _ = manifest.learned_from
     return book_write(
         name,
         manifest,

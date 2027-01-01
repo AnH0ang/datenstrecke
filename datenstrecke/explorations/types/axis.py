@@ -37,7 +37,7 @@ class Axis:
 def axis_of(frame: pl.LazyFrame, name: str, *, bins: int, every: Every, spaced: bool) -> Axis:
     """The axis for a column. Where it is `spaced`, equal distances on it mean equal differences."""
     dtype = frame.collect_schema()[name]
-    if dtype == pl.Date or isinstance(dtype, pl.Datetime):
+    if dtype in (pl.Date, pl.Datetime):
         return time_axis(frame, name, dtype, every)
     if dtype.is_numeric():
         return number_axis(frame, name, bins, spaced)

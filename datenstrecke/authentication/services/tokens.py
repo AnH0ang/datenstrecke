@@ -10,8 +10,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES
-from datenstrecke.access.selectors import scope_missing
-from datenstrecke.access.services import scopes_check
+from datenstrecke.access.selectors.scopes import scope_missing
+from datenstrecke.access.services.roles import scopes_check
 from datenstrecke.authentication.models import Token
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError

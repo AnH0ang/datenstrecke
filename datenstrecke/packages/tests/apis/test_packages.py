@@ -1,7 +1,7 @@
 from django.urls import reverse
 
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.packages.services import package_set
+from datenstrecke.packages.services.changes import package_set
 from datenstrecke.packages.tests.factories import PackageChangeFactory
 from datenstrecke.users.tests.factories import UserFactory
 

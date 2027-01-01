@@ -117,10 +117,12 @@ def diagnostic_of(project: Project, file: str, error: ErrorDetails) -> Diagnosti
     node, _, field_name = inner.partition(".")
     if section not in ("datasets", "transforms") or not node:
         node, field_name = None, shown
-    return Diagnostic(message=message_of(error), file=file, node=node, field=field_name, line=line, code=error["type"])
+    message = field_message(error)
+    return Diagnostic(message=message, file=file, node=node, field=field_name, line=line, code=error["type"])
 
 
-def message_of(error: ErrorDetails) -> str:
+def field_message(error: ErrorDetails) -> str:
+    """What is wrong with a field, in the words of somebody who writes the file."""
     context, last = error.get("ctx", {}), error["loc"][-1]
     match error["type"]:
         case "extra_forbidden" if error["loc"] in (("nodes",), ("data",)):

@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.flows.services import task_execute, task_run
+from datenstrecke.flows.services.tasks import task_execute, task_run
 from datenstrecke.integrations import runtime, temporal
 from datenstrecke.integrations.runtime import InfrastructureError
 

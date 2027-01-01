@@ -8,8 +8,8 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from datenstrecke.access.models import AuditEntry, RoleBinding
-from datenstrecke.access.services import audit_record
-from datenstrecke.access.tests.factories import BindingFactory
+from datenstrecke.access.services.audit import audit_record
+from datenstrecke.access.tests.factories import BindingFactory, RoleFactory
 from datenstrecke.authentication.models import Token
 from datenstrecke.authentication.services.accounts import account_welcome
 from datenstrecke.authentication.services.tokens import token_create
@@ -64,6 +64,11 @@ def test_the_last_administrator_stays(owner, client_of):
     BindingFactory(user=UserFactory(is_active=False), role_name="instance-admin")
     assert client_of(owner).post(ADDRESS, {"confirm": owner.email}, format="json").status_code == 400
     BindingFactory(user=UserFactory(), role_name="instance-admin")
+    assert client_of(owner).post(ADDRESS, {"confirm": owner.email}, format="json").status_code == 200
+
+
+def test_an_administrator_by_a_pattern_is_one_as_well(owner, client_of):
+    BindingFactory(user=UserFactory(), role=RoleFactory(scopes=["instance:*"]))
     assert client_of(owner).post(ADDRESS, {"confirm": owner.email}, format="json").status_code == 200
 
 

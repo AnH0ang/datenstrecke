@@ -2,7 +2,8 @@ import pytest
 from django.contrib.auth.models import Group
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import project_list_granted, scope_granted
+from datenstrecke.access.selectors.places import project_list_granted
+from datenstrecke.access.selectors.scopes import scope_granted
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.projects.models import Project

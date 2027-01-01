@@ -1,4 +1,4 @@
-from datenstrecke.access.selectors import project_list_readable
+from datenstrecke.access.selectors.places import project_list_readable
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.projects.tests.factories import ProjectFactory

@@ -37,6 +37,21 @@ def number(text: str) -> int | float:
 
 
 def limits_get(*, organization: Organization) -> OrganizationLimits:
-    default = limits_default()
-    own: dict[str, Any] = {name: getattr(organization, f"max_{name}") for name in LIMITS}
-    return OrganizationLimits(**{name: default.get(name) if value is None else value for name, value in own.items()})
+    """What counts for one organisation: its own limit, or else the one of the installation."""
+    usual = limits_default()
+    return OrganizationLimits(
+        projects=own_or_usual(organization.max_projects, usual.get("projects")),
+        steps=own_or_usual(organization.max_steps, usual.get("steps")),
+        notebooks=own_or_usual(organization.max_notebooks, usual.get("notebooks")),
+        memory_gb=own_or_usual(organization.max_memory_gb, usual.get("memory_gb")),
+        cpus=own_or_usual(organization.max_cpus, usual.get("cpus")),
+        step_minutes=own_or_usual(organization.max_step_minutes, usual.get("step_minutes")),
+        storage_gb=own_or_usual(organization.max_storage_gb, usual.get("storage_gb")),
+        compute_hours=own_or_usual(organization.max_compute_hours, usual.get("compute_hours")),
+        model_tokens=own_or_usual(organization.max_model_tokens, usual.get("model_tokens")),
+    )
+
+
+def own_or_usual(own: float | None, usual: float | None) -> Any:
+    """Zero is a limit as well."""
+    return usual if own is None else own

@@ -3,7 +3,7 @@
 import pytest
 from django.contrib.auth.models import Group
 
-from datenstrecke.access.selectors import colleague_list
+from datenstrecke.access.selectors.colleagues import colleague_list
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import mail

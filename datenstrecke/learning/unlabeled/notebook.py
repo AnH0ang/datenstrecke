@@ -26,8 +26,9 @@ def unlabeled_write(name: str, manifest: ModelManifest, recipe: Recipe) -> str:
     fit, used = fit_write(recipe, schema, grouped=grouped)
     functions = [*(getattr(encoders, item) for item in sorted(used) if hasattr(encoders, item)), fit]
     named = ", names=NAMES" if grouped else ""
+    dataset, _ = manifest.learned_from
     cells = [
-        cell(f'rows = ds.dataset("{manifest.trained_on.partition("@")[0]}").collect()\nrows', gives="rows"),
+        cell(f'rows = ds.dataset("{dataset}").collect()\nrows', gives="rows"),
         cell(
             f"model = ds.Model(estimator=fit(rows), features=FEATURES{named})\nmodel.predict(rows)",
             reads="rows",

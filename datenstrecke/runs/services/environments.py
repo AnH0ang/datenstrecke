@@ -8,8 +8,8 @@ from django.db import close_old_connections
 from django.utils import timezone
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.integrations.environments import environments_delete
-from datenstrecke.integrations.runtime import environment_ensure, environment_name
+from datenstrecke.integrations.cleaning import environments_delete
+from datenstrecke.integrations.environments import environment_ensure, environment_name
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.templates import TEMPLATES
@@ -60,12 +60,14 @@ def environments_collect(*, now: datetime | None = None) -> list[str]:
     """
     locks = [files[LOCK] for files in template_files().values()]
     for project in Project.objects.all():
-        locks += [lock_read(project.folder, branch.name) for branch in repositories.branch_list(project.folder)]
+        locks += [
+            lock_read(folder=project.folder, branch=branch.name) for branch in repositories.branch_list(project.folder)
+        ]
     keep = {environment_name(lock.encode()) for lock in locks}
     return environments_delete(keep=keep, unused_since=(now or timezone.now()) - UNUSED)
 
 
-def lock_read(folder: str, branch: str) -> str:
+def lock_read(*, folder: str, branch: str) -> str:
     try:
         return repositories.file_read(folder, branch, LOCK)[0]
     except ApplicationError as error:

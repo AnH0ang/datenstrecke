@@ -7,7 +7,7 @@ from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.packages.models import PackageChange
 from datenstrecke.packages.selectors import environment_get
-from datenstrecke.packages.services import package_change_fail, package_remove, package_set
+from datenstrecke.packages.services.changes import package_change_fail, package_remove, package_set
 from datenstrecke.packages.tests.factories import PackageChangeFactory
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.utils import folder_of
@@ -97,7 +97,7 @@ def test_an_edit_in_the_meantime_is_not_overwritten(packed, change, monkeypatch)
             folder_of("shop"), "work", {"pyproject.toml": text}, "Edit", "Paul", "paul@example.com"
         )
 
-    monkeypatch.setattr("datenstrecke.packages.services.environment_ensure", meanwhile)
+    monkeypatch.setattr("datenstrecke.packages.services.execution.environment_ensure", meanwhile)
     failed = add(change, "tiny")
     assert (failed.status, head().message) == ("failed", "Edit")
     assert failed.error == "Somebody else changed the packages on work meanwhile. Try again"
@@ -108,7 +108,7 @@ def test_an_edit_of_a_flow_in_the_meantime_is_no_conflict(packed, change, monkey
         files = {"flows/new.yaml": "transforms: {}\n"}
         repositories.commit_write(folder_of("shop"), "work", files, "Add a flow", "Paul", "paul@example.com")
 
-    monkeypatch.setattr("datenstrecke.packages.services.environment_ensure", meanwhile)
+    monkeypatch.setattr("datenstrecke.packages.services.execution.environment_ensure", meanwhile)
     assert add(change, "tiny").status == "done"
     assert "flows/new.yaml" in repositories.files_read(folder_of("shop"), "work")
 
@@ -145,8 +145,8 @@ def test_the_engine_gets_another_extra_and_keeps_its_place(shop, owner, change, 
     def lock_only(arguments, *, folder, beat, output, **_):
         seen.append((arguments, (folder / "pyproject.toml").read_text()))
 
-    monkeypatch.setattr("datenstrecke.packages.services.uv_run", lock_only)
-    monkeypatch.setattr("datenstrecke.packages.services.environment_ensure", lambda *args, **_: None)
+    monkeypatch.setattr("datenstrecke.packages.services.execution.uv_run", lock_only)
+    monkeypatch.setattr("datenstrecke.packages.services.execution.environment_ensure", lambda *args, **_: None)
     assert add(change, "datenstrecke", extras=["ml", "snowflake"]).status == "done"
     [(arguments, written)] = seen
     assert arguments == ["lock", "--upgrade-package", "datenstrecke"]

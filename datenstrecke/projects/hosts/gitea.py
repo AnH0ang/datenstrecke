@@ -7,7 +7,6 @@ from datenstrecke.projects.hosts.base import NAME, BaseHost, Verdict
 class Gitea(BaseHost):
     """Gitea, and Forgejo, which has the same API."""
 
-    kind: ClassVar[str] = "gitea"
     known: ClassVar[tuple[str, ...]] = ("gitea.com", "codeberg.org")
 
     def verdict_send(self, commit: str, verdict: Verdict) -> None:

@@ -25,6 +25,7 @@ from datenstrecke.learning.judge import Judge
 from datenstrecke.learning.metrics import metrics_measure
 from datenstrecke.learning.model import Model
 from datenstrecke.learning.preparation import Preparer, Tools
+from datenstrecke.learning.prepared import feature_of
 from datenstrecke.learning.reasons import reasons_give
 from datenstrecke.learning.recipe import Member, Recipe
 from datenstrecke.learning.trees import tree_read
@@ -610,3 +611,19 @@ def test_drift_leaves_free_text_out() -> None:
 
     assert judge() == "passed"
     assert judge(columns=["note"]) == "failed"
+
+
+@pytest.mark.parametrize(
+    ("column", "feature"),
+    [
+        ("spend", "spend"),
+        ("plan_pro", "plan"),
+        ("plan_type_b", "plan_type"),
+        ("signup (month)", "signup"),
+        ("note (refund)", "note"),
+        ("spend (missing)", "spend"),
+        ("planning", ""),
+    ],
+)
+def test_a_prepared_column_belongs_to_its_feature(column: str, feature: str) -> None:
+    assert feature_of(column, ["plan", "plan_type", "spend", "signup", "note"]) == feature

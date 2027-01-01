@@ -34,18 +34,24 @@ def trees_count(model: Model) -> int:
 
 def tree_read(model: Model, number: int = 0, depth: int = 5) -> Tree:
     """One tree of a model, down to a depth. The trees of an ensemble are counted from one member to the next."""
-    total = trees_count(model)
+    # Some libraries write all of their trees down to count them, so each member is asked once.
+    members = [(member, trees_counted(member)) for member in members_of(model.estimator)]
+    total = sum(count for _, count in members)
     if not total:
         raise StepError(f"{type(estimator_final(model.estimator)).__name__} is not made of trees")
     if not 0 <= number < total:
         raise StepError(f"The model has {total} trees, so there is no tree {number + 1}")
-    members, place = members_of(model.estimator), number
-    while place >= (count := trees_counted(members[0])):
-        members, place = members[1:], place - count
-    return member_read(model, members[0], place, depth).model_copy(update={"number": number, "total": total})
+    before = 0
+    for member, count in members:
+        if number < before + count:
+            nodes, unit = member_read(model, member, number - before, depth)
+            return Tree(nodes=nodes, number=number, total=total, unit=unit)
+        before += count
+    raise AssertionError("One of the members has the tree")
 
 
-def member_read(model: Model, member: Any, number: int, depth: int) -> Tree:
+def member_read(model: Model, member: Any, number: int, depth: int) -> tuple[list[Branch], str]:
+    """The branches of one tree, by its number in the member, and the unit of its values."""
     estimator = estimator_final(member)
     reader = reader_find(estimator)
     assert reader
@@ -71,7 +77,7 @@ def member_read(model: Model, member: Any, number: int, depth: int) -> Tree:
             walk(node.right, here, rule_write(model, name, node, values.get(name, {}), below=False), left - 1)
 
     walk(0, None, "", depth)
-    return Tree(nodes=branches, number=number, total=reader.count(estimator), unit=reader.unit)
+    return branches, reader.unit
 
 
 def rule_write(model: Model, name: str, node: Node, values: dict[int, str], *, below: bool) -> str:

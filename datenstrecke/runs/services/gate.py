@@ -3,7 +3,7 @@
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.flows.services import task_run
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.projects.models import PROD, Project, environment_of
 from datenstrecke.runs.services.contracts import contract_check
 

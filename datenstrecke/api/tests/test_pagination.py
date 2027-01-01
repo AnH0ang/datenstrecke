@@ -1,6 +1,6 @@
 from django.urls import reverse
 
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 
 
 def test_a_list_goes_on_where_the_last_page_ended(shop, owner, client_of):

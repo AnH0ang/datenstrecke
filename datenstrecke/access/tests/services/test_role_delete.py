@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.access.models import Role
-from datenstrecke.access.services import role_delete, role_set
+from datenstrecke.access.services.roles import role_delete, role_set
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.users.tests.factories import UserFactory

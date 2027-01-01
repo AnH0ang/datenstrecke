@@ -7,7 +7,7 @@ import pygit2
 import pytest
 
 from datenstrecke.connections.models import Channel
-from datenstrecke.connections.services import channel_send, channel_set
+from datenstrecke.connections.services.channels import channel_send, channel_set
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import outgoing
 from datenstrecke.integrations.outgoing import address_check, proxy_get, proxy_start

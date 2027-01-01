@@ -1,7 +1,7 @@
 from django.urls import reverse
 
 from datenstrecke.access.models import AuditEntry
-from datenstrecke.access.selectors import scopes_effective
+from datenstrecke.access.selectors.scopes import scopes_effective
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.users.tests.factories import UserFactory
 

@@ -3,7 +3,7 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 
 from datenstrecke.access.models import Role
-from datenstrecke.access.services import member_create
+from datenstrecke.access.services.members import member_create
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.authentication.services.tokens import token_create
 from datenstrecke.core.exceptions import ApplicationError, NotFoundError

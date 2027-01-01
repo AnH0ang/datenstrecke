@@ -1,30 +1,37 @@
 from django.urls import path
 
-from datenstrecke.notebooks import apis
+from datenstrecke.notebooks.apis.gates import GateNotebookApi, GateNotebookDomainApi
+from datenstrecke.notebooks.apis.notebooks import NotebookCreateApi, NotebookListApi
+from datenstrecke.notebooks.apis.sessions import (
+    NotebookSessionGetApi,
+    NotebookSessionOpenApi,
+    NotebookSessionStartApi,
+    NotebookSessionStopApi,
+)
 
 urlpatterns = [
-    path("gates/notebook", apis.GateNotebookApi.as_view(), name="gate-notebook"),
-    path("gates/notebook-domain", apis.GateNotebookDomainApi.as_view(), name="gate-notebook-domain"),
-    path("projects/<slug:project>/notebooks", apis.NotebookListApi.as_view(), name="notebook-list"),
-    path("projects/<slug:project>/notebooks/create", apis.NotebookCreateApi.as_view(), name="notebook-create"),
+    path("gates/notebook", GateNotebookApi.as_view(), name="gate-notebook"),
+    path("gates/notebook-domain", GateNotebookDomainApi.as_view(), name="gate-notebook-domain"),
+    path("projects/<slug:project>/notebooks", NotebookListApi.as_view(), name="notebook-list"),
+    path("projects/<slug:project>/notebooks/create", NotebookCreateApi.as_view(), name="notebook-create"),
     path(
         "projects/<slug:project>/notebooks/sessions",
-        apis.NotebookSessionStartApi.as_view(),
+        NotebookSessionStartApi.as_view(),
         name="notebook-session-start",
     ),
     path(
         "projects/<slug:project>/notebooks/sessions/<uuid:session>",
-        apis.NotebookSessionGetApi.as_view(),
+        NotebookSessionGetApi.as_view(),
         name="notebook-session-get",
     ),
     path(
         "projects/<slug:project>/notebooks/sessions/<uuid:session>/open",
-        apis.NotebookSessionOpenApi.as_view(),
+        NotebookSessionOpenApi.as_view(),
         name="notebook-session-open",
     ),
     path(
         "projects/<slug:project>/notebooks/sessions/<uuid:session>/stop",
-        apis.NotebookSessionStopApi.as_view(),
+        NotebookSessionStopApi.as_view(),
         name="notebook-session-stop",
     ),
 ]

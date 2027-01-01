@@ -8,7 +8,7 @@ from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
 from datenstrecke.checks.bounds import counted
-from datenstrecke.core.expressions import literal
+from datenstrecke.core.expressions import literal, quoted
 from datenstrecke.snapshots.statistics import ColumnStats
 
 MOST = 4
@@ -40,7 +40,7 @@ def identifier(name: str) -> str:
         plain = pl.sql_expr(name).meta.root_names() == [name]
     except PolarsError:
         plain = False
-    return name if plain else '"' + name.replace('"', '""') + '"'
+    return name if plain else quoted(name)
 
 
 def replaced(name: str, expression: str) -> dict[str, Any]:

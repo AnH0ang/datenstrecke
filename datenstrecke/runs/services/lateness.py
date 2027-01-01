@@ -40,13 +40,15 @@ def lateness_check(*, now: datetime | None = None) -> None:
     for project in Project.objects.filter(channels__isnull=False).distinct():
         try:
             manifest = manifest_get(project=project, ref=MAIN)
-            wanted = {event for rule in (manifest.notify if manifest else []) for event in rule.when}
+            if manifest is None:
+                continue
+            wanted = {event for rule in manifest.notify for event in rule.when}
             if "run_slow" in wanted:
                 runs_slow_check(project=project, now=now)
-            if manifest and "trigger_missed" in wanted:
+            if "trigger_missed" in wanted:
                 schedules = temporal.schedule_list("trigger:") if schedules is None else schedules
                 triggers_missed_check(project=project, manifest=manifest, schedules=schedules, now=now)
-            if manifest and "dataset_outdated" in wanted:
+            if "dataset_outdated" in wanted:
                 datasets_outdated_check(project=project, rules=manifest.notify, now=now)
         except Exception:
             # Whatever is wrong with one project, the others still want to know.
@@ -97,7 +99,7 @@ def obstacle(*, project: Project, state: TriggerState) -> str:
         return state.error
     errors = definition_get(project=project, ref=MAIN).errors
     if errors:
-        return f"main has an error. {errors[0].file}:{errors[0].line}: {errors[0].message}"
+        return f"main has an error. {errors[0].located}"
     if not temporal.pool_workers(temporal.DEFAULT):
         return "No worker of the default pool is online"
     return ""
@@ -124,11 +126,8 @@ def datasets_outdated_check(*, project: Project, rules: list[Notify], now: datet
 
 def age_in_words(*, state: NodeState, now: datetime) -> str:
     assert state.built_at
-    built, whose = (
-        state.built_at.astimezone(UTC),
-        "Its snapshot" if state.snapshot else f"The snapshot of {state.dataset}",
-    )
-    age = in_words(now - built)
+    built, age = state.built_at.astimezone(UTC), in_words(now - state.built_at)
+    whose = "Its snapshot" if state.snapshot else f"The snapshot of {state.dataset}"
     return f"{whose} is from {built:%Y-%m-%d %H:%M} UTC, {age} ago. It may get {state.max_age} old"
 
 

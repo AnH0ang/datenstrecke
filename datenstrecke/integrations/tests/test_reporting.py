@@ -18,7 +18,7 @@ from django.core.wsgi import get_wsgi_application
 from django.urls import reverse
 from datenstrecke.core.exceptions import NotFoundError
 from datenstrecke.integrations.runtime import InfrastructureError
-from datenstrecke.runs.apis.triggers import TriggerWebhookCallApi
+from datenstrecke.runs.apis.trigger_webhooks import TriggerWebhookCallApi
 
 secret, name, address = sys.argv[1:]
 

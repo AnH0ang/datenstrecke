@@ -4,7 +4,8 @@ from datenstrecke.authentication.tests.utils import service_sign_in
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.notebooks.models import NotebookSession
-from datenstrecke.notebooks.services import notebook_create, notebook_session_start, notebook_session_stop
+from datenstrecke.notebooks.services.notebooks import notebook_create
+from datenstrecke.notebooks.services.sessions import notebook_session_start, notebook_session_stop
 from datenstrecke.notebooks.tests.factories import NotebookSessionFactory
 from datenstrecke.users.models import User
 from datenstrecke.users.tests.factories import UserFactory

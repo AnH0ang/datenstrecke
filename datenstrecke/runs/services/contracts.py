@@ -9,9 +9,9 @@ from django.utils.translation import gettext_noop as _
 from datenstrecke.catalog.selectors.sharing import reader_list
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.project import Project as Definition
-from datenstrecke.flows.services import task_run
-from datenstrecke.projects import repositories
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.projects.models import MAIN, PROD, Project, environment_of
+from datenstrecke.projects.selectors.branches import branch_get
 from datenstrecke.projects.selectors.projects import definition_get
 from datenstrecke.runs.selectors.snapshots import snapshot_current
 
@@ -102,15 +102,13 @@ def readers_lost(*, coming: Definition, promises: dict[str, Promise]) -> list[Br
 
 def contract_get(*, project: Project, branch: str) -> Contract:
     """What publishing a branch would do to the datasets that others count on."""
-    found = next((item for item in repositories.branch_list(project.folder) if item.name == branch), None)
-    if found is None or branch == MAIN:
-        raise ApplicationError(_("No branch {branch}"), code="unknown_ref", values={"branch": branch})
+    found = branch_get(project=project, branch=branch)
     if found.behind:
         # What is new on `main` would look like something that the branch takes away.
         raise ApplicationError(_("main has newer commits. Update the branch first"), code="behind_main")
     if errors := definition_get(project=project, ref=found.commit.id).errors:
         # A broken transform writes nothing, so everything behind it would look as if it were gone.
-        raise ApplicationError(f"{errors[0].file}:{errors[0].line}: {errors[0].message}", code="invalid_definition")
+        raise ApplicationError(errors[0].located, code="invalid_definition")
     return contract_check(project=project, branch=branch, commit=found.commit.id)
 
 
@@ -127,7 +125,9 @@ def contract_check(*, project: Project, branch: str, commit: str, checked: dict[
     touched = [
         name
         for name in promises
-        if name not in gone and today.kinds[name] == "table" and recipe(today, name) != recipe(coming, name)
+        if name not in gone
+        and today.kinds[name] == "table"
+        and recipe(definition=today, name=name) != recipe(definition=coming, name=name)
     ]
     lost = [Breach(name, promise=promises[name]) for name in gone]
     contract = Contract([*lost, *readers_lost(coming=coming, promises=promises)], promises=promises)
@@ -136,12 +136,12 @@ def contract_check(*, project: Project, branch: str, commit: str, checked: dict[
         return contract
     before = task_run(project=project, environment=PROD, task="inspect")["schemas"]
     checked = checked or task_run(project=project, environment=PROD, commit=commit, task="inspect")
-    unsure, schemas = guessed(checked, today, coming), dict(checked["schemas"])
+    unsure, schemas = guessed(checked=checked, today=today, coming=coming), dict(checked["schemas"])
     if unsure & {*touched}:
         # The branch may have built what the check cannot tell.
         built = task_run(project=project, environment=environment_of(branch), commit=commit, task="inspect")
         schemas |= {name: built["schemas"].get(name) for name in unsure}
-        unsure = guessed(built, today, coming)
+        unsure = guessed(checked=built, today=today, coming=coming)
     for name in touched:
         old = before.get(name) or columns_current(project=project, node=name)
         new = None if name in unsure else schemas.get(name)
@@ -156,7 +156,7 @@ def contract_check(*, project: Project, branch: str, commit: str, checked: dict[
     return contract
 
 
-def recipe(definition: Definition, name: str) -> dict[str, Any]:
+def recipe(*, definition: Definition, name: str) -> dict[str, Any]:
     """Everything that decides which columns a dataset has, up to its sources. The data itself is left out."""
     found: dict[str, Any] = {"params": definition.manifest.values(PROD, {}) if definition.manifest else {}}
     for node in {name, *definition.ancestors(name)}:
@@ -168,13 +168,15 @@ def recipe(definition: Definition, name: str) -> dict[str, Any]:
     return found
 
 
-def guessed(checked: dict[str, Any], today: Definition, coming: Definition) -> set[str]:
+def guessed(*, checked: dict[str, Any], today: Definition, coming: Definition) -> set[str]:
     """Datasets whose columns the check only remembers from a build of an older definition, and what comes from them."""
     found: set[str] = set()
     for name in checked["remembered"]:
         step = checked["steps"].get(coming.step_of(name))
         current = step and step["action"] == "reuse" and step["settled"]
-        if not current and (name not in today.datasets or recipe(today, name) != recipe(coming, name)):
+        if not current and (
+            name not in today.datasets or recipe(definition=today, name=name) != recipe(definition=coming, name=name)
+        ):
             found |= {name, *coming.descendants(name)}
     return found
 

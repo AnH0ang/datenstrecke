@@ -14,7 +14,7 @@ from datenstrecke.explorations.types import BaseExploration
 from datenstrecke.explorations.types.answer import ChartAnswer
 from datenstrecke.explorations.types.choice import Choice
 from datenstrecke.explorations.types.listing import ListingAnswer, Subtotal, TotalAnswer
-from datenstrecke.flows.loading import message_of as field_message
+from datenstrecke.flows.loading import field_message
 from datenstrecke.reports.filters import FilterAnswer, filter_read
 from datenstrecke.reports.loading import reports_load
 from datenstrecke.reports.report import Report

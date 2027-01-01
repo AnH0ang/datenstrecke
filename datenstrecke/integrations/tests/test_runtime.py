@@ -1,6 +1,7 @@
 import pytest
 
-from datenstrecke.integrations.runtime import environment_ensure, process_environment
+from datenstrecke.integrations.environments import environment_ensure
+from datenstrecke.integrations.runtime import process_environment
 
 PROJECT = """\
 [project]

@@ -12,13 +12,13 @@ from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import AuditEntry, RoleBinding
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import instance_admin
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.selectors.scopes import instance_admin
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.assistant.models import Conversation
 from datenstrecke.authentication.models import SecondFactor, Token
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.notebooks.models import NotebookSession
-from datenstrecke.notebooks.services import notebook_session_stop
+from datenstrecke.notebooks.services.sessions import notebook_session_stop
 from datenstrecke.organizations.models import Organization
 from datenstrecke.organizations.services.organizations import organization_delete
 from datenstrecke.users.models import User
@@ -100,4 +100,4 @@ def others_hold(*, user: User, scope: Scope, organization: Organization | None) 
     """Whether somebody else holds a scope in an organisation, or on the instance."""
     others = RoleBinding.objects.filter(project=None, organization=organization).exclude(user=user)
     active = others.exclude(user__is_active=False).select_related("role")
-    return any(scope in item.role.scopes or "*" in item.role.scopes for item in active)
+    return any(item.role.grants(scope) for item in active)

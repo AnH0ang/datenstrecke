@@ -3,16 +3,16 @@
 import pytest
 from django.db import connection as database
 
-from datenstrecke.connections import services
 from datenstrecke.connections.models import Binding, SharedBinding, SharedConnection
 from datenstrecke.connections.selectors import connection_list, connection_resolve, shared_connection_list_lent
-from datenstrecke.connections.services import (
-    connection_set,
+from datenstrecke.connections.services.connections import connection_set
+from datenstrecke.connections.services.shared_connections import (
     shared_connection_delete,
     shared_connection_set,
     shared_connection_test,
 )
 from datenstrecke.core.exceptions import ApplicationError
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.projects.services.copies import project_copy
 from datenstrecke.projects.services.projects import project_create
 
@@ -96,9 +96,9 @@ def test_taking_it_away_is_announced_and_counts_at_once(shop, inline):
     [refusal] = [item.refusal for item in connection_list(project=shop).get(name="customers").bindings.all()]
     assert refusal == "This project may no longer use the shared connection crm"
     with pytest.raises(ApplicationError, match="may no longer use the shared connection crm"):
-        services.task_run(project=shop, environment="prod", task="browse", connection="customers")
+        task_run(project=shop, environment="prod", task="browse", connection="customers")
     # Only the connection that uses it fails.
-    assert services.task_run(project=shop, environment="prod", task="browse", connection="files")["entries"]
+    assert task_run(project=shop, environment="prod", task="browse", connection="files")["entries"]
 
 
 def test_a_deleted_one_leaves_nothing_behind(shop):

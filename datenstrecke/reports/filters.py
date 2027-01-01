@@ -62,7 +62,7 @@ def columns_named(workspace: Workspace, name: str, explorations: Iterable[BaseEx
 
 def kind_of(column: pl.LazyFrame) -> Literal["choice", "number", "time"]:
     dtype = column.collect_schema()["value"]
-    if dtype == pl.Date or isinstance(dtype, pl.Datetime):
+    if dtype in (pl.Date, pl.Datetime):
         return "time"
     return "number" if dtype.is_numeric() else "choice"
 

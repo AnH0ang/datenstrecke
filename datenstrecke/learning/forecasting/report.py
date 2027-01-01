@@ -171,7 +171,8 @@ def lines_draw(panel: Panel, made: pl.DataFrame, most: int = DRAWN) -> dict[str,
     steps = np.arange(start, last + 1)
     sizes = np.nan_to_num(np.abs(panel.values[:, start:])).sum(1)
     most = max(min(most, POINTS // (4 * len(steps))), 1)
-    lines = [line for line in np.argsort(-sizes, kind="stable") if line in set(panel.alive.tolist())][:most]
+    ranked = np.argsort(-sizes, kind="stable")
+    lines = ranked[np.isin(ranked, panel.alive)][:most]
     names = [name for name in ("prediction", *ENDS) if name in made.columns]
     said = made.select(*timeline.series, timeline.time, *names)
     found = []

@@ -5,17 +5,15 @@ from allauth.socialaccount.models import SocialAccount, SocialLogin
 from django.conf import settings
 from django.db import transaction
 
-from datenstrecke.access.selectors import instance_admin_known
-from datenstrecke.access.services import (
-    access_revoke,
-    audit_record,
-    instance_admin_ensure,
-    organization_role_ensure,
-)
+from datenstrecke.access.selectors.bindings import instance_admin_known
+from datenstrecke.access.services.accounts import access_revoke
+from datenstrecke.access.services.administrators import instance_admin_ensure
+from datenstrecke.access.services.audit import audit_record
+from datenstrecke.access.services.bindings import organization_role_ensure
 from datenstrecke.authentication.models import SecondFactor
 from datenstrecke.authentication.selectors import address_denied, newcomers_create
 from datenstrecke.common.utils import email_normalize
-from datenstrecke.organizations.selectors.organizations import organization_default
+from datenstrecke.organizations.services.default_organization import organization_default_ensure
 from datenstrecke.organizations.services.organizations import organization_own_ensure
 from datenstrecke.users.models import User
 from datenstrecke.users.services import group_sync, user_password_unset
@@ -29,7 +27,7 @@ def account_welcome(*, user: User) -> None:
     if settings.SIGN_UP_ORGANIZATIONS:
         organization_own_ensure(user=user)
     else:
-        organization_role_ensure(user=user, organization=organization_default(), role="organization-member")
+        organization_role_ensure(user=user, organization=organization_default_ensure(), role="organization-member")
 
 
 @transaction.atomic

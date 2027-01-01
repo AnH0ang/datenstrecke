@@ -1,7 +1,7 @@
 import factory
 from factory.django import DjangoModelFactory
 
-from datenstrecke.organizations.selectors.organizations import organization_default
+from datenstrecke.organizations.services.default_organization import organization_default_ensure
 from datenstrecke.projects.models import Project
 
 
@@ -12,4 +12,4 @@ class ProjectFactory(DjangoModelFactory):
         model = Project
 
     slug = factory.Sequence(lambda n: f"project{n}")
-    organization = factory.LazyFunction(organization_default)
+    organization = factory.LazyFunction(organization_default_ensure)

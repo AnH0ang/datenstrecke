@@ -11,12 +11,13 @@ from datenstrecke.drift.values import columns_shared
 from datenstrecke.learning.inputs import sample_take
 from datenstrecke.learning.model import Model
 from datenstrecke.learning.numbers import rounded
+from datenstrecke.learning.prepared import feature_of
 from datenstrecke.registry.questions.base import BaseQuestion, model_open
 from datenstrecke.registry.questions.opening import evaluated_rows
 from datenstrecke.runs.verify import training_absent
 from datenstrecke.runs.workspace import Workspace
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.snapshots.statistics import EXACT
-from datenstrecke.snapshots.store import Manifest
 
 MOST = 20_000
 """More rows make the predictions for the reference slower and not better."""
@@ -43,7 +44,8 @@ class ShowDrift(BaseQuestion):
             raise StepError(f"This version of {self.model} is not there any more")
         if absent := training_absent(workspace, model):
             raise StepError(absent)
-        trained = store.manifest_get(*model.model.trained_on.split("@"))
+        rows, fingerprint = model.model.learned_from
+        trained = store.manifest_get(rows, fingerprint)
         assert trained
         assert trained.output
         reference, frame = self.scan(workspace, trained), self.scan(workspace, manifest)
@@ -113,10 +115,9 @@ class ShowDrift(BaseQuestion):
         losses = found.report.losses if found and found.report else []
         weights = {item.feature: max(item.loss, 0.0) for item in losses}
         if not any(weights.values()) and model.model and model.report:
-            # The estimator weighs prepared columns: plan_pro belongs to the feature plan.
-            longest = sorted(model.model.features, key=len, reverse=True)
+            # The estimator weighs prepared columns, and a feature can have several.
             for name, weight in model.report.importance:
-                own = next((feature for feature in longest if name == feature or name.startswith(f"{feature}_")), "")
+                own = feature_of(name, model.model.features)
                 weights[own] = weights.get(own, 0) + weight
         total = sum(weights.values())
         return {name: rounded(weight / total) for name, weight in weights.items()} if total else {}

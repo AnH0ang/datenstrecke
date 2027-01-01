@@ -1,20 +1,14 @@
 from django.urls import path
 
+from datenstrecke.registry.apis.anomalies import ModelStrangestListApi
 from datenstrecke.registry.apis.cards import ModelCardExportApi, ModelCardSetApi, ModelNoteSetApi
-from datenstrecke.registry.apis.evaluations import EvaluationGetApi
+from datenstrecke.registry.apis.code import ModelCodeGetApi, ModelNotebookCreateApi
+from datenstrecke.registry.apis.evaluations import EvaluationCompareApi, EvaluationGetApi, EvaluationRowListApi
+from datenstrecke.registry.apis.forecasts import ModelForecastApi
 from datenstrecke.registry.apis.monitoring import ModelDriftGetApi, ModelDriftListApi, ModelQualityListApi
-from datenstrecke.registry.apis.questions import (
-    EvaluationCompareApi,
-    EvaluationRowListApi,
-    ModelCounterfactualListApi,
-    ModelFileScoreApi,
-    ModelForecastApi,
-    ModelScoreApi,
-    ModelStrangestListApi,
-    ModelTogetherGetApi,
-    ModelTreeGetApi,
-)
-from datenstrecke.registry.apis.training import ModelCodeGetApi, ModelNotebookCreateApi, ModelTrainingGetApi
+from datenstrecke.registry.apis.scores import ModelCounterfactualListApi, ModelFileScoreApi, ModelScoreApi
+from datenstrecke.registry.apis.training import ModelTrainingGetApi
+from datenstrecke.registry.apis.trees import ModelTogetherGetApi, ModelTreeGetApi
 from datenstrecke.registry.apis.versions import ModelGetApi, ModelPointerMoveApi
 
 MODEL = "projects/<slug:project>/models/<slug:node>"

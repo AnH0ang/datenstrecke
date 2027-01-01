@@ -9,7 +9,7 @@ from datenstrecke.api.request import Request
 from datenstrecke.api.utils import inline_serializer
 from datenstrecke.packages.models import PackageChange
 from datenstrecke.packages.selectors import environment_get, package_change_get, package_change_latest
-from datenstrecke.packages.services import package_remove, package_set
+from datenstrecke.packages.services.changes import package_remove, package_set
 from datenstrecke.projects.models import MAIN
 from datenstrecke.projects.selectors.projects import project_get
 

@@ -8,7 +8,7 @@ import polars as pl
 import pytest
 
 from datenstrecke.connections.models import Binding
-from datenstrecke.connections.services import connection_set
+from datenstrecke.connections.services.connections import connection_set
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.utils import folder_of
 from datenstrecke.runs.models import Run, TriggerState

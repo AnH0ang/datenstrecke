@@ -12,7 +12,7 @@ from datenstrecke.flows.project import Project
 from datenstrecke.runs.fingerprint import fingerprint_of, parts_chosen, parts_of
 from datenstrecke.runs.verify import checks_open
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Parts
+from datenstrecke.snapshots.manifest import Parts
 
 type Action = Literal["build", "reuse", "inline", "keep"]
 
@@ -165,8 +165,10 @@ def step_new(project: Project, name: str, **values: Any) -> Step:
 
 def step_keep(workspace: Workspace, name: str, reason: str) -> Step:
     current = [workspace.current.get(output, "") for output in stored_outputs(workspace.project, name)]
-    values = {"action": "keep", "reason": reason, "needs": [], "settled": True}
-    return step_new(workspace.project, name, fingerprint=next(iter(current), ""), **values)
+    fingerprint = next(iter(current), "")
+    return step_new(
+        workspace.project, name, fingerprint=fingerprint, action="keep", reason=reason, needs=[], settled=True
+    )
 
 
 def step_plan(workspace: Workspace, name: str, steps: dict[str, Step], *, forced: bool, now: datetime) -> Step:

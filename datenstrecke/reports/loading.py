@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from datenstrecke.core.diagnostic import Diagnostic
 from datenstrecke.core.documents import DocumentError, document_read, place, plain
 from datenstrecke.core.messages import suggest
-from datenstrecke.flows.loading import message_of
+from datenstrecke.flows.loading import field_message
 from datenstrecke.flows.project import Project
 from datenstrecke.reports.items.base_data import BaseDataItem
 from datenstrecke.reports.report import Report
@@ -53,7 +53,7 @@ def reports_load(project: Project) -> dict[str, ReportFile]:
             loaded.diagnostics.append(Diagnostic(message=error.message, file=file, line=error.line, code="syntax"))
         except ValidationError as error:
             loaded.diagnostics += [
-                loaded.diagnostic(message_of(item), *item["loc"], code=item["type"]) for item in error.errors()
+                loaded.diagnostic(field_message(item), *item["loc"], code=item["type"]) for item in error.errors()
             ]
         else:
             loaded.diagnostics += report_problems(loaded, loaded.report, project)

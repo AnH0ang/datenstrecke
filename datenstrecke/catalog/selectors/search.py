@@ -7,7 +7,7 @@ from functools import lru_cache
 from django.db.models import Func, JSONField
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import project_list_granted
+from datenstrecke.access.selectors.places import project_list_granted
 from datenstrecke.authentication.models import Token
 from datenstrecke.catalog.selectors.offers import sharing_get
 from datenstrecke.catalog.selectors.sharing import shared_snapshots

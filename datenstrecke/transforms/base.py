@@ -138,7 +138,7 @@ class BaseTransform(BaseTyped, ABC):
         return "\n".join([*imports, "", "", *results, signature, *body, ""])
 
     def body(self, context: Context) -> list[str]:
-        """The lines of the exported step. None when the transform cannot be exported."""
+        """The lines of the exported step. Empty when the transform cannot be exported."""
         return []
 
 

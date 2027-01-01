@@ -1,6 +1,6 @@
 import polars as pl
 
-from datenstrecke.flows.services import check_run
+from datenstrecke.flows.services.checks import check_run
 from datenstrecke.integrations.store import store_open
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.utils import folder_of

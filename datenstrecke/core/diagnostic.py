@@ -12,6 +12,11 @@ class Diagnostic(BaseModel):
     line: int = 1
     code: str = "invalid"
 
+    @property
+    def located(self) -> str:
+        """The message with its place in front."""
+        return f"{self.file}:{self.line}: {self.message}"
+
     def shown(self) -> str:
         at = f"{self.file}:{self.line}" if self.file else "project"
         node = f"{self.node}: " if self.node else ""

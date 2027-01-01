@@ -1,4 +1,5 @@
 import logging
+from collections import Counter
 from typing import Annotated, Any, ClassVar, Literal, Self
 
 import polars as pl
@@ -58,7 +59,7 @@ class TrainClusters(BaseTrainUnlabeled):
 
     def problems(self) -> list[tuple[str, str]]:
         names = clusters_name(max([MOST, *self.names]), self.names)
-        twice = next((name for name in names if names.count(name) > 1), None)
+        twice = next((name for name, times in Counter(names).items() if times > 1), None)
         return [("names", f"Two clusters are called {twice}")] if twice else []
 
     @property

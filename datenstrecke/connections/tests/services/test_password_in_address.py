@@ -9,7 +9,8 @@ from sqlalchemy import make_url
 
 from datenstrecke.connections.models import Binding, SharedBinding
 from datenstrecke.connections.selectors import connection_resolve
-from datenstrecke.connections.services import connection_set, connections_copy, shared_connection_set
+from datenstrecke.connections.services.connections import connection_set, connections_copy
+from datenstrecke.connections.services.shared_connections import shared_connection_set
 from datenstrecke.connections.types import BaseConnection
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.projects.services.projects import project_create

@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from datenstrecke.access.tests.factories import BindingFactory
 from datenstrecke.conftest import FLOW
-from datenstrecke.connections.services import connection_set
+from datenstrecke.connections.services.connections import connection_set
 from datenstrecke.connections.tests.types.web_service import serving
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.commits import FileWrite, commit_create

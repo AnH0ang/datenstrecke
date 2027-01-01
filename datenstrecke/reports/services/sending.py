@@ -9,9 +9,9 @@ from collections.abc import Iterator
 import structlog
 from django.utils.translation import gettext_noop as _
 
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.connections.models import Channel
-from datenstrecke.connections.services import channel_record, channel_send
+from datenstrecke.connections.services.channels import channel_record, channel_send
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.integrations import temporal
 from datenstrecke.projects.models import MAIN, PROD

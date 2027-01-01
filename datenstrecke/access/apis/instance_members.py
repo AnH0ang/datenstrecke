@@ -1,0 +1,144 @@
+from rest_framework import serializers
+from rest_framework.response import Response
+
+from datenstrecke.access.models import Role, RoleBinding
+from datenstrecke.access.scopes import Scope
+from datenstrecke.access.selectors.bindings import binding_list
+from datenstrecke.access.selectors.principals import principal_list
+from datenstrecke.access.selectors.roles import role_list
+from datenstrecke.access.services.bindings import binding_delete
+from datenstrecke.api.base import BaseApi
+from datenstrecke.api.request import Request
+from datenstrecke.api.utils import inline_serializer
+from datenstrecke.authentication.selectors import invitations_open
+from datenstrecke.authentication.services.invitations import member_add, member_invite
+from datenstrecke.common.utils import get_object
+
+
+class InstanceMemberListApi(BaseApi):
+    """The roles that were given on the instance, everybody who could get one, and the roles to choose from."""
+
+    scope = Scope.INSTANCE_ADMIN
+
+    class OutputSerializer(serializers.Serializer):
+        bindings = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "role": serializers.CharField(source="role.name"),
+                "role_id": serializers.UUIDField(source="role.id"),
+                "environments": serializers.CharField(),
+                "kind": serializers.CharField(),
+                "principal_id": serializers.CharField(),
+                "name": serializers.CharField(),
+                "email": serializers.CharField(),
+                "pending": serializers.BooleanField(help_text="A person who has never signed in"),
+                "created_at": serializers.DateTimeField(),
+            },
+        )
+        invitations = serializers.BooleanField(help_text="Whether somebody who never signed in can be invited again")
+        principals = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.CharField(),
+                "kind": serializers.CharField(),
+                "name": serializers.CharField(),
+                "email": serializers.CharField(),
+            },
+        )
+        roles = inline_serializer(
+            many=True,
+            fields={
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "description": serializers.CharField(source="about"),
+                "scopes": serializers.ListField(child=serializers.CharField()),
+                "preset": serializers.BooleanField(),
+                "instance": serializers.BooleanField(),
+            },
+        )
+
+    def get(self, request: Request) -> Response:
+        values = {
+            "bindings": binding_list(project=None),
+            "invitations": invitations_open(),
+            "principals": principal_list(project=None, user=request.user, token=request.auth),
+            "roles": role_list(level="instance"),
+        }
+        data = self.OutputSerializer(values).data
+        return Response(data)
+
+
+class InstanceMemberCreateApi(BaseApi):
+    """Give a person or a group a role on the instance, where it counts in every project."""
+
+    scope = Scope.INSTANCE_ADMIN
+
+    class InputSerializer(serializers.Serializer):
+        kind = serializers.ChoiceField(choices=["person", "service", "group"])
+        principal = serializers.CharField(help_text="An id, or the e-mail address of a person or the name of a group")
+        role = serializers.UUIDField()
+        environments = serializers.ChoiceField(choices=RoleBinding.Environments.choices, default="all")
+
+    class OutputSerializer(serializers.Serializer):
+        id = serializers.UUIDField(source="binding.id")
+        role = serializers.CharField(source="binding.role.name")
+        role_id = serializers.UUIDField(source="binding.role.id")
+        environments = serializers.CharField(source="binding.environments")
+        kind = serializers.CharField(source="binding.kind")
+        principal_id = serializers.CharField(source="binding.principal_id")
+        name = serializers.CharField(source="binding.name")
+        email = serializers.CharField(source="binding.email")
+        pending = serializers.BooleanField(source="binding.pending", help_text="A person who has never signed in")
+        created_at = serializers.DateTimeField(source="binding.created_at")
+        mail = serializers.ChoiceField(
+            choices=["none", "sent", "failed"], help_text="Whether an e-mail told the person"
+        )
+        link = serializers.CharField(help_text="An invitation that no e-mail took along, for an instance:admin, once")
+        stuck = serializers.BooleanField(help_text="Whether an administrator of the instance has to invite the person")
+
+    def post(self, request: Request) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        values = serializer.validated_data
+        role = get_object(Role, id=values.pop("role"))
+        self.audit_target = f"{values['principal']} as {role.name}"
+        welcome = member_add(project=None, role=role, actor=request.user, token=request.auth, **values)
+        self.audit_target = welcome.summary
+        data = self.OutputSerializer(welcome).data
+        return Response(data)
+
+
+class InstanceMemberInviteApi(BaseApi):
+    """Invite somebody with a role on the instance, who has never signed in, once more."""
+
+    scope = Scope.INSTANCE_ADMIN
+
+    class OutputSerializer(serializers.Serializer):
+        mail = serializers.ChoiceField(
+            choices=["none", "sent", "failed"], help_text="Whether an e-mail told the person"
+        )
+        link = serializers.CharField(help_text="An invitation that no e-mail took along, for an instance:admin, once")
+        stuck = serializers.BooleanField(help_text="Whether an administrator of the instance has to invite the person")
+
+    def post(self, request: Request, binding: str) -> Response:
+        found = get_object(RoleBinding, id=binding, project=None, organization=None)
+        welcome = member_invite(binding=found, actor=request.user, token=request.auth)
+        self.audit_target = welcome.summary
+        data = self.OutputSerializer(welcome).data
+        return Response(data)
+
+
+class InstanceMemberDeleteApi(BaseApi):
+    """Take away a role that was given on the instance, unless no administrator would be left."""
+
+    scope = Scope.INSTANCE_ADMIN
+
+    class OutputSerializer(serializers.Serializer):
+        deleted = serializers.BooleanField()
+
+    def post(self, request: Request, binding: str) -> Response:
+        binding_delete(binding=get_object(RoleBinding, id=binding, project=None, organization=None))
+        data = self.OutputSerializer({"deleted": True}).data
+        return Response(data)

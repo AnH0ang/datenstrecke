@@ -6,7 +6,7 @@ from datenstrecke.core.exceptions import StepError
 from datenstrecke.learning.model import Model
 from datenstrecke.registry.questions.base import model_open, rows_open
 from datenstrecke.runs.workspace import Workspace
-from datenstrecke.snapshots.store import Manifest
+from datenstrecke.snapshots.manifest import Manifest
 
 GONE = "The rows of this evaluation are not there any more. Build it again to see them"
 

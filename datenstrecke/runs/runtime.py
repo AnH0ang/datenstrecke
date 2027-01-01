@@ -41,7 +41,7 @@ from datenstrecke.runs.workspace import Workspace
 
 @dataclass(frozen=True)
 class Runtime:
-    """Answers the task of a payload. The task `plan` is the method `run_plan`, and so on."""
+    """Answers the task of a payload."""
 
     payload: Payload
 
@@ -76,10 +76,39 @@ class Runtime:
 
     def run(self) -> dict[str, Any]:
         try:
-            return getattr(self, f"run_{self.payload.task}")()
+            return self.answer()
         finally:
             for connection in self.connections.values():
                 connection.close()
+
+    def answer(self) -> dict[str, Any]:
+        match self.payload.task:
+            case "node":
+                return self.run_node()
+            case "plan":
+                return self.run_plan()
+            case "inspect":
+                return self.run_inspect()
+            case "preview":
+                return self.run_preview()
+            case "profile":
+                return self.run_profile()
+            case "explore":
+                return self.run_explore()
+            case "ask":
+                return self.run_ask()
+            case "browse":
+                return self.run_browse()
+            case "test":
+                return self.run_test()
+            case "watch":
+                return self.run_watch()
+            case "report":
+                return self.run_report()
+            case "draft":
+                return self.run_draft()
+            case "session":
+                raise ValueError("A notebook reads the payload of its session itself")
 
     def run_node(self) -> dict[str, Any]:
         plan, node = self.payload.plan, self.payload.node
@@ -92,7 +121,7 @@ class Runtime:
         errors = self.workspace.project.errors
         if errors:
             more = f" and {len(errors) - 1} more" if len(errors) > 1 else ""
-            raise DefinitionError(f"{errors[0].file}:{errors[0].line}: {errors[0].message}{more}")
+            raise DefinitionError(f"{errors[0].located}{more}")
         return plan_create(self.workspace, self.payload.targets, force=self.payload.force).model_dump(mode="json")
 
     def run_inspect(self) -> dict[str, Any]:

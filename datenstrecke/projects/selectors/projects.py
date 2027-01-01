@@ -31,11 +31,16 @@ def definition_get(*, project: Project, ref: str) -> Definition:
     return project_load(repositories.files_read(project.folder, ref))
 
 
+def page_link(*, project: Project, page: str) -> str:
+    """A page of a project in the Studio. Empty when the installation has no known address."""
+    return f"{settings.STUDIO_URL}/projects/{project.slug}/{page}" if settings.STUDIO_URL else ""
+
+
 def changes_link(*, project: Project, branch: str) -> str:
-    """The page of a branch, where it is reviewed and published. Empty when the installation has no known address."""
-    return f"{settings.STUDIO_URL}/projects/{project.slug}/changes?env={branch}" if settings.STUDIO_URL else ""
+    """The page of a branch, where it is reviewed and published."""
+    return page_link(project=project, page=f"changes?env={branch}")
 
 
 def run_link(*, project: Project, run: str) -> str:
     """The page of a run in `prod`."""
-    return f"{settings.STUDIO_URL}/projects/{project.slug}/runs/{run}?env={PROD}" if settings.STUDIO_URL else ""
+    return page_link(project=project, page=f"runs/{run}?env={PROD}")

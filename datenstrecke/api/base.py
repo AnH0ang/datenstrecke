@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from datenstrecke.access.models import AuditEntry
 from datenstrecke.access.scopes import ENVIRONMENT_SCOPES, Scope
-from datenstrecke.access.services import audit_record
+from datenstrecke.access.services.audit import audit_record
 from datenstrecke.api.permissions import HasScope
 from datenstrecke.api.request import Request
 from datenstrecke.integrations.posthog import usage_record

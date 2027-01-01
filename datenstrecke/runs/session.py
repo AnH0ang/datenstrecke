@@ -11,7 +11,8 @@ from datenstrecke.learning.model import Model
 from datenstrecke.learning.tracking import Tracker
 from datenstrecke.projects.local import LocalProject, root_find
 from datenstrecke.runs.payload import PAYLOAD, Payload
-from datenstrecke.snapshots.store import Manifest, Store
+from datenstrecke.snapshots.manifest import Manifest
+from datenstrecke.snapshots.store import Store
 
 
 @dataclass(frozen=True)

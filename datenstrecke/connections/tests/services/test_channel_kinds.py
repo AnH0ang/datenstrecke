@@ -5,9 +5,9 @@ import json
 import httpx
 import pytest
 
-from datenstrecke.connections.channels import BaseChannelKind
+from datenstrecke.connections.channels import KINDS
 from datenstrecke.connections.models import Channel
-from datenstrecke.connections.services import channel_send, channel_set
+from datenstrecke.connections.services.channels import channel_send, channel_set
 
 LINK = "https://studio.example.com/projects/shop/runs/1?env=prod"
 TEXT = "Run 1, started by trigger nightly\nsum_up: no column <kind> for @everyone"
@@ -33,7 +33,7 @@ def posted(shop, monkeypatch):
 
 
 def test_every_kind_has_a_class():
-    assert set(BaseChannelKind.registry) == set(Channel.Kind.values)
+    assert set(KINDS) == set(Channel.Kind)
 
 
 def test_slack_gets_a_link_and_calls_nobody(posted):

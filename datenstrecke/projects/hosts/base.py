@@ -23,16 +23,10 @@ class Verdict:
 class BaseHost(ABC):
     """A git host with an API for the checks of a commit."""
 
-    registry: ClassVar[dict[str, type["BaseHost"]]] = {}
-    kind: ClassVar[str]
-    """As in `Project.RemoteKind`."""
     known: ClassVar[tuple[str, ...]] = ()
     """The public hosts, which need no setting."""
     longest: ClassVar[int] = 140
     """How many letters a text may have."""
-
-    def __init_subclass__(cls) -> None:
-        cls.registry[cls.kind] = cls
 
     def __init__(self, url: str, token: str) -> None:
         parts = urlsplit(url)

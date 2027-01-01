@@ -7,8 +7,8 @@ from typing import Any
 from pydantic import BaseModel
 
 from datenstrecke.checks.bounds import counted, figure
+from datenstrecke.snapshots.manifest import Manifest
 from datenstrecke.snapshots.statistics import EXACT, ColumnStats
-from datenstrecke.snapshots.store import Manifest
 
 MOST = 10
 """More than this many hide the ones that matter."""

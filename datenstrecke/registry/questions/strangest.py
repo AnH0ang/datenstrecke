@@ -21,7 +21,7 @@ class Strangest(BaseQuestion):
         model = model_open(workspace, self.node, self.fingerprint)
         if model.manifest is None or model.task != "anomalies":
             raise StepError(f"{self.node} gives no score to a row. A train_anomalies transform makes a model that does")
-        dataset, _, fingerprint = model.manifest.trained_on.partition("@")
+        dataset, fingerprint = model.manifest.learned_from
         frame = rows_open(workspace, dataset, fingerprint)
         if frame is None:
             raise StepError("The rows that this version learned from are gone. Train it again to see them")

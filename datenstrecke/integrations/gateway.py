@@ -5,6 +5,7 @@ import threading
 from collections.abc import Generator, Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler
+from itertools import pairwise
 from pathlib import Path
 from socketserver import ThreadingMixIn, UnixStreamServer
 from urllib.parse import unquote, urlsplit
@@ -52,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         parts = path.removeprefix(urlsplit(settings.MLFLOW_TRACKING_URI).path.rstrip("/")).strip("/").split("/")
         # The files of a workspace are in a folder with its name.
-        named = [after for part, after in zip(parts, [*parts[1:], ""], strict=True) if part == "workspaces"]
+        named = [after for part, after in pairwise([*parts, ""]) if part == "workspaces"]
         files = "mlflow-artifacts" in parts
         return (
             parts[0] == "api" and ".." not in parts and all(files and name == self.server.workspace for name in named)
@@ -80,10 +81,10 @@ class Handler(BaseHTTPRequestHandler):
         headers = {name: value for name, value in self.headers.items() if name.lower() not in dropped}
         headers[WORKSPACE] = self.server.workspace
         parts = urlsplit(settings.MLFLOW_TRACKING_URI)
-        chunked = "Content-Length" not in self.headers and "Transfer-Encoding" not in self.headers
+        empty = "Content-Length" not in self.headers and "Transfer-Encoding" not in self.headers
         try:
             self.server.workspace_ensure()
-            content = None if chunked else self.body()
+            content = None if empty else self.body()
             with self.server.client.stream(
                 self.command, f"{parts.scheme}://{parts.netloc}{self.path}", headers=headers, content=content
             ) as answer:

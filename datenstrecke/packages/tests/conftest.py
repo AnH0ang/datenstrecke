@@ -5,7 +5,7 @@ import zipfile
 import pytest
 
 from datenstrecke.integrations import temporal
-from datenstrecke.packages.services import package_change_execute
+from datenstrecke.packages.services.execution import package_change_execute
 from datenstrecke.projects import repositories
 from datenstrecke.projects.tests.utils import folder_of
 

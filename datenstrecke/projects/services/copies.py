@@ -7,7 +7,7 @@ from django.utils.translation import gettext_noop as _
 
 from datenstrecke.catalog.selectors.offers import offers_find, sharing_get
 from datenstrecke.connections.selectors import connections_refused
-from datenstrecke.connections.services import connections_copy
+from datenstrecke.connections.services.connections import connections_copy
 from datenstrecke.core.documents import DocumentError, document_dump, document_load
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.core.formatting import document_format

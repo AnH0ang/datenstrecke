@@ -5,7 +5,7 @@ from django.db.models.functions import Coalesce
 from django.utils.translation import gettext
 
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.selectors import project_list_granted
+from datenstrecke.access.selectors.places import project_list_granted
 from datenstrecke.authentication.models import Token
 from datenstrecke.common.utils import get_object
 from datenstrecke.integrations.store import log_read, store_open

@@ -1,7 +1,7 @@
 import pytest
 
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.flows.services import task_run
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.services.branches import branch_create
 from datenstrecke.projects.services.projects import project_create

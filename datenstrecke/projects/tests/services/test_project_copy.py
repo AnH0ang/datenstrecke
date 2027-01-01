@@ -4,9 +4,10 @@ from django.utils import timezone
 
 from datenstrecke.access.models import RoleBinding
 from datenstrecke.access.tests.factories import BindingFactory
-from datenstrecke.connections.services import channel_set, connection_set
+from datenstrecke.connections.services.channels import channel_set
+from datenstrecke.connections.services.connections import connection_set
 from datenstrecke.core.exceptions import ApplicationError
-from datenstrecke.flows.services import task_run
+from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.projects import repositories
 from datenstrecke.projects.models import Project
 from datenstrecke.projects.selectors.projects import definition_get

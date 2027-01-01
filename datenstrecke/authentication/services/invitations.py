@@ -12,8 +12,9 @@ from django.utils import timezone
 from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import Role, RoleBinding
-from datenstrecke.access.selectors import account_exceeds, instance_admin
-from datenstrecke.access.services import audit_record, member_create
+from datenstrecke.access.selectors.scopes import account_exceeds, instance_admin
+from datenstrecke.access.services.audit import audit_record
+from datenstrecke.access.services.members import member_create
 from datenstrecke.authentication.models import Invitation, Token
 from datenstrecke.authentication.selectors import strangers_welcome
 from datenstrecke.authentication.services.tokens import token_digest

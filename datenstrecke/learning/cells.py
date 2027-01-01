@@ -40,7 +40,7 @@ def book_write(
 
     `prepared` says whether the notebook itself makes the table that the estimator learns from.
     """
-    dataset, _, fingerprint = manifest.trained_on.partition("@")
+    dataset, fingerprint = manifest.learned_from
     intro = f'''\
 mo.md("""
 # {name}, version {manifest.version}

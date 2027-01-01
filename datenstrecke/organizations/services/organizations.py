@@ -10,7 +10,7 @@ from django.utils.translation import gettext_noop as _
 
 from datenstrecke.access.models import RoleBinding
 from datenstrecke.access.scopes import Scope
-from datenstrecke.access.services import binding_delete, organization_role_ensure
+from datenstrecke.access.services.bindings import binding_delete, organization_role_ensure
 from datenstrecke.common.services import model_update
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.organizations.limits import LIMITS
@@ -76,9 +76,8 @@ def organization_delete(*, organization: Organization) -> None:
 def organization_member_delete(*, binding: RoleBinding) -> None:
     """Take a role in an organisation away. The last person who can give roles stays."""
     others = RoleBinding.objects.filter(organization=binding.organization).exclude(id=binding.id).select_related("role")
-    if Scope.ORGANIZATION_UPDATE in binding.role.scopes and not any(
-        Scope.ORGANIZATION_UPDATE in other.role.scopes for other in others
-    ):
+    update = Scope.ORGANIZATION_UPDATE
+    if binding.role.grants(update) and not any(other.role.grants(update) for other in others):
         raise ApplicationError(_("This is the last administrator of the organization"), code="last_admin")
     binding_delete(binding=binding)
 
