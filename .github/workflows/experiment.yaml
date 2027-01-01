@@ -1,0 +1,41 @@
+name: Experiment
+# Temporary: compares x64 with ARM, both with the installed libraries from a cache. It is deleted before the merge.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiment-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, ubuntu-26.04-arm]
+        part: [1, 2, 3, 4]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: just python uv
+      - uses: actions/cache@v6
+        with:
+          path: .venv
+          key: venv-${{ runner.arch }}-${{ hashFiles('uv.lock', 'mise.toml') }}
+      - run: just sync-backend
+        env:
+          UV_COMPILE_BYTECODE: 1
+      - run: just test-backend --splits 4 --group "$PART" --store-durations
+        env:
+          PART: ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: durations-${{ matrix.machine }}-${{ matrix.part }}
+          path: .test_durations
+          include-hidden-files: true
