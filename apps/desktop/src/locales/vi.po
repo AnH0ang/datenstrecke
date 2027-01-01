@@ -39,11 +39,11 @@ msgstr "Nhập địa chỉ mà bạn dùng để mở datenstrecke trong trình
 msgid "Forget {host} and sign out"
 msgstr "Quên {host} và đăng xuất"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Leave"
 msgstr "Rời đi"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Leave without saving?"
 msgstr "Rời đi mà không lưu?"
 
@@ -63,7 +63,7 @@ msgstr "Mở"
 msgid "Open {host}"
 msgstr "Mở {host}"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Sign in with your e-mail address and a password, or ask for an update of the server."
 msgstr "Hãy đăng nhập bằng địa chỉ e-mail và mật khẩu, hoặc yêu cầu cập nhật máy chủ."
 
@@ -71,7 +71,7 @@ msgstr "Hãy đăng nhập bằng địa chỉ e-mail và mật khẩu, hoặc y
 msgid "Start again in the app."
 msgstr "Hãy bắt đầu lại trong ứng dụng."
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Stay"
 msgstr "Ở lại"
 
@@ -87,7 +87,7 @@ msgstr "Máy tính này không tin cậy chứng chỉ của {host}. Hãy hỏi 
 msgid "This is not an address. One looks like datenstrecke.example.com."
 msgstr "Đây không phải là địa chỉ. Một địa chỉ có dạng datenstrecke.example.com."
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "This server is too old for signing in that way in the app"
 msgstr "Máy chủ này quá cũ để đăng nhập theo cách đó trong ứng dụng"
 
@@ -95,7 +95,7 @@ msgstr "Máy chủ này quá cũ để đăng nhập theo cách đó trong ứng
 msgid "You are not signed in"
 msgstr "Bạn chưa đăng nhập"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Your changes are lost."
 msgstr "Các thay đổi của bạn sẽ bị mất."
 

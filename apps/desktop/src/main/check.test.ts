@@ -22,8 +22,15 @@ test("a datenstrecke says how people sign in there", async () => {
     response.end(JSON.stringify({ user: null, password_sign_in: false, providers: [] }));
   });
 
-  expect(await serverCheck(address, fetch)).toBeNull();
+  expect(await serverCheck(address, fetch)).toEqual({ trouble: null, titleBar: false });
   expect(asked).toBe("/api/v1/session");
+});
+
+test("a newer one says that its Studio draws the bar of the window", async () => {
+  const session = { user: null, password_sign_in: true, providers: [], title_bar: true };
+  const address = await serve((_request, response) => response.end(JSON.stringify(session)));
+
+  expect(await serverCheck(address, fetch)).toEqual({ trouble: null, titleBar: true });
 });
 
 test.each(["<!doctype html><title>A blog</title>", "[]", "null", '{"user": null}'])(
@@ -31,14 +38,14 @@ test.each(["<!doctype html><title>A blog</title>", "[]", "null", '{"user": null}
   async (body) => {
     const address = await serve((_request, response) => response.end(body));
 
-    expect(await serverCheck(address, fetch)).toEqual({ kind: "foreign", detail: "" });
+    expect(await serverCheck(address, fetch)).toEqual({ trouble: { kind: "foreign", detail: "" }, titleBar: false });
   },
 );
 
 test("a proxy whose server still starts says so", async () => {
   const address = await serve((_request, response) => response.writeHead(502).end());
 
-  expect(await serverCheck(address, fetch)).toEqual({ kind: "failing", detail: "HTTP 502" });
+  expect(await serverCheck(address, fetch)).toMatchObject({ trouble: { kind: "failing", detail: "HTTP 502" } });
 });
 
 test.each([

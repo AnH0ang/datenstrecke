@@ -5,12 +5,14 @@ import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router
 import { CompassIcon } from "lucide-react";
 
 import { EmptyState, ErrorState, Page } from "@/shared/kit";
+import { TitleBar } from "@/widgets/app-shell";
 import { Button } from "@datenstrecke/ui/components/button";
 import { Toaster } from "@datenstrecke/ui/components/sonner";
 
 function Root() {
   return (
     <>
+      {window.desktop?.titleBar && <TitleBar />}
       <Outlet />
       <Toaster position="bottom-right" toastOptions={{ closeButtonAriaLabel: t`Close the message` }} />
     </>

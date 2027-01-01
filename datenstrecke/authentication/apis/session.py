@@ -58,6 +58,9 @@ class SessionGetApi(BaseApi):
             child=serializers.CharField(),
             help_text="What the person may do on the instance, and `project:create` if any organization lets them",
         )
+        title_bar = serializers.BooleanField(
+            help_text="Whether the Studio draws the bar at the top of a window, so that the desktop app leaves it out"
+        )
         password_sign_in = serializers.BooleanField()
         password_reset = serializers.BooleanField(help_text="Whether a forgotten password can be replaced by e-mail")
         sign_up = serializers.BooleanField(
@@ -86,6 +89,7 @@ class SessionGetApi(BaseApi):
                 "privacy_policy": settings.DATENSTRECKE_PRIVACY_URL,
                 "instance_scopes": scopes_outside(user=user) if user else [],
                 "captcha_site_key": settings.TURNSTILE_SITE_KEY if captcha_ready() else "",
+                "title_bar": True,
                 "password_sign_in": settings.DATENSTRECKE_PASSWORD_SIGN_IN,
                 "password_reset": password_reset_open(),
                 "sign_up": sign_up_open(),

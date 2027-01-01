@@ -17,6 +17,8 @@ export function RunNotice() {
   const { data } = useQuery({
     ...runOwnListOptions(),
     refetchInterval: ({ state }) => lookAgain(state.data?.runs ?? [], Date.now()),
+    // The desktop app tells it while its window is hidden, too.
+    refetchIntervalInBackground: Boolean(window.desktop),
   });
   const tell = (run: OwnRun) => {
     const { id, project, environment: env, status } = run;
@@ -36,9 +38,22 @@ export function RunNotice() {
           void navigate({ to: "/projects/$project/runs/$run", params: { project, run: id }, search: { env } }),
       },
     };
-    if (status === "failed") toast.error(t`The build failed`, message);
-    else if (status === "cancelled") toast.info(t`The build was cancelled`, message);
-    else toast.success(t`The build succeeded`, { ...message, duration: 10_000 });
+    const title =
+      status === "failed"
+        ? t`The build failed`
+        : status === "cancelled"
+          ? t`The build was cancelled`
+          : t`The build succeeded`;
+    if (status === "failed") toast.error(title, message);
+    else if (status === "cancelled") toast.info(title, message);
+    else toast.success(title, { ...message, duration: 10_000 });
+    // Somebody who looks at another window does not see the message on the page.
+    if (!document.hasFocus())
+      window.desktop?.notify({
+        title,
+        body: message.description,
+        to: `/projects/${project}/runs/${id}?${new URLSearchParams({ env }).toString()}`,
+      });
   };
   const before = useRef<OwnRun[]>(undefined);
   useEffect(() => {

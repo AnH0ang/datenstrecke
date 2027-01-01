@@ -18,6 +18,38 @@
   @apply in-pixels;
 }
 
+/*
+ * In the desktop app, the Studio draws the bar at the top of the window, and everything else stands below it. The bar
+ * moves the window, except where somebody clicks: at its buttons, and at whatever lies above it.
+ */
+:root {
+  --title-bar: 0px;
+  --window-buttons: 88px;
+}
+:root:has([data-slot="title-bar"]) {
+  --title-bar: 40px;
+}
+[data-slot="title-bar"] {
+  -webkit-app-region: drag;
+}
+[data-slot="title-bar"] button,
+[role="dialog"],
+[role="alertdialog"],
+[data-slot$="-overlay"],
+[data-radix-popper-content-wrapper],
+[data-sonner-toaster] {
+  -webkit-app-region: no-drag;
+}
+/* The app sets this when the window fills the screen, where the Mac hides its buttons. */
+:root[data-full-screen] {
+  --window-buttons: 12px;
+}
+@media print {
+  :root:root {
+    --title-bar: 0px;
+  }
+}
+
 /* Messages stand above a card of the guide in their corner, or they would cover its buttons. */
 :root:has([data-slot="guide-hint"][data-corner="true"]) [data-sonner-toaster] {
   --offset-bottom: 25rem !important;

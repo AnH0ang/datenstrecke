@@ -1,16 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  ChevronsUpDownIcon,
-  LogOutIcon,
-  MonitorIcon,
-  MoonIcon,
-  PaletteIcon,
-  ServerIcon,
-  SunIcon,
-  UserIcon,
-} from "lucide-react";
+import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, MoonIcon, PaletteIcon, SunIcon, UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useSession } from "@/entities/session";
@@ -99,11 +90,6 @@ export function UserMenu() {
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          {window.desktop && (
-            <DropdownMenuItem onSelect={() => window.desktop?.servers()}>
-              <ServerIcon /> <Trans>Switch server</Trans>
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem onSelect={() => signOut.mutate({})}>
             <LogOutIcon /> <Trans>Sign out</Trans>
           </DropdownMenuItem>

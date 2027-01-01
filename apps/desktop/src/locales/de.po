@@ -39,11 +39,11 @@ msgstr "Geben Sie die Adresse ein, unter der Sie datenstrecke im Browser öffnen
 msgid "Forget {host} and sign out"
 msgstr "{host} vergessen und abmelden"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Leave"
 msgstr "Verlassen"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Leave without saving?"
 msgstr "Ohne Speichern verlassen?"
 
@@ -63,7 +63,7 @@ msgstr "Öffnen"
 msgid "Open {host}"
 msgstr "{host} öffnen"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Sign in with your e-mail address and a password, or ask for an update of the server."
 msgstr "Melden Sie sich mit E-Mail-Adresse und Passwort an, oder bitten Sie um ein Update des Servers."
 
@@ -71,7 +71,7 @@ msgstr "Melden Sie sich mit E-Mail-Adresse und Passwort an, oder bitten Sie um e
 msgid "Start again in the app."
 msgstr "Beginnen Sie in der App noch einmal."
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Stay"
 msgstr "Bleiben"
 
@@ -87,7 +87,7 @@ msgstr "Dieser Computer vertraut dem Zertifikat von {host} nicht. Fragen Sie, we
 msgid "This is not an address. One looks like datenstrecke.example.com."
 msgstr "Das ist keine Adresse. Eine Adresse sieht so aus: datenstrecke.example.com."
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "This server is too old for signing in that way in the app"
 msgstr "Dieser Server ist zu alt für diese Anmeldung in der App"
 
@@ -95,7 +95,7 @@ msgstr "Dieser Server ist zu alt für diese Anmeldung in der App"
 msgid "You are not signed in"
 msgstr "Sie sind nicht angemeldet"
 
-#: src/main/windows.ts
+#: src/main/studio-window.ts
 msgid "Your changes are lost."
 msgstr "Ihre Änderungen gehen verloren."
 

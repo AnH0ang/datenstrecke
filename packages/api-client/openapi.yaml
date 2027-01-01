@@ -16238,6 +16238,10 @@ components:
             type: string
           description: What the person may do on the instance, and `project:create`
             if any organization lets them
+        title_bar:
+          type: boolean
+          description: Whether the Studio draws the bar at the top of a window, so
+            that the desktop app leaves it out
         password_sign_in:
           type: boolean
         password_reset:
@@ -16265,6 +16269,7 @@ components:
       - providers
       - sign_up
       - sign_up_projects
+      - title_bar
       - user
     SessionGetOutputPosthog:
       type: object

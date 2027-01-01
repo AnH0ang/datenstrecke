@@ -1033,6 +1033,10 @@ msgstr "{built, plural, one {# Schritt} other {# Schritte}} gebaut, {reused} wie
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, one {# Spalte} other {# Spalten}}"
 
+#: src/widgets/app-shell/model/desktop.ts
+msgid "{count, plural, one {# thing waits for you} other {# things wait for you}}"
+msgstr "{count, plural, one {# Sache wartet auf Sie} other {# Sachen warten auf Sie}}"
+
 #: src/widgets/assistant/ui/CheckDrafts.tsx
 msgid "{count, plural, one {Add # check} other {Add # checks}}"
 msgstr "{count, plural, one {# Prüfung hinzufügen} other {# Prüfungen hinzufügen}}"
@@ -3318,6 +3322,7 @@ msgid "Axis"
 msgstr "Achse"
 
 #: src/features/guide/ui/GuideHint.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Back"
 msgstr "Zurück"
 
@@ -6772,6 +6777,7 @@ msgid "Find what is stale"
 msgstr "Veraltetes finden"
 
 #: src/widgets/app-shell/ui/AppShell.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Find…"
 msgstr "Suchen…"
 
@@ -7080,6 +7086,10 @@ msgstr "Formate für die übrigen Werte:"
 #: src/widgets/node-form/ui/DateFormats.tsx
 msgid "Formats that fit the values:"
 msgstr "Formate, die zu den Werten passen:"
+
+#: src/widgets/app-shell/ui/TitleBar.tsx
+msgid "Forward"
+msgstr "Vorwärts"
 
 #: src/widgets/evaluation-report/ui/ThresholdPanel.tsx
 #: src/widgets/node-form/ui/ProfitField.tsx
@@ -7840,6 +7850,7 @@ msgid "In use: {0}"
 msgstr "In Verwendung: {0}"
 
 #: src/pages/inbox/ui/InboxPage.tsx
+#: src/widgets/app-shell/model/desktop.ts
 #: src/widgets/app-shell/ui/AppShell.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Inbox"
@@ -14581,7 +14592,7 @@ msgstr "vertauscht Zeilen und Spalten, was nicht verfolgt wird"
 msgid "Switch branch"
 msgstr "Branch wechseln"
 
-#: src/widgets/app-shell/ui/UserMenu.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Switch server"
 msgstr "Server wechseln"
 

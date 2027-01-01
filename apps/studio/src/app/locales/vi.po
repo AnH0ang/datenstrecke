@@ -1033,6 +1033,10 @@ msgstr "Đã dựng {built, plural, other {# bước}}, dùng lại {reused}"
 msgid "{columns, plural, one {# column} other {# columns}}"
 msgstr "{columns, plural, other {# cột}}"
 
+#: src/widgets/app-shell/model/desktop.ts
+msgid "{count, plural, one {# thing waits for you} other {# things wait for you}}"
+msgstr "{count, plural, other {# mục đang chờ bạn}}"
+
 #: src/widgets/assistant/ui/CheckDrafts.tsx
 msgid "{count, plural, one {Add # check} other {Add # checks}}"
 msgstr "{count, plural, other {Thêm # kiểm tra}}"
@@ -3318,6 +3322,7 @@ msgid "Axis"
 msgstr "Trục"
 
 #: src/features/guide/ui/GuideHint.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Back"
 msgstr "Quay lại"
 
@@ -6772,6 +6777,7 @@ msgid "Find what is stale"
 msgstr "Tìm những gì đã cũ"
 
 #: src/widgets/app-shell/ui/AppShell.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Find…"
 msgstr "Tìm…"
 
@@ -7080,6 +7086,10 @@ msgstr "Định dạng cho các giá trị còn lại:"
 #: src/widgets/node-form/ui/DateFormats.tsx
 msgid "Formats that fit the values:"
 msgstr "Định dạng khớp với các giá trị:"
+
+#: src/widgets/app-shell/ui/TitleBar.tsx
+msgid "Forward"
+msgstr "Tiến"
 
 #: src/widgets/evaluation-report/ui/ThresholdPanel.tsx
 #: src/widgets/node-form/ui/ProfitField.tsx
@@ -7840,6 +7850,7 @@ msgid "In use: {0}"
 msgstr "Đang dùng: {0}"
 
 #: src/pages/inbox/ui/InboxPage.tsx
+#: src/widgets/app-shell/model/desktop.ts
 #: src/widgets/app-shell/ui/AppShell.tsx
 #: src/widgets/app-shell/ui/navigation.ts
 msgid "Inbox"
@@ -14581,7 +14592,7 @@ msgstr "hoán đổi hàng và cột nên không theo dõi được"
 msgid "Switch branch"
 msgstr "Chuyển nhánh"
 
-#: src/widgets/app-shell/ui/UserMenu.tsx
+#: src/widgets/app-shell/ui/TitleBar.tsx
 msgid "Switch server"
 msgstr "Đổi máy chủ"
 
