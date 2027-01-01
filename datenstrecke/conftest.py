@@ -40,9 +40,12 @@ def django_db_modify_db_settings() -> Iterator[None]:
     """A Postgres in memory for each pytest worker, started by the first test that needs a database."""
     from django.conf import settings
     from testcontainers.community.postgres import PostgresContainer
+    from testcontainers.core.config import testcontainers_config
 
     from config.env import env
 
+    # Look ten times a second whether it is ready, and not once. It still has two minutes.
+    testcontainers_config.sleep_time, testcontainers_config.max_tries = 0.1, 1200
     container = PostgresContainer("postgres:18").with_command("-c fsync=off").with_tmpfs_mount("/var/lib/postgresql")
     with container as postgres:
         settings.DATABASES["default"].update(env.db_url_config(postgres.get_connection_url(driver=None)))
@@ -88,9 +91,12 @@ def providers(settings: Any) -> None:
 
 
 @pytest.fixture(scope="session")
-def environments(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def environments(tmp_path_factory: pytest.TempPathFactory, pytestconfig: pytest.Config) -> Path:
     """One folder for all tests of a worker, because the engine's subprocess keeps its compiled modules in it."""
-    return tmp_path_factory.mktemp("environments")
+    folder = tmp_path_factory.mktemp("environments")
+    # Matplotlib lists the fonts of the system once, which takes macOS 15 seconds. The list outlives the run.
+    (folder / "matplotlib").symlink_to(pytestconfig.cache.mkdir("matplotlib"))
+    return folder
 
 
 @pytest.fixture

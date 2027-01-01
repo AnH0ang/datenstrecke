@@ -194,6 +194,8 @@ testpaths = ["datenstrecke"]
 addopts = "-n 4 --dist loadgroup --ds config.django.test -m 'not servers' --cov --cov-report=html"
 markers = ["servers: starts databases and an Iceberg catalog in Docker, from images of several GB"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+# The projects of a full run are 36,000 folders. By default a later run has to delete them, which takes seconds.
+tmp_path_retention_policy = "failed"
 
 [tool.coverage.run]
 source = ["config", "datenstrecke"]
