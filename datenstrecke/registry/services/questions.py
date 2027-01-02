@@ -9,14 +9,14 @@ import polars as pl
 from django.core.files.uploadedfile import UploadedFile
 from django.utils.translation import gettext_noop as _
 
+from datenstrecke.connections.types.looks.csv_look import csv_look
 from datenstrecke.core.exceptions import ApplicationError
 from datenstrecke.flows.services.tasks import task_run
 from datenstrecke.integrations.store import store_open, upload_path
-from datenstrecke.learning.sheets import separator_of
 from datenstrecke.projects.models import Project
 from datenstrecke.registry.selectors.versions import model_version_get
 from datenstrecke.runs.models import Snapshot
-from datenstrecke.runs.selectors.exports import flat, xlsx_chunks
+from datenstrecke.runs.selectors.exports import csv_chunks, flat, xlsx_chunks
 from datenstrecke.runs.selectors.snapshots import pointers_get
 
 LARGEST = 20 * 1024 * 1024
@@ -114,7 +114,13 @@ def file_score(
         store.delete(into)
     rows = flat(pl.scan_parquet(io.BytesIO(content)))
     if ending == "csv":
-        content = rows.collect().write_csv(separator=separator_of(sent)).encode()
+        # The answer is written as the file was, so that the same program opens it.
+        sent_as = csv_look(sent).options
+        content = (
+            b"".join(csv_chunks(rows, decimal_comma=True))
+            if sent_as.get("decimal_comma")
+            else rows.collect().write_csv(separator=sent_as.get("separator", ",")).encode()
+        )
     elif ending == "xlsx":
         content = b"".join(xlsx_chunks(frame=rows, name=snapshot.node))
     return f"{name.stem}-scored.{ending}", content

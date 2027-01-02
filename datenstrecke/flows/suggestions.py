@@ -8,6 +8,7 @@ from polars.exceptions import PolarsError
 from pydantic import BaseModel
 
 from datenstrecke.checks.bounds import counted
+from datenstrecke.connections.types.amounts import amount_pattern
 from datenstrecke.core.expressions import literal, quoted
 from datenstrecke.snapshots.statistics import ColumnStats
 
@@ -16,6 +17,8 @@ MOST = 4
 PATTERNS = {
     "whole": r"^[+-]?\d{1,18}$",
     "number": r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$",
+    "amount": amount_pattern(".", ","),
+    "comma": r",\d+\s*$",
     "code": r"^0\d",
     "day": r"^\d{4}-\d{2}-\d{2}$",
     "moment": r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$",
@@ -83,6 +86,9 @@ def text_suggestions(known: pl.Series, stats: ColumnStats) -> Iterator[Suggestio
             op = replaced(name, f"TRY_CAST({column} AS {'BIGINT' if integers else 'DOUBLE'})")
             reason = f"No number in {rows - number:,} of {rows:,} values, which become null"
             yield Suggestion(title="Change to a number", reason=reason, op=op)
+    elif counts["comma"] and counts["amount"] == rows and not counts["spaced"]:
+        op = replaced(name, f"CAST(REPLACE(REPLACE({column}, '.', ''), ',', '.') AS DOUBLE)")
+        yield Suggestion(title="Change to a number", reason="Every value is a number such as 1.234,56", op=op)
     elif filled and counts["day"] == rows:
         op = replaced(name, f"CAST({column} AS DATE)")
         yield Suggestion(title="Change to a date", reason="Every value is a date", op=op)

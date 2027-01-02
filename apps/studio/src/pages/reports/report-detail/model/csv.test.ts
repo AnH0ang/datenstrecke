@@ -40,3 +40,14 @@ test("a chart is saved with a line for each point, in the order of its axis", ()
   const box = { ...chart, points: [{ ...point, x: "a", low: 0, q25: 1, y: 2, q75: 3, high: 4 }] };
   expect(csvOf({ table: null, chart: box })).toBe("place,low,q25,median,q75,high\r\na,0,1,2,3,4\r\n");
 });
+
+test("Excel gets semicolons, decimal commas and a mark for UTF-8", () => {
+  const table = {
+    columns: [{ name: "name; first" }, { name: "n" }],
+    rows: [
+      ["a, b", -2.5],
+      ["=1+1", 1000],
+    ],
+  } as unknown as NonNullable<Answer["table"]>;
+  expect(csvOf({ table, chart: null }, "excel")).toBe('\uFEFF"name; first";n\r\na, b;-2,5\r\n\'=1+1;1000\r\n');
+});

@@ -9,7 +9,7 @@ The format follows from the file extension. To choose it yourself, or for a form
 | Format | Extensions | Read | Write | Notes |
 | --- | --- | --- | --- | --- |
 | `parquet` | `.parquet`, `.pq` | Yes | Yes | |
-| `csv` | `.csv`, `.tsv` | Yes | Yes | A tab stands between the values of a `.tsv` file, and a comma in any other one, unless `separator` says otherwise. |
+| `csv` | `.csv`, `.tsv` | Yes | Yes | A tab stands between the values of a `.tsv` file, and a comma in any other one, unless `separator` says otherwise. Other [encodings and numbers](#options-for-csv) can be read as well. |
 | `ndjson` | `.ndjson`, `.jsonl` | Yes | Yes | One JSON document per line. |
 | `ipc` | `.arrow`, `.ipc`, `.feather` | Yes | Yes | The Arrow IPC format. |
 | `delta` | None | Yes | Yes | A Delta table. Set `format: delta`. Supports the modes `append` and `merge`. |
@@ -17,7 +17,7 @@ The format follows from the file extension. To choose it yourself, or for a form
 | `lance` | `.lance` | Yes | No | |
 | `lines` | `.txt`, `.log` | Yes | No | One row per line of text. |
 | `json` | `.json` | Yes | Yes | Read into memory as a whole. |
-| `excel` | `.xlsx`, `.xls` | Yes | Yes | Read into memory as a whole. |
+| `excel` | `.xlsx`, `.xls` | Yes | Yes | Read into memory as a whole. The table can be [anywhere on a sheet](#options-for-excel). |
 | `ods` | `.ods` | Yes | No | Read into memory as a whole. |
 | `avro` | `.avro` | Yes | Yes | Read into memory as a whole. |
 
@@ -90,9 +90,42 @@ datasets:
       try_parse_dates: true
 ```
 
-In the Studio, the two options that most files need have fields of their own: the **Delimiter** of a CSV file (`separator`), and the **Sheet** of an Excel or ODS file (`sheet_name`, or `worksheet` when it's written). Everything else is under **Other options**.
+In the Studio, the options that most files need have [fields of their own](../build/edit-flows.mdx#say-how-a-file-is-written). Everything else is under **Other options**.
 
-For the options of each format, see the [input and output reference of Polars](https://docs.pola.rs/api/python/stable/reference/io.html).
+For the options of each format, see the [input and output reference of Polars](https://docs.pola.rs/api/python/stable/reference/io.html). To read CSV and Excel files, datenstrecke adds the following.
+
+### Options for CSV
+
+```yaml
+datasets:
+  sales:
+    connection: project
+    path: sales.csv
+    options:
+      separator: ";"
+      encoding: cp1252
+      skip_lines: 3
+      decimal_comma: true
+      thousands: "."
+      try_parse_dates: true
+      schema_overrides: {postcode: String}
+```
+
+| Option | Description |
+| --- | --- |
+| `thousands` | The sign between the thousands: `.`, `,`, `'`, or a space. A text column becomes a column of numbers if its first rows hold only such numbers, in the same way as Polars tells the other types. With `decimal_comma`, `1.234,56` is a number, and without it, `1,234.56` is one. |
+| `encoding` | Besides `utf8` and `utf8-lossy`, every [encoding of Python](https://docs.python.org/3/library/codecs.html#standard-encodings), such as `cp1252` for Windows or `utf-16`. A file in another encoding than UTF-8 is read into memory as a whole. |
+| `schema_overrides` | The types of single columns, as names such as `String`. This also works for Excel. |
+
+The others in the example are options of Polars: `skip_lines` leaves out titles above the header, and `try_parse_dates` reads dates such as `2026-12-31` and `31.12.2026`.
+
+To write a CSV file that Excel opens well where people write `1,5`, set `separator: ";"`, `decimal_comma: true`, and `include_bom: true`.
+
+### Options for Excel
+
+| Option | Description |
+| --- | --- |
+| `range` | Where the table is, with its header. `A3` is the cell where the header starts, and the table goes on to the end of the sheet. `B4:H60` is all of it, and `B4:H` has a last column only. |
 
 Excel needs the packages `fastexcel` to read and `xlsxwriter` to write. New projects have both. In an older project, add them to the [Python environment](../concepts/projects.md#the-python-environment) of the project.
 

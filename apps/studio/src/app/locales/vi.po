@@ -1086,6 +1086,14 @@ msgstr "{dataset} không còn được chia sẻ với {projects}"
 msgid "{dataset} loses {column}"
 msgstr "{dataset} mất {column}"
 
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "{dataset} reads {name} now"
+msgstr "{dataset} giờ đọc {name}"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "{dataset} stays as it is."
+msgstr "{dataset} giữ nguyên như cũ."
+
 #. placeholder {0}: projects.join(", ")
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "{dataset} with {0}."
@@ -1224,7 +1232,11 @@ msgstr "{name} đã tắt nên mục này giữ nguyên"
 msgid "{name} is now {after}"
 msgstr "{name} giờ là {after}"
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "{name} is replaced"
+msgstr "Đã thay thế {name}"
+
+#: src/pages/flow-editor/model/use-file-drops.ts
 msgid "{name} is uploaded and added as a dataset"
 msgstr "Đã tải lên {name} và thêm làm tập dữ liệu"
 
@@ -1340,6 +1352,10 @@ msgstr "{testsPassed, plural, other {# kiểm thử luồng}} đã đạt"
 #: src/widgets/evaluation-report/ui/Confusion.tsx
 msgid "{text}. Click to see them"
 msgstr "{text}. Bấm để xem"
+
+#: src/widgets/node-form/model/file-look.ts
+msgid "{texts} as text"
+msgstr "{texts} dạng văn bản"
 
 #. placeholder {0}: figure(value)
 #. placeholder {1}: figure(max)
@@ -1537,6 +1553,10 @@ msgstr "<0>{0}</0>, do {1} bắt đầu <1/>"
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 msgid "<0>{dataset}</0> already has a column <1>{to}</1>."
 msgstr "<0>{dataset}</0> đã có cột <1>{to}</1>."
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "<0>{dataset}</0> reads the uploaded file <1>{before}</1>."
+msgstr "<0>{dataset}</0> đọc tệp đã tải lên <1>{before}</1>."
 
 #: src/pages/datasets/dataset-detail/ui/OlderSnapshot.tsx
 msgid "<0>{fingerprint}</0> was deleted, or it belongs to another environment. Old snapshots are only kept for a while."
@@ -1745,6 +1765,10 @@ msgstr "Lượt chạy hoặc kiểm tra thất bại cần đến được vớ
 #: src/widgets/node-form/ui/TrainFields.tsx
 msgid "A feature"
 msgstr "Một đặc trưng"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "A file with this name is uploaded already. Nothing on this branch reads it."
+msgstr "Đã có tệp cùng tên được tải lên. Không có gì trên nhánh này đọc nó."
 
 #: src/entities/flow/ui/NodeIcon.tsx
 msgid "A fitted model"
@@ -2276,6 +2300,10 @@ msgstr "Thêm một kết nối"
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Add a dataset"
 msgstr "Thêm tập dữ liệu"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Add a dataset of its own"
+msgstr "Thêm một tập dữ liệu riêng"
 
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
 msgid "Add a description"
@@ -3806,6 +3834,7 @@ msgstr "Có thể huấn luyện lại"
 #: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/datasets/query/ui/FlowAdd.tsx
 #: src/pages/files/ui/FilesPage.tsx
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 #: src/pages/flow-editor/ui/TableDialog.tsx
@@ -3832,6 +3861,7 @@ msgstr "Có thể huấn luyện lại"
 #: src/widgets/connection-form/ui/ConnectionForm.tsx
 #: src/widgets/dataset-labels/ui/LabelsForm.tsx
 #: src/widgets/member-table/ui/MemberTable.tsx
+#: src/widgets/node-form/ui/FileLookDialog.tsx
 #: src/widgets/report-add/ui/AddToReport.tsx
 msgid "Cancel"
 msgstr "Hủy"
@@ -4619,6 +4649,16 @@ msgstr "Các cột và kiểu khớp với một hợp đồng đã cố định
 msgid "Columns of {name}"
 msgstr "Các cột của {name}"
 
+#. placeholder {0}: gone.join(", ")
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Columns that are gone: {0}."
+msgstr "Các cột không còn: {0}."
+
+#. placeholder {0}: fresh.join(", ")
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Columns that are new: {0}."
+msgstr "Các cột mới: {0}."
+
 #: src/widgets/node-form/ui/ResampleForm.tsx
 msgid "Columns that are not here are left out"
 msgstr "Các cột không có ở đây sẽ bị bỏ ra"
@@ -4682,7 +4722,7 @@ msgstr "Đến từ"
 msgid "Comfortable"
 msgstr "Thoải mái"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Comma"
 msgstr "Dấu phẩy"
 
@@ -5054,6 +5094,12 @@ msgstr "Kiểm định chéo theo fold"
 msgid "Cross: every combination"
 msgstr "Cross: mọi tổ hợp"
 
+#: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
+#: src/pages/datasets/query/ui/ResultMenu.tsx
+#: src/pages/reports/report-detail/ui/NumbersButton.tsx
+msgid "CSV for Excel"
+msgstr "CSV cho Excel"
+
 #: src/widgets/evaluation-report/ui/Curves.tsx
 msgid "Cumulative gain"
 msgstr "Độ lợi tích lũy"
@@ -5413,7 +5459,7 @@ msgstr "Đã xóa {0}"
 msgid "Deletes the repository, every snapshot and model, the runs and the uploaded files. This cannot be undone."
 msgstr "Xóa kho mã, mọi bản chụp và mô hình, các lượt chạy và các tệp đã tải lên. Không thể hoàn tác."
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Delimiter"
 msgstr "Dấu phân cách"
 
@@ -5774,7 +5820,7 @@ msgstr "Bỏ"
 msgid "Drop a CSV, Excel or Parquet file here, with up to 20 MB and 100,000 rows. It needs the columns <0>{0}</0>."
 msgstr "Thả tệp CSV, Excel hoặc Parquet vào đây, tối đa 20 MB và 100.000 hàng. Tệp cần có các cột <0>{0}</0>."
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/model/use-file-drops.ts
 msgid "Drop a data file, such as Parquet, CSV or Excel"
 msgstr "Thả một tệp dữ liệu, chẳng hạn Parquet, CSV hoặc Excel"
 
@@ -5785,6 +5831,14 @@ msgstr "Thả tệp Parquet, CSV hoặc Excel vào đây, hoặc đọc từ m�
 #: src/widgets/node-form/model/ops.ts
 msgid "Drop columns"
 msgstr "Bỏ cột"
+
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Drop it here as the new file of {over}"
+msgstr "Thả vào đây làm tệp mới của {over}"
+
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Drop it here to add a dataset"
+msgstr "Thả vào đây để thêm một tập dữ liệu"
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Drop rows with nulls"
@@ -6067,6 +6121,10 @@ msgstr "Bật bước"
 msgid "Enabled"
 msgstr "Đã bật"
 
+#: src/widgets/node-form/model/file-options.ts
+msgid "Encoding"
+msgstr "Bảng mã"
+
 #: src/widgets/node-form/model/condition.ts
 msgid "ends with"
 msgstr "kết thúc bằng"
@@ -6181,6 +6239,10 @@ msgstr "Mỗi {0}"
 #: src/pages/project-settings/ui/BranchesSettings.tsx
 msgid "Every branch has its own environment. It shares each snapshot that has the same fingerprint, so a branch costs only what it changes."
 msgstr "Mỗi nhánh có môi trường riêng. Nhánh dùng chung mọi bản chụp có cùng dấu vân tay, nên chỉ tốn dung lượng cho những gì nó thay đổi."
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Every branch reads the new rows, and prod with its next build. The old file is gone."
+msgstr "Mọi nhánh đều đọc các dòng mới, và prod ở lần dựng kế tiếp. Tệp cũ sẽ mất."
 
 #: src/pages/run-list/ui/RunListPage.tsx
 msgid "Every build in <0>{env}</0>, newest first."
@@ -6985,6 +7047,7 @@ msgstr "Cho dịch vụ trả các hàng thành từng phần"
 
 #: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
 #: src/pages/datasets/query/ui/ResultMenu.tsx
+#: src/pages/reports/report-detail/ui/NumbersButton.tsx
 msgid "For any program"
 msgstr "Cho mọi chương trình"
 
@@ -7169,6 +7232,11 @@ msgstr "Từ 0 đến 1"
 #: src/pages/datasets/dataset-detail/ui/Correlations.tsx
 msgid "From all {0} rows."
 msgstr "Từ tất cả {0} hàng."
+
+#. placeholder {0}: options.range
+#: src/widgets/node-form/model/file-look.ts
+msgid "from cell {0}"
+msgstr "từ ô {0}"
 
 #: src/widgets/node-form/ui/SamplePicker.tsx
 msgid "From everywhere, and the same ones each time"
@@ -7460,6 +7528,15 @@ msgstr "Băm"
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "Have an account? <0>Sign in</0>"
 msgstr "Đã có tài khoản? <0>Đăng nhập</0>"
+
+#: src/widgets/node-form/model/file-options.ts
+msgid "Header in line"
+msgstr "Tiêu đề ở dòng"
+
+#. placeholder {0}: look.header
+#: src/widgets/node-form/model/file-look.ts
+msgid "header in line {0}"
+msgstr "tiêu đề ở dòng {0}"
 
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
 msgid "Headers"
@@ -7777,6 +7854,11 @@ msgstr "Trong"
 #: src/pages/flow-editor/ui/FindBar.tsx
 msgid "in {0}"
 msgstr "trong {0}"
+
+#. placeholder {0}: look.unsure.join(", ")
+#: src/widgets/node-form/model/file-look.ts
+msgid "In {0}, 1.234 counts as a bit more than 1. If it is a thousand, change Numbers."
+msgstr "Trong {0}, 1.234 được hiểu là hơn 1 một chút. Nếu đó là hơn một nghìn, hãy đổi mục “Số”."
 
 #. placeholder {0}: due.dataset
 #. placeholder {1}: due.from
@@ -8174,6 +8256,10 @@ msgstr "Tổ chức không được còn dự án nào. Lượng đã dùng vẫ
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "It names the column on this branch as well"
 msgstr "Trên nhánh này nó cũng nêu tên cột"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "It needs no settings"
+msgstr "Không cần thiết lập gì"
 
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "It no longer uses the column on this branch"
@@ -8942,6 +9028,7 @@ msgid "Limits of {0}"
 msgstr "Giới hạn của {0}"
 
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
+#: src/widgets/node-form/ui/FileLookDialog.tsx
 msgid "Line"
 msgstr "Đường"
 
@@ -8949,6 +9036,10 @@ msgstr "Đường"
 #: src/widgets/code-editor/ui/SourceEditor.tsx
 msgid "Line {0}:"
 msgstr "Dòng {0}:"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "Line {number} names the columns"
+msgstr "Dòng {number} chứa tên các cột"
 
 #: src/pages/datasets/dataset-detail/ui/ColumnSheet.tsx
 #: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
@@ -9051,9 +9142,17 @@ msgstr "Xem các hàng, vẽ biểu đồ, so sánh các cột, hoặc lần the
 msgid "Look closer"
 msgstr "Xem kỹ hơn"
 
+#: src/widgets/node-form/model/file-options.ts
+msgid "Look for dates"
+msgstr "Nhận ra ngày tháng"
+
 #: src/features/guide/model/chapters.ts
 msgid "Look into the data"
 msgstr "Xem dữ liệu"
+
+#: src/widgets/node-form/ui/FileFields.tsx
+msgid "Look into the file"
+msgstr "Xem trong tệp"
 
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "looked"
@@ -10979,6 +11078,7 @@ msgstr "Số thứ tự của hàng"
 msgid "Number of values"
 msgstr "Số giá trị"
 
+#: src/widgets/node-form/model/file-options.ts
 #: src/widgets/node-form/model/ops.ts
 msgid "Numbers"
 msgstr "Số"
@@ -11848,7 +11948,7 @@ msgstr "Hồng"
 msgid "pinned by a contract"
 msgstr "được cố định bằng hợp đồng"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Pipe"
 msgstr "Dấu gạch đứng"
 
@@ -12289,6 +12389,7 @@ msgstr "Mẫu ngẫu nhiên"
 #: src/pages/datasets/dataset-detail/ui/SchemaCard.tsx
 #: src/pages/model-detail/ui/ComingSteps.tsx
 #: src/widgets/evaluation-report/ui/ForecastChart.tsx
+#: src/widgets/node-form/model/file-options.ts
 #: src/widgets/node-form/ui/TrainFields.tsx
 msgid "Range"
 msgstr "Phạm vi"
@@ -12343,6 +12444,14 @@ msgstr "Đọc lại"
 #: src/widgets/node-form/ui/FeaturesTable.tsx
 msgid "Read as"
 msgstr "Đọc dưới dạng"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "Read as: {words}"
+msgstr "Đọc theo: {words}"
+
+#: src/widgets/node-form/model/file-look.ts
+msgid "Read as: {words}."
+msgstr "Đọc theo: {words}."
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Read dates from text, with the format found for you"
@@ -12401,6 +12510,10 @@ msgstr "Đã đọc nhật ký của {node}"
 msgid "Read the log of a step"
 msgstr "Đã đọc nhật ký của một bước"
 
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Read the new file on this branch"
+msgstr "Đọc tệp mới trên nhánh này"
+
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Read the numbers again"
 msgstr "Đọc lại các con số"
@@ -12427,6 +12540,11 @@ msgstr "Đọc được ở cuối"
 msgid "Readable at the start"
 msgstr "Đọc được ở đầu"
 
+#. placeholder {0}: file.name
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Reading {0}…"
+msgstr "Đang đọc {0}…"
+
 #: src/pages/reports/report-detail/ui/FilterEditor.tsx
 #: src/pages/reports/report-detail/ui/ItemDialog.tsx
 msgid "Reading the columns…"
@@ -12448,6 +12566,10 @@ msgstr "Đọc"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "reads {0}"
 msgstr "đọc {0}"
+
+#: src/widgets/node-form/model/file-options.ts
+msgid "Reads texts such as 31.12.2026 as dates"
+msgstr "Đọc văn bản như 31.12.2026 thành ngày"
 
 #: src/pages/project-list/ui/NewProject.tsx
 msgid "Ready to build, with demo data"
@@ -12732,6 +12854,10 @@ msgstr "Thay thế"
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 msgid "Replace {0, plural, one {# place} other {# places}}"
 msgstr "Thay thế {0, plural, other {# chỗ}}"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Replace {before}"
+msgstr "Thay thế {before}"
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Replace a text or a pattern"
@@ -13585,7 +13711,7 @@ msgstr "Vùng chọn"
 msgid "Semi: rows from here that have a match"
 msgstr "Semi: các hàng bên này có hàng khớp"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Semicolon"
 msgstr "Dấu chấm phẩy"
 
@@ -13805,7 +13931,8 @@ msgstr "Tỷ lệ trong tổng"
 msgid "Sharing"
 msgstr "Chia sẻ"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
+#: src/widgets/node-form/ui/FileLookDialog.tsx
 msgid "Sheet"
 msgstr "Trang tính"
 
@@ -14621,7 +14748,7 @@ msgstr "Lỗi cú pháp ở dòng {0}. Đây là trạng thái hợp lệ gần 
 msgid "System"
 msgstr "Hệ thống"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Tab"
 msgstr "Tab"
 
@@ -15198,6 +15325,10 @@ msgstr "Các đặc trưng của {0}"
 msgid "the field {name}"
 msgstr "trường {name}"
 
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "The file gets another name."
+msgstr "Tệp sẽ có tên khác."
+
 #: src/pages/project-overview/ui/ReadmeCard.tsx
 msgid "The file README.md of the project shows up here. Say in it what the project is for, and where to start."
 msgstr "Tệp README.md của dự án hiện ở đây. Hãy nêu trong đó dự án dùng để làm gì và nên bắt đầu từ đâu."
@@ -15235,6 +15366,14 @@ msgstr "Lượt dựng đầu tiên huấn luyện phiên bản 1 và đăng ký
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "The first item"
 msgstr "Phần tử đầu tiên"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "The first lines as they stand in the file. Click the one with the names of the columns."
+msgstr "Những dòng đầu như trong tệp. Hãy nhấp vào dòng chứa tên các cột."
+
+#: src/widgets/node-form/ui/FileFields.tsx
+msgid "The first one"
+msgstr "Trang đầu tiên"
 
 #: src/pages/project-settings/model/rules.ts
 msgid "The first one after a failure"
@@ -15449,7 +15588,7 @@ msgstr "giá trị thường gặp nhất"
 msgid "The most similar one"
 msgstr "Văn bản giống nhất"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "The name of the sheet. Empty is the first one"
 msgstr "Tên của trang tính. Để trống là trang đầu tiên"
 
@@ -15512,6 +15651,10 @@ msgstr "Số này"
 #: src/widgets/node-form/model/checks.ts
 msgid "The number of rows is within bounds"
 msgstr "Số hàng nằm trong giới hạn"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "The old file stays, and prod goes on with it until you publish."
+msgstr "Tệp cũ vẫn còn, và prod tiếp tục dùng nó cho đến khi bạn xuất bản."
 
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "the old type"
@@ -15918,6 +16061,10 @@ msgstr "Chưa có dự án nào."
 msgid "There is nothing at this address"
 msgstr "Không có gì ở địa chỉ này"
 
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "There is nothing in it."
+msgstr "Không có gì trong đó."
+
 #. placeholder {0}: all.data.columns.length
 #: src/pages/datasets/dataset-detail/ui/Correlations.tsx
 msgid "These are the first {0} columns. A target is compared with every one."
@@ -16105,6 +16252,12 @@ msgstr "Đây chính là tên hiện tại"
 #: src/widgets/node-form/ui/RequestAnswer.tsx
 msgid "This is the only page"
 msgstr "Đây là trang duy nhất"
+
+#. placeholder {0}: first ?? ""
+#. placeholder {1}: others.join(", ")
+#: src/widgets/node-form/model/file-look.ts
+msgid "This is the sheet {0}. There are also: {1}."
+msgstr "Đây là trang tính {0}. Còn có: {1}."
 
 #: src/pages/sign-in/ui/InvitationPage.tsx
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
@@ -16951,6 +17104,14 @@ msgstr "Dùng thay thế"
 msgid "Use the boxes in the list of versions. Up to {MOST_LINES} fit beside each other."
 msgstr "Dùng các ô trong danh sách phiên bản. Có thể đặt tối đa {MOST_LINES} phiên bản cạnh nhau."
 
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Use the file"
+msgstr "Dùng tệp"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "Use these settings"
+msgstr "Dùng các thiết lập này"
+
 #: src/widgets/node-form/ui/SamplePicker.tsx
 msgid "Use this sample"
 msgstr "Dùng mẫu này"
@@ -17457,6 +17618,11 @@ msgstr "Nếu như nó khác đi?"
 msgid "What if…"
 msgstr "Nếu như…"
 
+#. placeholder {0}: file.name
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "What is {0} for?"
+msgstr "{0} dùng để làm gì?"
+
 #: src/widgets/node-form/ui/WindowForm.tsx
 msgid "What is earlier and later. Empty takes the rows as they are"
 msgstr "Điều gì quyết định trước và sau. Để trống thì lấy các hàng theo thứ tự sẵn có"
@@ -17556,10 +17722,6 @@ msgstr "Người khác nên biết điều gì?"
 msgid "What stands behind the ? in the address, such as {0}"
 msgstr "Phần đứng sau dấu ? trong địa chỉ, chẳng hạn {0}"
 
-#: src/widgets/node-form/model/place.ts
-msgid "What stands between two values"
-msgstr "Ký tự nằm giữa hai giá trị"
-
 #: src/pages/project-settings/ui/ReviewSettings.tsx
 msgid "What stands here counts for every branch"
 msgstr "Những gì ở đây có hiệu lực cho mọi nhánh"
@@ -17642,6 +17804,10 @@ msgstr "Những gì cần thêm"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "What to compare"
 msgstr "So sánh những gì"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "What to do with the file"
+msgstr "Làm gì với tệp"
 
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "What to do with them"
@@ -17765,6 +17931,10 @@ msgstr "Mô hình sai ở đâu"
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "Where the rows are"
 msgstr "Các hàng nằm ở đâu"
+
+#: src/widgets/node-form/model/file-options.ts
+msgid "Where the table is, with its header: A3 and all below it, or B4:H60. Empty is the whole sheet"
+msgstr "Vị trí của bảng, kể cả tiêu đề: A3 và mọi thứ bên dưới, hoặc B4:H60. Để trống là cả trang tính"
 
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "Whether an item is there"
@@ -18075,6 +18245,12 @@ msgstr "Ghi"
 #: src/entities/run/model/run.ts
 msgid "writes {0}"
 msgstr "ghi {0}"
+
+#: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
+#: src/pages/datasets/query/ui/ResultMenu.tsx
+#: src/pages/reports/report-detail/ui/NumbersButton.tsx
+msgid "Writes 1234,56"
+msgstr "Ghi 1234,56"
 
 #: src/entities/run/model/run.ts
 msgid "writes nothing"

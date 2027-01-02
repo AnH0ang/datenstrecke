@@ -47,20 +47,15 @@ import { Textarea } from "@datenstrecke/ui/components/textarea";
 
 import { isNumber, isTime, useColumnsOf } from "../model/context";
 import { type FieldProps, TRAINING, UNLABELED, useSteps } from "../model/field";
-import {
-  formatOption,
-  incrementalSet,
-  isSeveral,
-  type PlaceKind,
-  placeKind,
-  placeKindOf,
-  placeMove,
-} from "../model/place";
+import { fileOptions, optionsSplit } from "../model/file-options";
+import { incrementalSet, isSeveral, type PlaceKind, placeKind, placeKindOf, placeMove } from "../model/place";
 import { nodeSchema, optionsOf, resolved, useFlowSchema } from "../model/schema";
+import { useFileLook } from "../model/use-file-look";
 import { useVariables } from "../model/variables";
 import { labelled, UNSET, VALUES } from "../model/words";
 import { FairnessField } from "./FairnessField";
 import { FieldRow } from "./FieldRow";
+import { FileFields } from "./FileFields";
 import { LabelFields } from "./LabelFields";
 import { ForeignField, SharedField } from "./SharingFields";
 import { SingleForm } from "./SingleForm";
@@ -149,6 +144,17 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
   const [open, setOpen] = useState(false);
   const [prefix, setPrefix] = useState("");
   const connection = textOf(node.value.connection);
+  const look = useFileLook();
+  const edit = useFlowDocument((state) => state.edit);
+  /** Nobody has said yet how the file is to be read, so a look at it does. */
+  const choose = async (path: string) => {
+    set(path);
+    setOpen(false);
+    if (node.writer || node.value.options !== undefined) return;
+    const found = await look(connection, path);
+    if (found && Object.keys(found.options).length)
+      edit((files) => nodeSet(files, node.name, ["options"], found.options), `${node.name}.path`);
+  };
   const { data, error, isFetching } = useQuery({
     ...connectionBrowseOptions({ path: { project, name: connection }, query: { ...query, prefix } }),
     enabled: open && connection !== "",
@@ -197,8 +203,7 @@ function PathField({ node, value, set, disabled, invalid, id }: FieldProps) {
               className="w-full justify-start font-mono text-[0.8125rem] font-normal"
               onClick={() => {
                 if (entry.kind === "directory") return setPrefix(entry.path);
-                set(entry.path);
-                return setOpen(false);
+                return void choose(entry.path);
               }}
             >
               {entry.kind === "directory" ? <FolderIcon /> : <Table2Icon />}
@@ -958,8 +963,9 @@ function DatasetForm({ node, errors, disabled }: Props) {
     (item) =>
       item !== kind && placeKindOf(typeOf(textOf(node.value.connection))) !== kind && !(written && item === "request"),
   );
-  const format = kind === "table" ? undefined : formatOption(node.value, written);
   const options = (node.value.options ?? {}) as Value;
+  const fields = kind === "table" ? [] : fileOptions(node.value, written);
+  const { own: fielded, others: unfielded } = optionsSplit(options, fields);
   const optionSet = (next: Value) => set("options")(Object.keys(next).length ? next : undefined);
   const control = (name: string, label = labelOf(name), required = false) => {
     const inner = resolved(schema[name] ?? {}, definitions);
@@ -1059,32 +1065,7 @@ function DatasetForm({ node, errors, disabled }: Props) {
               </Button>
             ))}
           {kind !== "table" && control("format")}
-          {format && (
-            <FieldRow id={`${node.name}-${format.name}`} label={format.label} hint={format.hint}>
-              {format.choices ? (
-                <Choice
-                  id={`${node.name}-${format.name}`}
-                  value={textOf(options[format.name], format.choices.unset)}
-                  options={format.choices.options}
-                  onChange={(next) => {
-                    const { [format.name]: _, ...rest } = options;
-                    optionSet(next === format.choices?.unset ? rest : { ...options, [format.name]: next });
-                  }}
-                  disabled={disabled}
-                />
-              ) : (
-                <TextInput
-                  id={`${node.name}-${format.name}`}
-                  value={textOf(options[format.name])}
-                  onCommit={(next) => {
-                    const { [format.name]: _, ...rest } = options;
-                    optionSet(next === "" ? rest : { ...options, [format.name]: next });
-                  }}
-                  disabled={disabled}
-                />
-              )}
-            </FieldRow>
-          )}
+          <FileFields node={node} fields={fields} options={options} onChange={optionSet} disabled={disabled} />
           {kind === "path" &&
             !written &&
             (isSeveral(textOf(node.value.path)) || node.value.file_column !== undefined) &&
@@ -1119,13 +1100,8 @@ function DatasetForm({ node, errors, disabled }: Props) {
               node={node}
               name="options"
               schema={schema.options ?? {}}
-              value={Object.fromEntries(Object.entries(options).filter(([name]) => name !== format?.name))}
-              set={(next) =>
-                optionSet({
-                  ...(format && format.name in options ? { [format.name]: options[format.name] } : {}),
-                  ...(next as Value | undefined),
-                })
-              }
+              value={unfielded}
+              set={(next) => optionSet({ ...fielded, ...(next as Value | undefined) })}
               columns={columns}
               disabled={disabled}
               invalid={false}

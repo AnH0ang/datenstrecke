@@ -120,6 +120,10 @@ class NodeExportApi(BaseApi):
         snapshot = serializers.CharField(
             allow_blank=True, default="", help_text="The fingerprint of an older snapshot. Empty is the current one"
         )
+        decimal_comma = serializers.BooleanField(
+            default=False,
+            help_text="Of CSV: 1,5 in the place of 1.5, and semicolons, as Excel reads it in German and most of Europe",
+        )
 
     def get(self, request: Request, project: str, node: str) -> StreamingHttpResponse:
         filters_serializer = self.FilterSerializer(data=request.query_params)
@@ -127,7 +131,12 @@ class NodeExportApi(BaseApi):
 
         ending, fingerprint = (filters_serializer.validated_data[name] for name in ("file", "snapshot"))
         chunks = snapshot_export(
-            project=project_get(slug=project), environment=self.env, node=node, ending=ending, fingerprint=fingerprint
+            project=project_get(slug=project),
+            environment=self.env,
+            node=node,
+            ending=ending,
+            fingerprint=fingerprint,
+            decimal_comma=filters_serializer.validated_data["decimal_comma"],
         )
         response = StreamingHttpResponse(chunks, content_type=EXPORTS[ending])
         name = f"{node}-{fingerprint}" if fingerprint else node

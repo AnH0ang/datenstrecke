@@ -19,6 +19,7 @@ import polars as pl
 from pydantic import BaseModel
 
 from datenstrecke.connections.types import BaseConnection
+from datenstrecke.connections.types.looks import file_look
 from datenstrecke.connections.types.missing import MissingConnection
 from datenstrecke.connections.types.shared import SHARED, SharedDatasets
 from datenstrecke.core.exceptions import DefinitionError, StepError
@@ -99,6 +100,8 @@ class Runtime:
                 return self.run_ask()
             case "browse":
                 return self.run_browse()
+            case "look":
+                return self.run_look()
             case "test":
                 return self.run_test()
             case "watch":
@@ -173,6 +176,11 @@ class Runtime:
     def run_browse(self) -> dict[str, Any]:
         connection = self.connections[self.payload.connection]
         return {"entries": [entry.model_dump(mode="json") for entry in connection.browse(self.payload.prefix)]}
+
+    def run_look(self) -> dict[str, Any]:
+        assert self.payload.place
+        place = self.payload.place.filled(self.workspace.context)
+        return file_look(self.connections[self.payload.connection], place).model_dump(mode="json")
 
     def run_ask(self) -> dict[str, Any]:
         return BaseQuestion.parse(self.payload.question).answer(self.workspace)

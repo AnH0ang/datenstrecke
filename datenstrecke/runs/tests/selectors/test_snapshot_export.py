@@ -1,4 +1,5 @@
 import io
+import re
 import zipfile
 from datetime import date, datetime
 
@@ -33,6 +34,9 @@ def test_a_snapshot_is_downloaded_in_each_format(shop, owner, inline, client_of,
     response, content = download(file="csv")
     assert set(pl.read_csv(content).iter_rows()) == rows
     assert response["Content-Disposition"] == 'attachment; filename="totals.csv"'
+    response, content = download(file="csv", decimal_comma="true")
+    assert content.decode("utf-8-sig").splitlines()[0] == "kind;amount"
+    assert b"4,0" in content
     response, content = download(file="xlsx")
     assert "xl/worksheets/sheet1.xml" in zipfile.ZipFile(io.BytesIO(content)).namelist()
     assert client.get(address, {"env": "work", "file": "pdf"}).status_code == 400
@@ -73,6 +77,24 @@ def test_a_csv_file_holds_nested_values_as_json():
     assert content[1] == '=1+1,"[""x"",""y""]","{""n"":1}",aGk=,2026-01-02,2026-01-02T03:04:05.000000,0.5'
     assert len(content) == 4
     assert b"".join(csv_chunks(ROWS.select("text").clear())) == b"text\n"
+
+
+def test_a_csv_file_for_excel_is_written_as_excel_reads_it():
+    content = b"".join(csv_chunks(flat(ROWS), decimal_comma=True))
+    # Excel takes a file without this mark for one in the encoding of Windows.
+    assert content.startswith(b"\xef\xbb\xbftext;tags")
+    line = content.decode("utf-8-sig").splitlines()[1]
+    assert line.endswith(";2026-01-02;2026-01-02 03:04:05;0,5")
+    assert content.count(b"\xef\xbb\xbf") == 1
+
+
+def test_an_excel_file_has_wide_columns_and_a_filter():
+    rows = pl.LazyFrame({"id": [1, 2], "a long name": ["x", "y"], "note": ["short", "w" * 200]})
+    book = zipfile.ZipFile(io.BytesIO(b"".join(xlsx_chunks(frame=rows, name="rows"))))
+    sheet = book.read("xl/worksheets/sheet1.xml").decode()
+    assert '<autoFilter ref="A1:C3"/>' in sheet
+    widths = [float(width) for width in re.findall(r'<col [^>]*width="([\d.]+)"', sheet)]
+    assert [round(width) for width in widths] == [6, 15, 61]
 
 
 def test_an_excel_file_keeps_text_as_text():

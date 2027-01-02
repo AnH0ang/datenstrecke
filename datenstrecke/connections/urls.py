@@ -8,6 +8,7 @@ from datenstrecke.connections.apis.connections import (
     ConnectionSetApi,
     ConnectionTestApi,
 )
+from datenstrecke.connections.apis.looks import FileLookApi
 from datenstrecke.connections.apis.shared_connections import (
     LentConnectionListApi,
     SharedConnectionDeleteApi,
@@ -30,6 +31,7 @@ urlpatterns = [
         ConnectionBrowseApi.as_view(),
         name="connection-browse",
     ),
+    path("projects/<slug:project>/connections/<slug:name>/look", FileLookApi.as_view(), name="file-look"),
     path(
         "projects/<slug:project>/shared-connections",
         LentConnectionListApi.as_view(),

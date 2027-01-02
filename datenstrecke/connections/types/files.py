@@ -3,13 +3,14 @@
 from abc import abstractmethod
 from collections.abc import Mapping
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, cast
 
 import fsspec
 import polars as pl
 
 from datenstrecke.connections.types.base import BaseConnection, Entry
-from datenstrecke.connections.types.formats import Format, Options, Storage, files_at, format_of
+from datenstrecke.connections.types.file_format import Format, Options, Storage, files_at
+from datenstrecke.connections.types.formats import format_of
 from datenstrecke.connections.types.inside import leaves
 from datenstrecke.connections.types.place import Place
 from datenstrecke.core.exceptions import DefinitionError
@@ -107,6 +108,10 @@ class BaseFileConnection(BaseConnection):
     def relative(self, name: str) -> str:
         """A path in the connection, from the name that the file system has for it."""
         return name.rstrip("/").removeprefix(self.filesystem()[1].rstrip("/")).lstrip("/")
+
+    def start(self, path: str, size: int | None) -> bytes:
+        """The first bytes of a file, or all of them."""
+        return cast(bytes, self.filesystem()[0].cat_file(self.locate(path), end=size))
 
     def exists(self, place: Place) -> bool:
         return bool(self.listing(place.path or ""))

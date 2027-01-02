@@ -9,7 +9,8 @@ from polars.exceptions import PolarsError
 from polars.testing import assert_frame_equal
 from pydantic import BaseModel, Field, ValidationError
 
-from datenstrecke.connections.types.formats import Storage, format_of
+from datenstrecke.connections.types.file_format import Storage
+from datenstrecke.connections.types.formats import format_of
 from datenstrecke.core.documents import DocumentError, document_load, plain
 from datenstrecke.core.exceptions import DefinitionError, StepError
 from datenstrecke.core.family import BaseSpec

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { formatOption, incrementalSet, isSeveral, paramParse, placeKind, placeKindOf, placeMove } from "./place";
+import { formatName, incrementalSet, isSeveral, paramParse, placeKind, placeKindOf, placeMove } from "./place";
 
 const FILE = "flows/main.yaml";
 const flow = (body: string) => ({ [FILE]: `datasets:\n  orders:\n    connection: api\n${body}` });
@@ -49,15 +49,18 @@ test("a pattern and a folder lead to several files", () => {
   expect(["a/*.csv", "events", "a.csv", "x.parquet", ""].map(isSeveral)).toEqual([true, true, false, false, false]);
 });
 
-test("each format has the option that most files need", () => {
-  expect(formatOption({ path: "a.CSV" }, false)?.name).toBe("separator");
-  const other = formatOption({ path: "a", format: "csv", options: { separator: "~" } }, false)?.choices;
-  expect([other?.unset, other?.options.at(-1)?.value]).toEqual([",", "~"]);
-  expect(formatOption({ path: "days/*.tsv", format: "csv" }, false)?.choices?.unset).toBe("\t");
-  expect(formatOption({ path: "a.xlsx" }, false)?.name).toBe("sheet_name");
-  expect(formatOption({ path: "a.xlsx" }, true)?.name).toBe("worksheet");
-  expect(formatOption({ request: { path: "export.csv?year=2026" } }, false)?.name).toBe("separator");
-  expect(formatOption({ path: "a.parquet" }, false)).toBeUndefined();
+test("a format comes from the setting or from the name of the file", () => {
+  expect(formatName({ path: "a.CSV" })).toBe("csv");
+  expect(formatName({ path: "a", format: "csv" })).toBe("csv");
+  expect(formatName({ path: "days/*.tsv", format: "csv" })).toBe("tsv");
+  expect(["a.xlsx", "a.xls", "a.ods", "a.parquet", "events"].map((path) => formatName({ path }))).toEqual([
+    "excel",
+    "excel",
+    "ods",
+    "parquet",
+    "",
+  ]);
+  expect(formatName({ request: { path: "export.csv?year=2026" } })).toBe("csv");
 });
 
 test("a parameter is a number only when nothing gets lost", () => {

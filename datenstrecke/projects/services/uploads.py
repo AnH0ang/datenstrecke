@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from pathlib import Path
 
 from django.core.files.uploadedfile import UploadedFile
@@ -11,8 +12,10 @@ from datenstrecke.projects.models import Project
 
 def upload_create(*, project: Project, file: UploadedFile) -> str:
     """Store an uploaded data file for the built-in `project` connection."""
-    name = Path(file.name or "").name
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._ -]{0,199}", name):
+    # A Mac takes ä apart into a letter and its dots, and nobody could type such a name again.
+    name = unicodedata.normalize("NFC", Path(file.name or "").name)
+    # Letters of every language, and no sign that makes a pattern or a variable of a path.
+    if not re.fullmatch(r"\w[\w .,()+&@'-]{0,199}", name):
         raise ApplicationError(_("{name!r} is not a valid file name"), code="invalid_path", values={"name": name})
     limit_storage_check(organization=project.organization, more=file.size or 0)
     folder = project.data_folder / "uploads"

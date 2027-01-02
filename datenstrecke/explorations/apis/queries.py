@@ -50,6 +50,10 @@ class QueryExportApi(BaseApi):
     class InputSerializer(serializers.Serializer):
         query = serializers.CharField(help_text="One SELECT. A dataset is a table with its name")
         file = serializers.ChoiceField(choices=list(EXPORTS), default="parquet", help_text="The type of the file")
+        decimal_comma = serializers.BooleanField(
+            default=False,
+            help_text="Of CSV: 1,5 in the place of 1.5, and semicolons, as Excel reads it in German and most of Europe",
+        )
 
     def post(self, request: Request, project: str) -> StreamingHttpResponse:
         serializer = self.InputSerializer(data=request.data)
@@ -61,6 +65,7 @@ class QueryExportApi(BaseApi):
             environment=self.env,
             query=serializer.validated_data["query"],
             ending=ending,
+            decimal_comma=serializer.validated_data["decimal_comma"],
         )
         # For the audit log, which names what somebody has seen.
         self.kwargs["datasets"] = ", ".join(answer["datasets"])

@@ -21,17 +21,18 @@ import { Spinner } from "@datenstrecke/ui/components/spinner";
 /** What a sheet of Excel holds below its header. */
 const SHEET = 1_048_575;
 const FILES = [
-  { file: "csv", title: "CSV", hint: t`For any program` },
-  { file: "xlsx", title: "Excel", hint: t`One sheet` },
-  { file: "parquet", title: "Parquet", hint: t`Keeps every type` },
+  { file: "csv", title: "CSV", hint: t`For any program`, comma: false },
+  { file: "csv", title: t`CSV for Excel`, hint: t`Writes 1234,56`, comma: true },
+  { file: "xlsx", title: "Excel", hint: t`One sheet`, comma: false },
+  { file: "parquet", title: "Parquet", hint: t`Keeps every type`, comma: false },
 ] as const;
 
 /** Downloads all rows of a result, also the ones that the table does not show. */
 export function ResultMenu({ query: text, rows }: { query: string; rows: number }) {
   const { path, query, allowed } = useEnvironment();
   const save = useMutation({
-    mutationFn: async (file: (typeof FILES)[number]["file"]) => {
-      const body = { query: text, file };
+    mutationFn: async ({ file, comma }: Pick<(typeof FILES)[number], "file" | "comma">) => {
+      const body = { query: text, file, decimal_comma: comma };
       const { data } = await queryExport({ path, query, body, parseAs: "blob", throwOnError: true });
       download(`result.${file}`, data as Blob);
     },
@@ -57,11 +58,11 @@ export function ResultMenu({ query: text, rows }: { query: string; rows: number 
           {label}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        {FILES.map(({ file, title, hint }) => {
+      <DropdownMenuContent align="end" className="w-64">
+        {FILES.map(({ file, title, hint, comma }) => {
           const full = file === "xlsx" && rows > SHEET;
           return (
-            <DropdownMenuItem key={file} disabled={full} onSelect={() => save.mutate(file)}>
+            <DropdownMenuItem key={title} disabled={full} onSelect={() => save.mutate({ file, comma })}>
               {title}
               <span className="ml-auto text-xs text-muted-foreground">
                 {full ? t`At most ${count(SHEET)} rows` : hint}

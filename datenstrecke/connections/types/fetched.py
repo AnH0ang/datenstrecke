@@ -10,8 +10,9 @@ from typing import Any
 
 import polars as pl
 
+from datenstrecke.connections.types.file_format import Format, Options, Storage
 from datenstrecke.connections.types.files import BaseFileConnection
-from datenstrecke.connections.types.formats import Format, Options, Storage, format_of
+from datenstrecke.connections.types.formats import format_of
 from datenstrecke.connections.types.local import Local
 from datenstrecke.connections.types.place import Place
 from datenstrecke.core.exceptions import DefinitionError
@@ -58,6 +59,12 @@ class BaseFetchedConnection(BaseFileConnection, ABC):
             (folder / path).parent.mkdir(parents=True, exist_ok=True)
             files.get_file(f"{self.filesystem()[1].rstrip('/')}/{path}", str(folder / path))
         return Local(root=str(folder)).scan_each(place, paths, types)
+
+    def start(self, path: str, size: int | None) -> bytes:
+        folder = folder_new()
+        self.filesystem()[0].get_file(f"{self.filesystem()[1].rstrip('/')}/{path}", str(folder / "file"))
+        with (folder / "file").open("rb") as file:
+            return file.read(size if size is not None else -1)
 
     def sink(self, frame: pl.LazyFrame, place: Place) -> None:
         self.single(place)

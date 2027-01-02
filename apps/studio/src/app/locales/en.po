@@ -1086,6 +1086,14 @@ msgstr "{dataset} is no longer shared with {projects}"
 msgid "{dataset} loses {column}"
 msgstr "{dataset} loses {column}"
 
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "{dataset} reads {name} now"
+msgstr "{dataset} reads {name} now"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "{dataset} stays as it is."
+msgstr "{dataset} stays as it is."
+
 #. placeholder {0}: projects.join(", ")
 #: src/pages/changes/ui/ChangesPage.tsx
 msgid "{dataset} with {0}."
@@ -1224,7 +1232,11 @@ msgstr "{name} is disabled, so this stays as it is"
 msgid "{name} is now {after}"
 msgstr "{name} is now {after}"
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "{name} is replaced"
+msgstr "{name} is replaced"
+
+#: src/pages/flow-editor/model/use-file-drops.ts
 msgid "{name} is uploaded and added as a dataset"
 msgstr "{name} is uploaded and added as a dataset"
 
@@ -1340,6 +1352,10 @@ msgstr "{testsPassed, plural, one {# flow test} other {# flow tests}} passed"
 #: src/widgets/evaluation-report/ui/Confusion.tsx
 msgid "{text}. Click to see them"
 msgstr "{text}. Click to see them"
+
+#: src/widgets/node-form/model/file-look.ts
+msgid "{texts} as text"
+msgstr "{texts} as text"
 
 #. placeholder {0}: figure(value)
 #. placeholder {1}: figure(max)
@@ -1537,6 +1553,10 @@ msgstr "<0>{0}</0>, started by {1} <1/>"
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 msgid "<0>{dataset}</0> already has a column <1>{to}</1>."
 msgstr "<0>{dataset}</0> already has a column <1>{to}</1>."
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "<0>{dataset}</0> reads the uploaded file <1>{before}</1>."
+msgstr "<0>{dataset}</0> reads the uploaded file <1>{before}</1>."
 
 #: src/pages/datasets/dataset-detail/ui/OlderSnapshot.tsx
 msgid "<0>{fingerprint}</0> was deleted, or it belongs to another environment. Old snapshots are only kept for a while."
@@ -1745,6 +1765,10 @@ msgstr "A failed run or check should reach a person. Send it to Slack, Teams or 
 #: src/widgets/node-form/ui/TrainFields.tsx
 msgid "A feature"
 msgstr "A feature"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "A file with this name is uploaded already. Nothing on this branch reads it."
+msgstr "A file with this name is uploaded already. Nothing on this branch reads it."
 
 #: src/entities/flow/ui/NodeIcon.tsx
 msgid "A fitted model"
@@ -2276,6 +2300,10 @@ msgstr "Add a connection"
 #: src/widgets/node-form/ui/OpForm.tsx
 msgid "Add a dataset"
 msgstr "Add a dataset"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Add a dataset of its own"
+msgstr "Add a dataset of its own"
 
 #: src/pages/reports/report-detail/ui/ReportEditor.tsx
 msgid "Add a description"
@@ -3806,6 +3834,7 @@ msgstr "Can be retrained"
 #: src/pages/changes/ui/ReviewCard.tsx
 #: src/pages/datasets/query/ui/FlowAdd.tsx
 #: src/pages/files/ui/FilesPage.tsx
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 #: src/pages/flow-editor/ui/SaveDialog.tsx
 #: src/pages/flow-editor/ui/TableDialog.tsx
@@ -3832,6 +3861,7 @@ msgstr "Can be retrained"
 #: src/widgets/connection-form/ui/ConnectionForm.tsx
 #: src/widgets/dataset-labels/ui/LabelsForm.tsx
 #: src/widgets/member-table/ui/MemberTable.tsx
+#: src/widgets/node-form/ui/FileLookDialog.tsx
 #: src/widgets/report-add/ui/AddToReport.tsx
 msgid "Cancel"
 msgstr "Cancel"
@@ -4619,6 +4649,16 @@ msgstr "Columns and types match a pinned contract"
 msgid "Columns of {name}"
 msgstr "Columns of {name}"
 
+#. placeholder {0}: gone.join(", ")
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Columns that are gone: {0}."
+msgstr "Columns that are gone: {0}."
+
+#. placeholder {0}: fresh.join(", ")
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Columns that are new: {0}."
+msgstr "Columns that are new: {0}."
+
 #: src/widgets/node-form/ui/ResampleForm.tsx
 msgid "Columns that are not here are left out"
 msgstr "Columns that are not here are left out"
@@ -4682,7 +4722,7 @@ msgstr "Comes from"
 msgid "Comfortable"
 msgstr "Comfortable"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Comma"
 msgstr "Comma"
 
@@ -5054,6 +5094,12 @@ msgstr "Cross-validate in folds"
 msgid "Cross: every combination"
 msgstr "Cross: every combination"
 
+#: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
+#: src/pages/datasets/query/ui/ResultMenu.tsx
+#: src/pages/reports/report-detail/ui/NumbersButton.tsx
+msgid "CSV for Excel"
+msgstr "CSV for Excel"
+
 #: src/widgets/evaluation-report/ui/Curves.tsx
 msgid "Cumulative gain"
 msgstr "Cumulative gain"
@@ -5413,7 +5459,7 @@ msgstr "Deleted {0}"
 msgid "Deletes the repository, every snapshot and model, the runs and the uploaded files. This cannot be undone."
 msgstr "Deletes the repository, every snapshot and model, the runs and the uploaded files. This cannot be undone."
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Delimiter"
 msgstr "Delimiter"
 
@@ -5774,7 +5820,7 @@ msgstr "Drop"
 msgid "Drop a CSV, Excel or Parquet file here, with up to 20 MB and 100,000 rows. It needs the columns <0>{0}</0>."
 msgstr "Drop a CSV, Excel or Parquet file here, with up to 20 MB and 100,000 rows. It needs the columns <0>{0}</0>."
 
-#: src/pages/flow-editor/ui/FlowEditorPage.tsx
+#: src/pages/flow-editor/model/use-file-drops.ts
 msgid "Drop a data file, such as Parquet, CSV or Excel"
 msgstr "Drop a data file, such as Parquet, CSV or Excel"
 
@@ -5785,6 +5831,14 @@ msgstr "Drop a Parquet, CSV or Excel file here, or read from a connection. Every
 #: src/widgets/node-form/model/ops.ts
 msgid "Drop columns"
 msgstr "Drop columns"
+
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Drop it here as the new file of {over}"
+msgstr "Drop it here as the new file of {over}"
+
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Drop it here to add a dataset"
+msgstr "Drop it here to add a dataset"
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Drop rows with nulls"
@@ -6067,6 +6121,10 @@ msgstr "Enable the step"
 msgid "Enabled"
 msgstr "Enabled"
 
+#: src/widgets/node-form/model/file-options.ts
+msgid "Encoding"
+msgstr "Encoding"
+
 #: src/widgets/node-form/model/condition.ts
 msgid "ends with"
 msgstr "ends with"
@@ -6181,6 +6239,10 @@ msgstr "Every {0}"
 #: src/pages/project-settings/ui/BranchesSettings.tsx
 msgid "Every branch has its own environment. It shares each snapshot that has the same fingerprint, so a branch costs only what it changes."
 msgstr "Every branch has its own environment. It shares each snapshot that has the same fingerprint, so a branch costs only what it changes."
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Every branch reads the new rows, and prod with its next build. The old file is gone."
+msgstr "Every branch reads the new rows, and prod with its next build. The old file is gone."
 
 #: src/pages/run-list/ui/RunListPage.tsx
 msgid "Every build in <0>{env}</0>, newest first."
@@ -6985,6 +7047,7 @@ msgstr "For a service that hands out its rows in parts"
 
 #: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
 #: src/pages/datasets/query/ui/ResultMenu.tsx
+#: src/pages/reports/report-detail/ui/NumbersButton.tsx
 msgid "For any program"
 msgstr "For any program"
 
@@ -7169,6 +7232,11 @@ msgstr "From 0 to 1"
 #: src/pages/datasets/dataset-detail/ui/Correlations.tsx
 msgid "From all {0} rows."
 msgstr "From all {0} rows."
+
+#. placeholder {0}: options.range
+#: src/widgets/node-form/model/file-look.ts
+msgid "from cell {0}"
+msgstr "from cell {0}"
 
 #: src/widgets/node-form/ui/SamplePicker.tsx
 msgid "From everywhere, and the same ones each time"
@@ -7460,6 +7528,15 @@ msgstr "Hash"
 #: src/pages/sign-in/ui/SignUpPage.tsx
 msgid "Have an account? <0>Sign in</0>"
 msgstr "Have an account? <0>Sign in</0>"
+
+#: src/widgets/node-form/model/file-options.ts
+msgid "Header in line"
+msgstr "Header in line"
+
+#. placeholder {0}: look.header
+#: src/widgets/node-form/model/file-look.ts
+msgid "header in line {0}"
+msgstr "header in line {0}"
 
 #: src/pages/project-settings/ui/LanguageModelForm.tsx
 msgid "Headers"
@@ -7777,6 +7854,11 @@ msgstr "In"
 #: src/pages/flow-editor/ui/FindBar.tsx
 msgid "in {0}"
 msgstr "in {0}"
+
+#. placeholder {0}: look.unsure.join(", ")
+#: src/widgets/node-form/model/file-look.ts
+msgid "In {0}, 1.234 counts as a bit more than 1. If it is a thousand, change Numbers."
+msgstr "In {0}, 1.234 counts as a bit more than 1. If it is a thousand, change Numbers."
 
 #. placeholder {0}: due.dataset
 #. placeholder {1}: due.from
@@ -8174,6 +8256,10 @@ msgstr "It must have no projects any more. What it has used stays on record."
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "It names the column on this branch as well"
 msgstr "It names the column on this branch as well"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "It needs no settings"
+msgstr "It needs no settings"
 
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "It no longer uses the column on this branch"
@@ -8942,6 +9028,7 @@ msgid "Limits of {0}"
 msgstr "Limits of {0}"
 
 #: src/widgets/chart-builder/ui/ChartBuilder.tsx
+#: src/widgets/node-form/ui/FileLookDialog.tsx
 msgid "Line"
 msgstr "Line"
 
@@ -8949,6 +9036,10 @@ msgstr "Line"
 #: src/widgets/code-editor/ui/SourceEditor.tsx
 msgid "Line {0}:"
 msgstr "Line {0}:"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "Line {number} names the columns"
+msgstr "Line {number} names the columns"
 
 #: src/pages/datasets/dataset-detail/ui/ColumnSheet.tsx
 #: src/pages/datasets/dataset-detail/ui/DatasetDetailPage.tsx
@@ -9051,9 +9142,17 @@ msgstr "Look at its rows, draw a chart, compare columns, or follow one of them b
 msgid "Look closer"
 msgstr "Look closer"
 
+#: src/widgets/node-form/model/file-options.ts
+msgid "Look for dates"
+msgstr "Look for dates"
+
 #: src/features/guide/model/chapters.ts
 msgid "Look into the data"
 msgstr "Look into the data"
+
+#: src/widgets/node-form/ui/FileFields.tsx
+msgid "Look into the file"
+msgstr "Look into the file"
 
 #: src/pages/triggers/ui/TriggersPage.tsx
 msgid "looked"
@@ -10979,6 +11078,7 @@ msgstr "Number of the row"
 msgid "Number of values"
 msgstr "Number of values"
 
+#: src/widgets/node-form/model/file-options.ts
 #: src/widgets/node-form/model/ops.ts
 msgid "Numbers"
 msgstr "Numbers"
@@ -11848,7 +11948,7 @@ msgstr "Pink"
 msgid "pinned by a contract"
 msgstr "pinned by a contract"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Pipe"
 msgstr "Pipe"
 
@@ -12289,6 +12389,7 @@ msgstr "Random sample"
 #: src/pages/datasets/dataset-detail/ui/SchemaCard.tsx
 #: src/pages/model-detail/ui/ComingSteps.tsx
 #: src/widgets/evaluation-report/ui/ForecastChart.tsx
+#: src/widgets/node-form/model/file-options.ts
 #: src/widgets/node-form/ui/TrainFields.tsx
 msgid "Range"
 msgstr "Range"
@@ -12343,6 +12444,14 @@ msgstr "Read again"
 #: src/widgets/node-form/ui/FeaturesTable.tsx
 msgid "Read as"
 msgstr "Read as"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "Read as: {words}"
+msgstr "Read as: {words}"
+
+#: src/widgets/node-form/model/file-look.ts
+msgid "Read as: {words}."
+msgstr "Read as: {words}."
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Read dates from text, with the format found for you"
@@ -12401,6 +12510,10 @@ msgstr "Read the log of {node}"
 msgid "Read the log of a step"
 msgstr "Read the log of a step"
 
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Read the new file on this branch"
+msgstr "Read the new file on this branch"
+
 #: src/pages/reports/report-detail/ui/ReportReader.tsx
 msgid "Read the numbers again"
 msgstr "Read the numbers again"
@@ -12427,6 +12540,11 @@ msgstr "Readable at the end"
 msgid "Readable at the start"
 msgstr "Readable at the start"
 
+#. placeholder {0}: file.name
+#: src/pages/flow-editor/model/use-file-drops.ts
+msgid "Reading {0}…"
+msgstr "Reading {0}…"
+
 #: src/pages/reports/report-detail/ui/FilterEditor.tsx
 #: src/pages/reports/report-detail/ui/ItemDialog.tsx
 msgid "Reading the columns…"
@@ -12448,6 +12566,10 @@ msgstr "Reads"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "reads {0}"
 msgstr "reads {0}"
+
+#: src/widgets/node-form/model/file-options.ts
+msgid "Reads texts such as 31.12.2026 as dates"
+msgstr "Reads texts such as 31.12.2026 as dates"
 
 #: src/pages/project-list/ui/NewProject.tsx
 msgid "Ready to build, with demo data"
@@ -12732,6 +12854,10 @@ msgstr "Replace"
 #: src/pages/flow-editor/ui/ReplaceDialog.tsx
 msgid "Replace {0, plural, one {# place} other {# places}}"
 msgstr "Replace {0, plural, one {# place} other {# places}}"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Replace {before}"
+msgstr "Replace {before}"
 
 #: src/widgets/node-form/model/ops.ts
 msgid "Replace a text or a pattern"
@@ -13585,7 +13711,7 @@ msgstr "Selection"
 msgid "Semi: rows from here that have a match"
 msgstr "Semi: rows from here that have a match"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Semicolon"
 msgstr "Semicolon"
 
@@ -13805,7 +13931,8 @@ msgstr "Shares of the total"
 msgid "Sharing"
 msgstr "Sharing"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
+#: src/widgets/node-form/ui/FileLookDialog.tsx
 msgid "Sheet"
 msgstr "Sheet"
 
@@ -14621,7 +14748,7 @@ msgstr "Syntax error on line {0}. This is the last valid state"
 msgid "System"
 msgstr "System"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "Tab"
 msgstr "Tab"
 
@@ -15198,6 +15325,10 @@ msgstr "The features of {0}"
 msgid "the field {name}"
 msgstr "the field {name}"
 
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "The file gets another name."
+msgstr "The file gets another name."
+
 #: src/pages/project-overview/ui/ReadmeCard.tsx
 msgid "The file README.md of the project shows up here. Say in it what the project is for, and where to start."
 msgstr "The file README.md of the project shows up here. Say in it what the project is for, and where to start."
@@ -15235,6 +15366,14 @@ msgstr "The first build trains version 1 and registers it in MLflow."
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "The first item"
 msgstr "The first item"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "The first lines as they stand in the file. Click the one with the names of the columns."
+msgstr "The first lines as they stand in the file. Click the one with the names of the columns."
+
+#: src/widgets/node-form/ui/FileFields.tsx
+msgid "The first one"
+msgstr "The first one"
 
 #: src/pages/project-settings/model/rules.ts
 msgid "The first one after a failure"
@@ -15449,7 +15588,7 @@ msgstr "the most frequent value"
 msgid "The most similar one"
 msgstr "The most similar one"
 
-#: src/widgets/node-form/model/place.ts
+#: src/widgets/node-form/model/file-options.ts
 msgid "The name of the sheet. Empty is the first one"
 msgstr "The name of the sheet. Empty is the first one"
 
@@ -15512,6 +15651,10 @@ msgstr "The number"
 #: src/widgets/node-form/model/checks.ts
 msgid "The number of rows is within bounds"
 msgstr "The number of rows is within bounds"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "The old file stays, and prod goes on with it until you publish."
+msgstr "The old file stays, and prod goes on with it until you publish."
 
 #: src/pages/changes/ui/ImpactCard.tsx
 msgid "the old type"
@@ -15918,6 +16061,10 @@ msgstr "There is no project yet."
 msgid "There is nothing at this address"
 msgstr "There is nothing at this address"
 
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "There is nothing in it."
+msgstr "There is nothing in it."
+
 #. placeholder {0}: all.data.columns.length
 #: src/pages/datasets/dataset-detail/ui/Correlations.tsx
 msgid "These are the first {0} columns. A target is compared with every one."
@@ -16105,6 +16252,12 @@ msgstr "This is the name that it has"
 #: src/widgets/node-form/ui/RequestAnswer.tsx
 msgid "This is the only page"
 msgstr "This is the only page"
+
+#. placeholder {0}: first ?? ""
+#. placeholder {1}: others.join(", ")
+#: src/widgets/node-form/model/file-look.ts
+msgid "This is the sheet {0}. There are also: {1}."
+msgstr "This is the sheet {0}. There are also: {1}."
 
 #: src/pages/sign-in/ui/InvitationPage.tsx
 #: src/pages/sign-in/ui/NewPasswordPage.tsx
@@ -16951,6 +17104,14 @@ msgstr "Use instead"
 msgid "Use the boxes in the list of versions. Up to {MOST_LINES} fit beside each other."
 msgstr "Use the boxes in the list of versions. Up to {MOST_LINES} fit beside each other."
 
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "Use the file"
+msgstr "Use the file"
+
+#: src/widgets/node-form/ui/FileLookDialog.tsx
+msgid "Use these settings"
+msgstr "Use these settings"
+
 #: src/widgets/node-form/ui/SamplePicker.tsx
 msgid "Use this sample"
 msgstr "Use this sample"
@@ -17457,6 +17618,11 @@ msgstr "What if it were different?"
 msgid "What if…"
 msgstr "What if…"
 
+#. placeholder {0}: file.name
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "What is {0} for?"
+msgstr "What is {0} for?"
+
 #: src/widgets/node-form/ui/WindowForm.tsx
 msgid "What is earlier and later. Empty takes the rows as they are"
 msgstr "What is earlier and later. Empty takes the rows as they are"
@@ -17556,10 +17722,6 @@ msgstr "What should others know?"
 msgid "What stands behind the ? in the address, such as {0}"
 msgstr "What stands behind the ? in the address, such as {0}"
 
-#: src/widgets/node-form/model/place.ts
-msgid "What stands between two values"
-msgstr "What stands between two values"
-
 #: src/pages/project-settings/ui/ReviewSettings.tsx
 msgid "What stands here counts for every branch"
 msgstr "What stands here counts for every branch"
@@ -17642,6 +17804,10 @@ msgstr "What to add"
 #: src/widgets/node-form/ui/NodeForm.tsx
 msgid "What to compare"
 msgstr "What to compare"
+
+#: src/pages/flow-editor/ui/FileDropDialog.tsx
+msgid "What to do with the file"
+msgstr "What to do with the file"
 
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "What to do with them"
@@ -17765,6 +17931,10 @@ msgstr "Where the model is wrong"
 #: src/widgets/node-form/ui/RequestField.tsx
 msgid "Where the rows are"
 msgstr "Where the rows are"
+
+#: src/widgets/node-form/model/file-options.ts
+msgid "Where the table is, with its header: A3 and all below it, or B4:H60. Empty is the whole sheet"
+msgstr "Where the table is, with its header: A3 and all below it, or B4:H60. Empty is the whole sheet"
 
 #: src/widgets/node-form/ui/SchemaForm.tsx
 msgid "Whether an item is there"
@@ -18075,6 +18245,12 @@ msgstr "Writes"
 #: src/entities/run/model/run.ts
 msgid "writes {0}"
 msgstr "writes {0}"
+
+#: src/pages/datasets/dataset-detail/ui/ExportMenu.tsx
+#: src/pages/datasets/query/ui/ResultMenu.tsx
+#: src/pages/reports/report-detail/ui/NumbersButton.tsx
+msgid "Writes 1234,56"
+msgstr "Writes 1234,56"
 
 #: src/entities/run/model/run.ts
 msgid "writes nothing"
