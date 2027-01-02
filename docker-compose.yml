@@ -3,7 +3,7 @@
 # whatever needs another file of the repository.
 # Development adds docker-compose.dev.yml, which builds the images from the checkout instead.
 x-server: &server
-  image: ghcr.io/anh0ang/datenstrecke:${DATENSTRECKE_IMAGE_TAG:-v0.7.0}   # x-release-please-version
+  image: ghcr.io/anh0ang/datenstrecke:${DATENSTRECKE_IMAGE_TAG:-v0.8.0}   # x-release-please-version
   restart: unless-stopped
   environment: &environment
     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
@@ -93,7 +93,7 @@ services:
       DATENSTRECKE_TRUSTED_PROXIES: ${DATENSTRECKE_TRUSTED_PROXIES:-127.0.0.1/32}
     # Compose does not notice a changed config, but it does notice a label. So each version gets a new proxy.
     labels:
-      datenstrecke.version: ${DATENSTRECKE_IMAGE_TAG:-v0.7.0}   # x-release-please-version
+      datenstrecke.version: ${DATENSTRECKE_IMAGE_TAG:-v0.8.0}   # x-release-please-version
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile

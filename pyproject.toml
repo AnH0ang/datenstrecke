@@ -1,6 +1,6 @@
 [project]
 name = "datenstrecke"
-version = "0.7.0"
+version = "0.8.0"
 description = "The low-code studio for Polars pipelines and machine learning, with every step in git."
 readme = "README.md"
 license = "Apache-2.0"
