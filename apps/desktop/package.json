@@ -1,6 +1,6 @@
 {
   "name": "@datenstrecke/desktop",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "The Studio of a datenstrecke server in a window of its own.",
   "author": "An Hoang",

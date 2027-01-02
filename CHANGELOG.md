@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.8.0](https://github.com/AnH0ang/datenstrecke/compare/v0.7.0...v0.8.0) (2027-01-02)
+
+
+### Features
+
+* Add an imprint and a privacy policy ([#155](https://github.com/AnH0ang/datenstrecke/issues/155)) ([af55744](https://github.com/AnH0ang/datenstrecke/commit/af557447b8eca6bc068aa9c9ca92d98cfd6131f2))
+* Ask somebody for a review, and say who looks after a failed run ([9764ea5](https://github.com/AnH0ang/datenstrecke/commit/9764ea52737bd9912c3c880b86a9337dc1982e82))
+* **desktop:** Add a Mac app that opens the Studio of a server by its address ([#169](https://github.com/AnH0ang/datenstrecke/issues/169)) ([d68d62f](https://github.com/AnH0ang/datenstrecke/commit/d68d62f2a1ef6d34d2acd887199c9860ff1118c0))
+* **desktop:** Add a prototype of the macOS app ([#163](https://github.com/AnH0ang/datenstrecke/issues/163)) ([85954a3](https://github.com/AnH0ang/datenstrecke/commit/85954a36b5edee5a7cf7c929051107092a8af0e3))
+* **desktop:** Add the Mac app to each release on GitHub ([#170](https://github.com/AnH0ang/datenstrecke/issues/170)) ([e8652ab](https://github.com/AnH0ang/datenstrecke/commit/e8652abd634751433d5cf0ff55a5d29fcec58eff))
+* Download CSV files that Excel opens in German and most languages of Europe ([25efcfa](https://github.com/AnH0ang/datenstrecke/commit/25efcfac9a1e51a2b3a3ae50ef40e1832466f368))
+* Host several customers in one installation ([#160](https://github.com/AnH0ang/datenstrecke/issues/160)) ([f720338](https://github.com/AnH0ang/datenstrecke/commit/f720338593f2038ad08b7cb5508571c4e66fe39f))
+* Open notebooks in the mode of the Studio ([#158](https://github.com/AnH0ang/datenstrecke/issues/158)) ([9c970e3](https://github.com/AnH0ang/datenstrecke/commit/9c970e38948489d4e6d549151866e7e78bbf20b6))
+* Read and write Google Sheets and SharePoint, and read HubSpot ([9764ea5](https://github.com/AnH0ang/datenstrecke/commit/9764ea52737bd9912c3c880b86a9337dc1982e82))
+* Read German CSV files without a setting, and tables anywhere on a sheet ([25efcfa](https://github.com/AnH0ang/datenstrecke/commit/25efcfac9a1e51a2b3a3ae50ef40e1832466f368))
+* Read only the files that are new or have changed ([9764ea5](https://github.com/AnH0ang/datenstrecke/commit/9764ea52737bd9912c3c880b86a9337dc1982e82))
+* **studio:** Click through the guide without waiting for the build ([#157](https://github.com/AnH0ang/datenstrecke/issues/157)) ([411031d](https://github.com/AnH0ang/datenstrecke/commit/411031d52ee65f2efc8d002d6692ce201ff2210c))
+* **studio:** Replace the file of a dataset by dropping a new one on it ([25efcfa](https://github.com/AnH0ang/datenstrecke/commit/25efcfac9a1e51a2b3a3ae50ef40e1832466f368))
+* **studio:** Show the steps of the guide as cards beside what they explain ([#161](https://github.com/AnH0ang/datenstrecke/issues/161)) ([2a0957a](https://github.com/AnH0ang/datenstrecke/commit/2a0957a38500462a7f5d3b8c28c5e7cbb67c49a4))
+* Work with a git host in both directions, and show the check on its pull requests ([9764ea5](https://github.com/AnH0ang/datenstrecke/commit/9764ea52737bd9912c3c880b86a9337dc1982e82))
+
+
+### Bug Fixes
+
+* Correct seven errors in roles, notebooks and models, and split the backend into small modules ([#166](https://github.com/AnH0ang/datenstrecke/issues/166)) ([9ef0c37](https://github.com/AnH0ang/datenstrecke/commit/9ef0c37bbde86a01e223875d60ea9e354e94f38e))
+* **docs:** Show the pictures of the start page in full on a phone ([#162](https://github.com/AnH0ang/datenstrecke/issues/162)) ([6865437](https://github.com/AnH0ang/datenstrecke/commit/6865437c931142f92314b9456c8a9e318001766d))
+* Give the notifications the look of the app ([#153](https://github.com/AnH0ang/datenstrecke/issues/153)) ([a058370](https://github.com/AnH0ang/datenstrecke/commit/a0583709484f0acce294608bd1df53a41cc713ec))
+* Name the operator in the imprint without a secret ([#159](https://github.com/AnH0ang/datenstrecke/issues/159)) ([ba586bf](https://github.com/AnH0ang/datenstrecke/commit/ba586bf1d6f1ea2757b4cf22df907cf8652227de))
+
+
+### Reverts
+
+* feat(desktop): Add a prototype of the macOS app ([#163](https://github.com/AnH0ang/datenstrecke/issues/163)) ([01cb3d6](https://github.com/AnH0ang/datenstrecke/commit/01cb3d695022d67abe02df5a17e3389235ecd966))
+* feat(desktop): Add a prototype of the macOS app ([#165](https://github.com/AnH0ang/datenstrecke/issues/165)) ([01cb3d6](https://github.com/AnH0ang/datenstrecke/commit/01cb3d695022d67abe02df5a17e3389235ecd966))
+
 ## [0.7.0](https://github.com/AnH0ang/datenstrecke/compare/v0.6.0...v0.7.0) (2026-12-31)
 
 
